@@ -1,3 +1,4 @@
+org.fogofwarlabs.sc4j.screnhanced.translation.OriginalTextKeyExtension
 org.fogofwarlabs.sc4j.screnhanced.graphics.ClassicGraphicsExtension
 org.fogofwarlabs.sc4j.screnhanced.memory.ClassicMemoryExtension
 org.fogofwarlabs.sc4j.screnhanced.graphics.ClassicScreenExtension
