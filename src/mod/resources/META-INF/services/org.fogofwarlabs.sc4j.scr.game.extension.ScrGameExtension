@@ -5,3 +5,5 @@ org.fogofwarlabs.sc4j.screnhanced.graphics.ClassicScreenExtension
 org.fogofwarlabs.sc4j.screnhanced.graphics.ClassicConsoleExtension
 org.fogofwarlabs.sc4j.screnhanced.graphics.ClassicTerrainExtension
 org.fogofwarlabs.sc4j.screnhanced.script.ScriptInputExtension
+org.fogofwarlabs.sc4j.screnhanced.net.PauseNoticeExtension
+org.fogofwarlabs.sc4j.screnhanced.net.WaitExtension
