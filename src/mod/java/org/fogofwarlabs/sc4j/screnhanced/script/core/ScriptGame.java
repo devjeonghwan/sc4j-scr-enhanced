@@ -338,7 +338,7 @@ public final class ScriptGame {
 
     /**
      * @return the fog level the world view draws explored tiles that are not visible at ({@code core.vision}), {@code 0} to {@code 255}, or
-     * {@value #NATIVE_EXPLORED_FOG_LEVEL} for the native level
+     *         {@value #NATIVE_EXPLORED_FOG_LEVEL} for the native level
      */
     public int getExploredFogLevel() {
         return this.exploredFogLevel;

@@ -339,7 +339,7 @@ public final class ScriptRuntime {
 
     /**
      * @return the fog level the script draws explored tiles that are not visible at ({@code core.vision.setExploredBrightness}), {@code 0} to
-     * {@code 255}, or {@value ScriptGame#NATIVE_EXPLORED_FOG_LEVEL} for the native level
+     *         {@code 255}, or {@value ScriptGame#NATIVE_EXPLORED_FOG_LEVEL} for the native level
      */
     public int getExploredFogLevel() {
         return this.scriptGame.getExploredFogLevel();

@@ -410,7 +410,7 @@ public final class TextTranslation implements ScrTextPresenter {
 
     /**
      * @return {@code true} while the key that shows the original texts is held and the chat line is closed ({@link OriginalTextKey}),
-     * {@code false} otherwise
+     *         {@code false} otherwise
      */
     @Override
     public boolean showsOriginalTexts() {
