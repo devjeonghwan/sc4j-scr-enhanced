@@ -26,7 +26,7 @@ import org.mozilla.javascript.Scriptable;
  * {@value #MAXIMUM_MINIMAP_SIZE} interface units, {@value ScrConsolePlacement#MINIMAP_SIZE} installed);
  * {@code setControlVisible(dialog, control, visible)}, {@code setControlPosition(dialog, control, x, y)} (the top left in the classic screen)
  * and {@code restoreControl(dialog, control)} (forgets both, so that EUD memory drives the control again) for a control of a dialog by its
- * identifier in the dialog's definition, a signed WORD; {@code replaceImage(image, imageId)} (the console art files of
+ * ID in the dialog's definition, a signed WORD; {@code replaceImage(image, imageId)} (the console art files of
  * {@link ScrConsoleArt} in order; {@code -1} for the installed file) and {@code setResourceIcon(icon, imageId)} (the resource icon frames,
  * {@code 0} minerals, {@code 1} to {@code 3} gas and {@code 4} to {@code 6} supply of the Zerg, Terran and Protoss; {@code -1} for the icon of
  * EUD memory or the installed one).
@@ -199,9 +199,9 @@ final class ScriptConsoleCore {
     }
 
     /**
-     * Reads the control identifier of the second argument.
+     * Reads the control ID of the second argument.
      *
-     * @throws EcmaError if the argument is not an integer or is outside the signed WORD of a control identifier
+     * @throws EcmaError if the argument is not an integer or is outside the signed WORD of a control ID
      */
     private static int readControl(@NotNull Object @NotNull [] arguments) {
         int control = ScriptCoreUtils.readInteger(arguments, 1);

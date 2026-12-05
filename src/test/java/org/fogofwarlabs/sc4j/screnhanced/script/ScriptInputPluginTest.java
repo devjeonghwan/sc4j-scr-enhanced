@@ -1,7 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
-import org.fogofwarlabs.sc4j.scr.core.LcgRandom;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrInputModifiers;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrKeyInput;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrModCommandSubmitter;
@@ -132,7 +131,7 @@ final class ScriptInputPluginTest {
      * Creates a game without game data and with an empty unit pool.
      */
     private static @NotNull Game createGame() {
-        Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), new LcgRandom(0));
+        Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
 
         game.getUnitSystem().initializeUnitPool(UNIT_CAPACITY);
 
@@ -223,7 +222,7 @@ final class ScriptInputPluginTest {
         view.takeWritten();
         game.getInterfaceLink().getLocalInterface().setChatMode(1);
 
-        long stateHash = game.computeStateHash();
+        long stateHash = game.getEngineGame().computeStateHash();
 
         plugin.onFramePlayed(2);
 
@@ -233,7 +232,7 @@ final class ScriptInputPluginTest {
         Assertions.assertEquals(96, view.getScreenX(), "the local screen moved, clamped to the map");
         Assertions.assertEquals(1000, view.getScreenY());
         Assertions.assertTrue(view.takeWritten(), "the client applies the move");
-        Assertions.assertEquals(stateHash, game.computeStateHash(), "the game state did not change");
+        Assertions.assertEquals(stateHash, game.getEngineGame().computeStateHash(), "the game state did not change");
         Assertions.assertEquals(1, submitter.commands.size(), "the hook's send is submitted at once");
         Assertions.assertFalse(runtime.isReadOnly(), "the game is writable again after a local hook");
     }

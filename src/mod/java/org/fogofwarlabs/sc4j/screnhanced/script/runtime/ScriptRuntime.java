@@ -225,12 +225,14 @@ public final class ScriptRuntime {
 
 
     private final @NotNull String mainName;
+
     private final @NotNull ScriptLogOutput logOutput;
     private final @NotNull ScriptSourceMap sourceMap;
 
     private final @NotNull ScriptContextFactory contextFactory;
     private final @NotNull ScriptRandom random;
     private final @NotNull TopLevel global;
+
     private final @NotNull ScriptModuleLoader moduleLoader;
     private final @NotNull ScriptGame scriptGame;
     private final @NotNull ScriptPrelude prelude;
@@ -239,11 +241,12 @@ public final class ScriptRuntime {
     private int hookedDecisionsLoadCount;
 
     private boolean started;
+    private boolean stopped;
+    private boolean disposed;
+
     private int callDepth;
     private boolean local;
     private boolean overran;
-    private boolean stopped;
-    private boolean disposed;
     private boolean held;
 
     /**
@@ -264,26 +267,30 @@ public final class ScriptRuntime {
                           @NotNull ScriptLogOutput logOutput, @NotNull ScriptSourceMap sourceMap,
                           @NotNull ScriptContextFactory contextFactory, @NotNull ScriptRandom random, @NotNull TopLevel global,
                           @NotNull ScriptModuleLoader moduleLoader, @NotNull ScriptGame scriptGame) {
-        this.mainName  = mainName;
+        this.mainName = mainName;
+
         this.logOutput = logOutput;
         this.sourceMap = sourceMap;
 
         this.contextFactory = contextFactory;
         this.random         = random;
         this.global         = global;
-        this.moduleLoader   = moduleLoader;
-        this.scriptGame     = scriptGame;
-        this.prelude        = ScriptPrelude.load(context, global, scriptGame.getCore(), this.createHost(context));
+
+        this.moduleLoader = moduleLoader;
+        this.scriptGame   = scriptGame;
+        this.prelude      = ScriptPrelude.load(context, global, scriptGame.getCore(), this.createHost(context));
 
         this.hookedDecisions          = null;
         this.hookedDecisionsLoadCount = 0;
 
-        this.started   = false;
+        this.started  = false;
+        this.stopped  = false;
+        this.disposed = false;
+
         this.callDepth = 0;
         this.local     = false;
         this.overran   = false;
-        this.stopped   = false;
-        this.disposed  = false;
+        this.held      = false;
     }
 
     /**

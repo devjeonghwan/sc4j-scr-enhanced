@@ -34,6 +34,7 @@ public final class ConsoleSettings {
     private static final class ControlSetting {
         private boolean visibilitySet;
         private boolean visible;
+
         private boolean positionSet;
         private int left;
         private int top;
@@ -44,9 +45,10 @@ public final class ConsoleSettings {
         private ControlSetting() {
             this.visibilitySet = false;
             this.visible       = false;
-            this.positionSet   = false;
-            this.left          = 0;
-            this.top           = 0;
+
+            this.positionSet = false;
+            this.left        = 0;
+            this.top         = 0;
         }
     }
 
@@ -55,11 +57,14 @@ public final class ConsoleSettings {
 
     private final boolean @NotNull [] visibilitySet;
     private final boolean @NotNull [] visible;
+
     private final boolean @NotNull [] positionSet;
     private final int @NotNull [] lefts;
     private final int @NotNull [] tops;
     private final ScrConsolePlacement.@NotNull Anchor @NotNull [] anchors;
+
     private final @NotNull Map<ScrConsolePlacement.Dialog, Map<Integer, ControlSetting>> controls;
+
     private int minimapSize;
 
     private final @Nullable Picture @NotNull [] arts;
@@ -76,12 +81,15 @@ public final class ConsoleSettings {
 
         this.visibilitySet = new boolean[DIALOG_COUNT];
         this.visible       = new boolean[DIALOG_COUNT];
-        this.positionSet   = new boolean[DIALOG_COUNT];
-        this.lefts         = new int[DIALOG_COUNT];
-        this.tops          = new int[DIALOG_COUNT];
-        this.anchors       = new ScrConsolePlacement.Anchor[DIALOG_COUNT];
-        this.controls      = new EnumMap<>(ScrConsolePlacement.Dialog.class);
-        this.minimapSize   = ScrConsolePlacement.MINIMAP_SIZE;
+
+        this.positionSet = new boolean[DIALOG_COUNT];
+        this.lefts       = new int[DIALOG_COUNT];
+        this.tops        = new int[DIALOG_COUNT];
+        this.anchors     = new ScrConsolePlacement.Anchor[DIALOG_COUNT];
+
+        this.controls = new EnumMap<>(ScrConsolePlacement.Dialog.class);
+
+        this.minimapSize = ScrConsolePlacement.MINIMAP_SIZE;
 
         this.arts          = new Picture[ART_COUNT];
         this.resourceIcons = new Picture[RESOURCE_ICON_COUNT];
@@ -282,7 +290,7 @@ public final class ConsoleSettings {
 
     /**
      * @param dialog the dialog
-     * @return the identifiers of the dialog's controls the script set something on, in the order it first set them
+     * @return the IDs of the dialog's controls the script set something on, in the order it first set them
      */
     public int @NotNull [] getControls(ScrConsolePlacement.@NotNull Dialog dialog) {
         return this.controls.getOrDefault(dialog, Map.of()).keySet().stream().mapToInt(Integer::intValue).toArray();
@@ -290,7 +298,7 @@ public final class ConsoleSettings {
 
     /**
      * @param dialog  the dialog
-     * @param control the control identifier in the dialog's definition
+     * @param control the control ID in the dialog's definition
      * @return {@code true} if the script set whether the control is shown, {@code false} otherwise
      */
     public boolean isControlVisibilitySet(ScrConsolePlacement.@NotNull Dialog dialog, int control) {
@@ -301,7 +309,7 @@ public final class ConsoleSettings {
 
     /**
      * @param dialog  the dialog
-     * @param control the control identifier in the dialog's definition
+     * @param control the control ID in the dialog's definition
      * @return {@code true} if the script showed the control or never set it, {@code false} if it hid it
      */
     public boolean isControlVisible(ScrConsolePlacement.@NotNull Dialog dialog, int control) {
@@ -314,7 +322,7 @@ public final class ConsoleSettings {
      * Sets whether a control of a dialog is shown.
      *
      * @param dialog  the dialog
-     * @param control the control identifier in the dialog's definition
+     * @param control the control ID in the dialog's definition
      * @param visible whether the control is shown
      */
     public void setControlVisible(ScrConsolePlacement.@NotNull Dialog dialog, int control, boolean visible) {
@@ -329,7 +337,7 @@ public final class ConsoleSettings {
 
     /**
      * @param dialog  the dialog
-     * @param control the control identifier in the dialog's definition
+     * @param control the control ID in the dialog's definition
      * @return {@code true} if the script set the control's position, {@code false} otherwise
      */
     public boolean isControlPositionSet(ScrConsolePlacement.@NotNull Dialog dialog, int control) {
@@ -340,7 +348,7 @@ public final class ConsoleSettings {
 
     /**
      * @param dialog  the dialog
-     * @param control the control identifier in the dialog's definition
+     * @param control the control ID in the dialog's definition
      * @return the classic screen column of the control's left edge the script set, {@code 0} if it set none
      */
     public int getControlLeft(ScrConsolePlacement.@NotNull Dialog dialog, int control) {
@@ -351,7 +359,7 @@ public final class ConsoleSettings {
 
     /**
      * @param dialog  the dialog
-     * @param control the control identifier in the dialog's definition
+     * @param control the control ID in the dialog's definition
      * @return the classic screen row of the control's top edge the script set, {@code 0} if it set none
      */
     public int getControlTop(ScrConsolePlacement.@NotNull Dialog dialog, int control) {
@@ -364,7 +372,7 @@ public final class ConsoleSettings {
      * Sets the top-left corner of a control of a dialog in the classic screen.
      *
      * @param dialog  the dialog
-     * @param control the control identifier in the dialog's definition
+     * @param control the control ID in the dialog's definition
      * @param left    the screen column of its left edge
      * @param top     the screen row of its top edge
      */
@@ -383,7 +391,7 @@ public final class ConsoleSettings {
      * Forgets what the script set on a control of a dialog, so that EUD memory drives it again, or it keeps its place in its dialog.
      *
      * @param dialog  the dialog
-     * @param control the control identifier in the dialog's definition
+     * @param control the control ID in the dialog's definition
      */
     public void restoreControl(ScrConsolePlacement.@NotNull Dialog dialog, int control) {
         Map<Integer, ControlSetting> settings = this.controls.get(dialog);
@@ -398,7 +406,7 @@ public final class ConsoleSettings {
     }
 
     private @NotNull ControlSetting placeControl(ScrConsolePlacement.@NotNull Dialog dialog, int control) {
-        return this.controls.computeIfAbsent(dialog, key -> new LinkedHashMap<>()).computeIfAbsent(control, identifier -> new ControlSetting());
+        return this.controls.computeIfAbsent(dialog, key -> new LinkedHashMap<>()).computeIfAbsent(control, id -> new ControlSetting());
     }
 
     /**
