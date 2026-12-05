@@ -1,6 +1,5 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
-import org.fogofwarlabs.sc4j.scr.core.LcgRandom;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsolePlacement;
 import org.fogofwarlabs.sc4j.scr.game.presentation.LocalDisplay;
@@ -53,7 +52,7 @@ final class ScriptConsoleCoreTest {
                                                           """;
 
     private static @NotNull Game createGame() {
-        return Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), new LcgRandom(0));
+        return Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
     }
 
     private static @NotNull ScriptResources createResources() throws IOException {

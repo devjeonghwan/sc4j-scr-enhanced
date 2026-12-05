@@ -73,10 +73,10 @@ final class InspectedGameScenario implements AutoCloseable {
                                                                    gameData);
         Game game = playback.getGame();
 
-        playback.start(0, 0);
+        playback.start(0);
 
         while (game.getCurrentFrame() < START_FRAMES) {
-            Assertions.assertTrue(playback.step(0, game.getCurrentFrame() * playback.getFrameDuration()));
+            Assertions.assertTrue(playback.step(0));
         }
 
         return new InspectedGameScenario(playback, null, mainSource);

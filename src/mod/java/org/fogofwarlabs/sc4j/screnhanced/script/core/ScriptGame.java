@@ -11,7 +11,7 @@ import org.fogofwarlabs.sc4j.scr.game.map.MapStringSection;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
-import org.fogofwarlabs.sc4j.scr.game.trigger.TriggerContext;
+import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
 import org.fogofwarlabs.sc4j.scr.game.trigger.TriggerModifiers;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
@@ -422,8 +422,8 @@ public final class ScriptGame {
      * @return the trigger context of the game
      * @throws EcmaError if the game has no trigger context
      */
-    @NotNull TriggerContext requireTriggerContext() {
-        TriggerContext context = this.game.getTriggerContext();
+    @NotNull ScrTriggerContext requireTriggerContext() {
+        ScrTriggerContext context = this.game.getTriggerContext();
 
         if (context == null) {
             throw ScriptRuntime.typeError("The game has no trigger state.");
@@ -474,7 +474,7 @@ public final class ScriptGame {
      * @return the slot id of the local player, or {@code -1} in a replay, for an observer and in a game without trigger state
      */
     int findLocalPlayer() {
-        TriggerContext context = this.game.getTriggerContext();
+        ScrTriggerContext context = this.game.getTriggerContext();
 
         if (this.game.isReplayPlayback() || context == null) {
             return ScriptCoreUtils.NO_ID;
@@ -695,7 +695,7 @@ public final class ScriptGame {
      * of the trigger clock, which advances one second every sixteen frames, not frames.
      * <p>
      * {@code isPaused()} (the game is paused, by Pause Game or by the Pause command of the game menu); {@code pause()} and {@code resume()} run
-     * Pause Game and Unpause Game without a trigger record at the frame's trigger step ({@link TriggerContext#requestPauseGame()}). They do
+     * Pause Game and Unpause Game without a trigger record at the frame's trigger step ({@link ScrTriggerContext#requestPauseGame()}). They do
      * nothing in a multiplayer session, nor a pause while Pause Game already paused the game, nor a resume while it did not. A game that Pause
      * Game paused runs no frame, but its trigger step, and with it the script's frame entry, keeps running until Unpause Game.
      */

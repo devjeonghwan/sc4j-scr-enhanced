@@ -5,7 +5,7 @@ import org.fogofwarlabs.sc4j.base.json.JsonWriterUtils;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.base.log.Logger;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.trigger.TriggerContext;
+import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptLogOutput;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
@@ -94,7 +94,7 @@ public final class ScriptInspector {
      * @return {@code true} if the game is a live single-player game, {@code false} otherwise
      */
     public static boolean isSharedGame(@NotNull Game game) {
-        TriggerContext triggers = game.getTriggerContext();
+        ScrTriggerContext triggers = game.getTriggerContext();
 
         return !game.isReplayPlayback() && triggers != null && triggers.getMultiplayerSession() == 0;
     }

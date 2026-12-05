@@ -74,7 +74,7 @@ final class ScriptTerrainChangesTest {
         GameMap map = game.getMap();
 
         for (int tileIndex = 0; tileIndex < map.getTileCount(); tileIndex++) {
-            int tileIdentifier = map.getTerrainTileIdentifier(tileIndex);
+            int tileIdentifier = map.getTerrainTileId(tileIndex);
             int flags = changes.getTerrainFlags(tileIdentifier);
 
             if ((flags & (MapTileFlags.WALKABLE | MapTileFlags.PARTIALLY_WALKABLE | MapTileFlags.HAS_CREEP)) == 0 &&
@@ -176,7 +176,7 @@ final class ScriptTerrainChangesTest {
             LiveMapGameScenario.stepFrame(runtime, live);
         }
 
-        return game.computeStateHash();
+        return game.getEngineGame().computeStateHash();
     }
 
 
@@ -193,7 +193,7 @@ final class ScriptTerrainChangesTest {
         int tileIndex = tileY * map.getWidth() + tileX;
         int centerX = tileX * TerrainTileset.TILE_SIZE + HALF_TILE;
         int centerY = tileY * TerrainTileset.TILE_SIZE + HALF_TILE;
-        int previousTile = map.getTerrainTileIdentifier(tileIndex);
+        int previousTile = map.getTerrainTileId(tileIndex);
         int unwalkableTile = findUnwalkableTile(game, changes);
         TerrainContours startContours = game.getPathSystem().requireTerrainContours();
 
@@ -206,14 +206,14 @@ final class ScriptTerrainChangesTest {
 
         Assertions.assertTrue(changes.hasPendingChanges());
         Assertions.assertEquals(unwalkableTile, changes.getTile(tileX, tileY));
-        Assertions.assertEquals(previousTile, map.getTerrainTileIdentifier(tileIndex), "the change waits until it is applied");
+        Assertions.assertEquals(previousTile, map.getTerrainTileId(tileIndex), "the change waits until it is applied");
 
         apply(runtime, changes);
 
         TerrainContours contours = game.getPathSystem().requireTerrainContours();
 
         Assertions.assertFalse(changes.hasPendingChanges());
-        Assertions.assertEquals(unwalkableTile, map.getTerrainTileIdentifier(tileIndex));
+        Assertions.assertEquals(unwalkableTile, map.getTerrainTileId(tileIndex));
         Assertions.assertEquals(MapTileFlags.UNWALKABLE, map.getTileFlags(tileIndex) & (MapTileFlags.WALKABLE | MapTileFlags.UNWALKABLE));
         Assertions.assertFalse(game.getTerrain().isBuildable(tileX, tileY));
         Assertions.assertFalse(game.getTerrain().isWalkable(tileX * TerrainTileset.MINI_TILES_PER_ROW, tileY * TerrainTileset.MINI_TILES_PER_ROW));
@@ -291,8 +291,8 @@ final class ScriptTerrainChangesTest {
         Assertions.assertThrows(IllegalArgumentException.class, () -> changes.setTiles(0, 2, 2, 1, new int[]{first, MAXIMUM_TILE_IDENTIFIER + 1}));
         int lastColumn = game.getMap().getWidth() - 1;
 
-        Assertions.assertEquals(game.getMap().getTerrainTileIdentifier(lastColumn), changes.getTile(lastColumn, 0), "a refused rectangle queues nothing");
-        Assertions.assertEquals(game.getMap().getTerrainTileIdentifier(2 * game.getMap().getWidth()), changes.getTile(0, 2),
+        Assertions.assertEquals(game.getMap().getTerrainTileId(lastColumn), changes.getTile(lastColumn, 0), "a refused rectangle queues nothing");
+        Assertions.assertEquals(game.getMap().getTerrainTileId(2 * game.getMap().getWidth()), changes.getTile(0, 2),
                                 "a rectangle with an invalid tile queues nothing");
     }
 
@@ -311,7 +311,7 @@ final class ScriptTerrainChangesTest {
         ScriptTerrainChanges changes = new ScriptTerrainChanges(game);
         int width = game.getMap().getWidth();
         int height = game.getMap().getHeight();
-        int tile = game.getMap().getTerrainTileIdentifier(0);
+        int tile = game.getMap().getTerrainTileId(0);
         int firstMissingGroupTile = game.requireGameData().getTerrainTileset(game.getMap().getTileset()).getGroupCount() * TILES_PER_GROUP;
 
         Assertions.assertThrows(IndexOutOfBoundsException.class, () -> changes.setTile(-1, 0, tile));

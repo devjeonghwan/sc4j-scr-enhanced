@@ -4,6 +4,7 @@ import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.client.audio.WaveData;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.Picture;
 import org.fogofwarlabs.sc4j.scr.data.format.image.GrpFile;
+import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
@@ -107,6 +108,18 @@ final class ScriptGraphicsCore {
     private static final int ANIMATION_BUDGET_MEBIBYTES = 256;
     private static final int MEBIBYTE_SHIFT = 20;
     private static final long ANIMATION_BUDGET = (long) ANIMATION_BUDGET_MEBIBYTES << MEBIBYTE_SHIFT;
+    /**
+     * The folder of the tileset files of the installed data.
+     */
+    private static final @NotNull String TILESET_FOLDER = "tileset/";
+    /**
+     * The extension of a tileset's palette file.
+     */
+    private static final @NotNull String PALETTE_EXTENSION = ".wpe";
+    /**
+     * The bytes of a terrain palette: red, green, blue and an unused byte for each of the {@code 256} entries.
+     */
+    private static final int TERRAIN_PALETTE_SIZE = 256 * Integer.BYTES;
 
     /**
      * Reads one resource.
@@ -124,6 +137,24 @@ final class ScriptGraphicsCore {
      */
     private static @Nullable String readOptionalString(@NotNull Object @NotNull [] arguments, int index) {
         return index < arguments.length && arguments[index] == null ? null : ScriptCoreUtils.readString(arguments, index);
+    }
+
+    /**
+     * Reads the terrain palette of a tileset from the installed data: its {@code .wpe} file.
+     *
+     * @param gameData the game data
+     * @param tileset  the tileset index
+     * @return the {@code 1024} bytes of the palette: red, green, blue and an unused byte per entry
+     * @throws IOException if the palette cannot be read or has another size
+     */
+    static byte @NotNull [] readTerrainPalette(@NotNull GameData gameData, int tileset) throws IOException {
+        byte[] palette = gameData.readInstalledFile(TILESET_FOLDER + TerrainTileset.getTilesetName(tileset) + PALETTE_EXTENSION);
+
+        if (palette.length != TERRAIN_PALETTE_SIZE) {
+            throw Exceptions.newIOException("The terrain palette must hold {0} bytes, not {1}.", TERRAIN_PALETTE_SIZE, palette.length);
+        }
+
+        return palette;
     }
 
     /**
@@ -427,7 +458,7 @@ final class ScriptGraphicsCore {
             }
 
             try {
-                current = new PictureSheetConverter(gameData.loadTerrainPalette(game.getMap().getTileset()));
+                current = new PictureSheetConverter(readTerrainPalette(gameData, game.getMap().getTileset()));
             } catch (IOException exception) {
                 throw ScriptRuntime.constructError(ERROR_NAME, Exceptions.format("The tileset palette cannot be read: {0}", exception.getMessage()));
             }

@@ -1,6 +1,5 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
-import org.fogofwarlabs.sc4j.scr.core.LcgRandom;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
@@ -27,7 +26,7 @@ final class ScriptTypeCoreTest {
     @Test
     void image_type_names_are_unique_identifiers_from_the_grp_paths(@NotNull InstallationTestResources resources) throws IOException {
         GameMap map = new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, MAP_TILESET, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]);
-        ScriptGameScenario scenario = new ScriptGameScenario(Game.create(resources.getGameData(), map, new LcgRandom(0)), """
+        ScriptGameScenario scenario = new ScriptGameScenario(Game.create(resources.getGameData(), map, 0), """
                                                                                                                           var names = {};
                                                                                                                           var unique = 0;
                                                                                                                           var valid = 0;
@@ -56,7 +55,7 @@ final class ScriptTypeCoreTest {
     @Test
     void sprite_and_flingy_type_names_are_unique_identifiers_from_their_images(@NotNull InstallationTestResources resources) throws IOException {
         GameMap map = new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, MAP_TILESET, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]);
-        ScriptGameScenario scenario = new ScriptGameScenario(Game.create(resources.getGameData(), map, new LcgRandom(0)), """
+        ScriptGameScenario scenario = new ScriptGameScenario(Game.create(resources.getGameData(), map, 0), """
                                                                                                                           function count(table) {
                                                                                                                               var names = {};
                                                                                                                               var valid = 0;
@@ -83,7 +82,7 @@ final class ScriptTypeCoreTest {
     @Test
     void an_image_type_draws_the_hd_anim_that_the_installed_image_relations_name(@NotNull InstallationTestResources resources) throws IOException {
         GameMap map = new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, MAP_TILESET, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]);
-        ScriptGameScenario scenario = new ScriptGameScenario(Game.create(resources.getGameData(), map, new LcgRandom(0)), """
+        ScriptGameScenario scenario = new ScriptGameScenario(Game.create(resources.getGameData(), map, 0), """
                                                                                                                           var shared = 0;
                                                                                                                           for (var id = 0; id < ImageType.getCount(); id++) {
                                                                                                                               var animImageType = ImageType.get(id).getAnimImageType();

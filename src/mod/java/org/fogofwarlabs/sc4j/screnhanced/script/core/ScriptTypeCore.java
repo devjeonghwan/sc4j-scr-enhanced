@@ -1,7 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
-import org.fogofwarlabs.sc4j.engine.content.type.ContentType;
 import org.fogofwarlabs.sc4j.scr.content.*;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.FlingyDat;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.SpritesDat;
@@ -111,14 +110,14 @@ final class ScriptTypeCore {
         ScriptContentCore contentCore = new ScriptContentCore(scriptGame, graphicsCore, imageNames, spriteNames, flingyNames);
 
         Scriptable unitTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "unitType"), global, "unit type",
-                                           getNames(ScrUnits.getTypes()));
-        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "weaponType"), global, "weapon type", getNames(ScrWeapons.getTypes()));
+                                           ScriptTypeNames.UNIT_TYPES);
+        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "weaponType"), global, "weapon type", ScriptTypeNames.WEAPON_TYPES);
         Scriptable flingyTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "flingyType"), global, "flingy type", flingyNames);
         Scriptable spriteTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "spriteType"), global, "sprite type", spriteNames);
         Scriptable imageTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "imageType"), global, "image type", imageNames);
-        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "upgradeType"), global, "upgrade type", getNames(ScrUpgrades.getTypes()));
-        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "techType"), global, "tech type", getNames(ScrTechs.getTypes()));
-        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "orderType"), global, "order type", getNames(ScrOrders.getTypes()));
+        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "upgradeType"), global, "upgrade type", ScriptTypeNames.UPGRADE_TYPES);
+        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "techType"), global, "tech type", ScriptTypeNames.TECH_TYPES);
+        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "orderType"), global, "order type", ScriptTypeNames.ORDER_TYPES);
 
         defineSightless(unitTypes, global, scriptGame);
         defineAnimImageTypes(imageTypes, global, createAnimImageTypes(gameData), contentCore);
@@ -143,13 +142,6 @@ final class ScriptTypeCore {
         });
 
         return namespace;
-    }
-
-    /**
-     * @return the original data names of the types, by id
-     */
-    private static @NotNull List<@NotNull String> getNames(@NotNull List<? extends ContentType> types) {
-        return types.stream().map(ContentType::getDebugName).toList();
     }
 
     /**

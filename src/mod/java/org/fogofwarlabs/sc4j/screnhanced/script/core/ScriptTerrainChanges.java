@@ -84,7 +84,7 @@ final class ScriptTerrainChanges {
             return pending[tileIndex];
         }
 
-        return this.game.getMap().getTerrainTileIdentifier(tileIndex);
+        return this.game.getMap().getTerrainTileId(tileIndex);
     }
 
     /**
@@ -271,19 +271,19 @@ final class ScriptTerrainChanges {
             }
 
             pending[tileIndex] = NO_CHANGE;
-            tile[0]            = map.getTerrainTileIdentifier(tileIndex);
+            tile[0]            = map.getTerrainTileId(tileIndex);
 
             int previousFlags = map.applyTerrainBorder(tileIndex, terrain.expandTileFlags(tile)[0]);
 
             tile[0] = tileIdentifier;
 
             int flags = map.applyTerrainBorder(tileIndex, terrain.expandTileFlags(tile)[0]);
-            boolean underCreep = map.getOverlayTileIdentifier(tileIndex) != 0;
+            boolean underCreep = map.getOverlayTileId(tileIndex) != 0;
 
             map.replaceTerrain(tileIndex, tileIdentifier, previousFlags, flags);
 
             if (creep != null && !underCreep) {
-                int graphicsCache = terrain.getMegatileIdentifier(tileIdentifier) | tileIdentifier & CreepField.GRAPHICS_REFRESH_FLAG;
+                int graphicsCache = terrain.getMegatileId(tileIdentifier) | tileIdentifier & CreepField.GRAPHICS_REFRESH_FLAG;
 
                 creep.updateGraphicsCache(tileIndex, graphicsCache);
             }
@@ -313,7 +313,7 @@ final class ScriptTerrainChanges {
         int[] tileIdentifiers = new int[map.getTileCount()];
 
         for (int tileIndex = 0; tileIndex < tileIdentifiers.length; tileIndex++) {
-            tileIdentifiers[tileIndex] = map.getTerrainTileIdentifier(tileIndex);
+            tileIdentifiers[tileIndex] = map.getTerrainTileId(tileIndex);
         }
 
         GameMap loaded = new GameMap(map.getWidth(), map.getHeight(), map.getTileset(), tileIdentifiers, terrain.expandTileFlags(tileIdentifiers));

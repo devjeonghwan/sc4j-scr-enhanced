@@ -366,7 +366,7 @@ final class ScriptScreenCore {
         byte[] palette;
 
         try {
-            palette = gameData.loadTerrainPalette(this.scriptGame.getGame().getMap().getTileset());
+            palette = ScriptGraphicsCore.readTerrainPalette(gameData, this.scriptGame.getGame().getMap().getTileset());
         } catch (IOException exception) {
             throw ScriptRuntime.typeError(Exceptions.format("The palette cannot be read: {0}", exception.getMessage()));
         }

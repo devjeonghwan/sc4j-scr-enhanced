@@ -1,13 +1,14 @@
 package org.fogofwarlabs.sc4j.screnhanced.net;
 
 import org.fogofwarlabs.sc4j.base.log.Logger;
-import org.fogofwarlabs.sc4j.engine.net.NetworkClock;
-import org.fogofwarlabs.sc4j.engine.net.beaconlink.LinkParticipant;
-import org.fogofwarlabs.sc4j.engine.net.beaconlink.LinkTransferService;
-import org.fogofwarlabs.sc4j.engine.net.transfer.FileTransferSource;
-import org.fogofwarlabs.sc4j.engine.net.transfer.TransferDownload;
-import org.fogofwarlabs.sc4j.engine.net.transfer.TransferKey;
-import org.fogofwarlabs.sc4j.engine.net.transfer.TransferState;
+import org.fogofwarlabs.sc4j.beaconlink.api.LinkNetwork;
+import org.fogofwarlabs.sc4j.beaconlink.api.LinkParticipant;
+import org.fogofwarlabs.sc4j.net.NetworkClock;
+import org.fogofwarlabs.sc4j.net.transfer.FileTransferSource;
+import org.fogofwarlabs.sc4j.net.transfer.TransferDownload;
+import org.fogofwarlabs.sc4j.net.transfer.TransferKey;
+import org.fogofwarlabs.sc4j.net.transfer.TransferService;
+import org.fogofwarlabs.sc4j.net.transfer.TransferState;
 import org.fogofwarlabs.sc4j.scr.net.beaconlink.BeaconLinkProvider;
 import org.fogofwarlabs.sc4j.scr.net.lan.LanMapDownloader;
 import org.fogofwarlabs.sc4j.scr.net.lan.LanMapTransfer;
@@ -21,9 +22,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Downloads the maps of a lobby in a Beacon.Link room through the engine's transfer of payloads ({@link LinkTransferService}) on the room's
- * overlay: every map the local player shares is offered under the key of its size and checksum, and a missing map is requested under that key
- * from its owner. A download that fails, or that the owner does not accept within {@value #ANSWER_MILLIS} ms, goes back to the chunks of
+ * Downloads the maps of a lobby in a Beacon.Link room through the engine's transfer of payloads ({@link TransferService}) on the transfer port of
+ * the room's network: every map the local player shares is offered under the key of its size and checksum, and a missing map is requested under
+ * that key from its owner. A download that fails, or that the owner does not accept within {@value #ANSWER_MILLIS} ms, goes back to the chunks of
  * message {@code 0x4f}.
  */
 final class LinkMapDownloader implements LanMapDownloader {
@@ -69,14 +70,14 @@ final class LinkMapDownloader implements LanMapDownloader {
     private final @NotNull ProviderSession session;
     private final @NotNull LanMapTransfer mapTransfer;
     private final @NotNull NetworkClock clock;
-    private final @NotNull LinkTransferService service;
+    private final @NotNull TransferService<LinkParticipant> service;
 
     private final @NotNull List<@NotNull FileTransferSource> sources;
     private final @NotNull List<@NotNull MapDownload> downloads;
     private boolean closed;
 
     /**
-     * Creates a {@link LinkMapDownloader} instance on a Beacon.Link network: it opens the transfer port of the network's overlay.
+     * Creates a {@link LinkMapDownloader} instance on a Beacon.Link network: it opens the transfer port of the network's session.
      *
      * @param network     the network
      * @param session     the lobby's provider session
@@ -90,7 +91,8 @@ final class LinkMapDownloader implements LanMapDownloader {
         this.session     = session;
         this.mapTransfer = mapTransfer;
         this.clock       = clock;
-        this.service     = new LinkTransferService(network.getBeaconLinkSession().getOverlay(), clock);
+        // The network only opens the transfer port and is never closed: the session stays the provider's.
+        this.service     = TransferService.open(new LinkNetwork(network.getBeaconLinkSession()), clock);
 
         this.sources   = new ArrayList<>();
         this.downloads = new ArrayList<>();

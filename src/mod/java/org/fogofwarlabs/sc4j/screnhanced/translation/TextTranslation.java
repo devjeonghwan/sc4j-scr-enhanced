@@ -593,7 +593,7 @@ public final class TextTranslation implements ScrTextPresenter {
      */
     private @NotNull CompletableFuture<@NotNull Translation> request(@NotNull String text, int protectedLength, @NotNull Locale target,
                                                                      @NotNull TextKind kind) {
-        TranslationRequest.Builder request = new TranslationRequest.Builder(text, target).setPriority(TranslationPriority.CHAT);
+        TranslationRequest.Builder request = new TranslationRequest.Builder(text, target).setPriority(TranslationPriority.INTERACTIVE);
 
         if (protectedLength > 0) {
             request.addProtectedSpan(0, protectedLength);
