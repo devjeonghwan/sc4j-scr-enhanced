@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
+import org.fogofwarlabs.sc4j.engine.resource.graphics.Palette;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.Picture;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.PixelLayer;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
@@ -48,7 +49,6 @@ final class ImageReplacementsTest {
     private static final int FRAME_TIME = 3;
     private static final int DIRECTION = 3;
     private static final int TURNING_DIRECTIONS = 17;
-    private static final int PALETTE_SIZE = 1024;
 
     /**
      * Creates a game without game data whose unit pool and sprite pool hold the units and the sprites of a test, {@value #UNIT_POOL_CAPACITY} of
@@ -111,7 +111,7 @@ final class ImageReplacementsTest {
         Picture picture = new Picture(4, 4, PixelLayer.ofRgba(colors));
         PictureSheet sheet = PictureSheet.create("square.png", picture, SheetLayout.create(4, 4, 4, 4, 1, 1, 1, SheetLayout.NO_ANCHOR,
                                                                                            SheetLayout.NO_ANCHOR), null, picture, null);
-        PictureSheetConverter converter = new PictureSheetConverter(new byte[PALETTE_SIZE]);
+        PictureSheetConverter converter = new PictureSheetConverter(new Palette(new int[Palette.MAXIMUM_SIZE]));
         int[] frames = {0};
 
         return replacements.createSheetGraphics(sheet, frames, converter.createGrp(sheet, frames), converter.createShadowGrp(sheet, frames));
