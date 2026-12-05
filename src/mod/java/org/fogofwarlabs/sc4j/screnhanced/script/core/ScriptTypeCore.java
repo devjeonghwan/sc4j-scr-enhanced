@@ -15,6 +15,8 @@ import org.mozilla.javascript.Scriptable;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 
 /**
  * Defines the type namespaces of {@code core}: {@code unitType}, {@code weaponType}, {@code flingyType}, {@code spriteType},
@@ -110,14 +112,18 @@ final class ScriptTypeCore {
         ScriptContentCore contentCore = new ScriptContentCore(scriptGame, graphicsCore, imageNames, spriteNames, flingyNames);
 
         Scriptable unitTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "unitType"), global, "unit type",
-                                           ScriptTypeNames.UNIT_TYPES);
-        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "weaponType"), global, "weapon type", ScriptTypeNames.WEAPON_TYPES);
+                                           createNames(ScrUnits.COUNT, ScrUnits::getIdentityName));
+        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "weaponType"), global, "weapon type",
+                    createNames(ScrWeapons.COUNT, ScrWeapons::getIdentityName));
         Scriptable flingyTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "flingyType"), global, "flingy type", flingyNames);
         Scriptable spriteTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "spriteType"), global, "sprite type", spriteNames);
         Scriptable imageTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "imageType"), global, "image type", imageNames);
-        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "upgradeType"), global, "upgrade type", ScriptTypeNames.UPGRADE_TYPES);
-        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "techType"), global, "tech type", ScriptTypeNames.TECH_TYPES);
-        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "orderType"), global, "order type", ScriptTypeNames.ORDER_TYPES);
+        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "upgradeType"), global, "upgrade type",
+                    createNames(ScrUpgrades.COUNT, ScrUpgrades::getIdentityName));
+        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "techType"), global, "tech type",
+                    createNames(ScrTechs.COUNT, ScrTechs::getIdentityName));
+        defineNames(ScriptCoreUtils.createNamespace(context, global, core, "orderType"), global, "order type",
+                    createNames(ScrOrders.COUNT, ScrOrders::getIdentityName));
 
         defineSightless(unitTypes, global, scriptGame);
         defineAnimImageTypes(imageTypes, global, createAnimImageTypes(gameData), contentCore);
@@ -142,6 +148,17 @@ final class ScriptTypeCore {
         });
 
         return namespace;
+    }
+
+    /**
+     * Creates the names of the entries of an SC:R type table: the identity names their content ids are made from.
+     *
+     * @param count         the number of entries
+     * @param identityNames the identity name of an entry
+     * @return the names, by entry
+     */
+    private static @NotNull List<@NotNull String> createNames(int count, @NotNull IntFunction<@NotNull String> identityNames) {
+        return IntStream.range(0, count).mapToObj(identityNames).toList();
     }
 
     /**
