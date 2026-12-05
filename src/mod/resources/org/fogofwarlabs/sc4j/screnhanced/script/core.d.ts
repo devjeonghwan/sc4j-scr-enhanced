@@ -2814,10 +2814,10 @@ interface CoreCreep {
 
 /**
  * The sprites of the sprite pool ({@code core.sprite}) by slot, from 0 to getCapacity() - 1. A slot holds a sprite while it is allocated;
- * every allocation takes the next generation of the pool, so a sprite is its slot and generation. The functions other than getCapacity,
- * getIds, exists and getGeneration throw a RangeError for a slot without a sprite. The pools of sprites and images also hold the buildings the
- * local player remembers in the fog of war, so the slots and generations can differ from player to player in a network game: shared code may
- * show them but should not let them decide the game.
+ * every allocation advances the generation of its slot, so a sprite is its slot and generation, and generations of different slots are not
+ * related. The functions other than getCapacity, getIds, exists and getGeneration throw a RangeError for a slot without a sprite. The pools of
+ * sprites and images also hold the buildings the local player remembers in the fog of war, so the slots and generations can differ from player
+ * to player in a network game: shared code may show them but should not let them decide the game.
  */
 interface CoreSprite {
     /**
