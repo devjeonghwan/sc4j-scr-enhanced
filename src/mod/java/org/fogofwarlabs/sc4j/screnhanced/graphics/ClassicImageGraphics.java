@@ -498,7 +498,7 @@ public final class ClassicImageGraphics implements ScrGamePlugin {
         }
 
         return slot < this.allocationGenerations.length && this.allocationGenerations[slot] == generation ? this.allocationWrites[slot]
-                                                                                                           : this.tableWriteCount;
+                                                                                                          : this.tableWriteCount;
     }
 
     /**
