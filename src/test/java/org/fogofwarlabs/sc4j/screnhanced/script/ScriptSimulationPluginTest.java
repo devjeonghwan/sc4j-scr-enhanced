@@ -934,7 +934,7 @@ final class ScriptSimulationPluginTest {
         LocalView view = game.getInterfaceLink().getLocalView();
 
         view.setView(0, 0, 0, 0);
-        view.setScreenGeometry(640, 480, 2000, 1000);
+        view.setScreenGeometry(640, 480, LocalView.calculatePlayViewRows(480), 2000, 1000);
         findInputPlugin(game).onFramePlayed(game.getCurrentFrame());
 
         Assertions.assertEquals(64, view.getScreenX(), "a replay calls onLocalFrame without a local player or a local selection");

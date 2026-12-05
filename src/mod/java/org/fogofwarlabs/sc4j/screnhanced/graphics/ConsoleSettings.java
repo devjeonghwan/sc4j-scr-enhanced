@@ -15,9 +15,10 @@ import java.util.Map;
  * What a map script sets on the console: whether the console is shown, whether it shows only the minimap, the visibility and the top-left
  * corner of each console dialog and of the
  * controls of a dialog in the classic screen, the interface edge the classic screen of a dialog stands at ({@link ScrConsolePlacement.Anchor}),
- * the size of the minimap area, the pictures drawn instead of the console art files ({@link ScrConsoleArt}) and the pictures of the resource
- * icons. An item the script never set, or restored, is unset, so that the classic console ({@link ClassicConsoleGraphics}) shows what EUD memory
- * gives for it; an item the script set wins over EUD memory from then on. The change count grows with every change.
+ * the size of the minimap area, the visibility of each console readout ({@link ScrConsolePlacement.Readout}), the pictures drawn instead of the
+ * console art files ({@link ScrConsoleArt}) and the pictures of the resource icons. An item the script never set, or restored, is unset, so that
+ * the classic console ({@link ClassicConsoleGraphics}) shows what EUD memory gives for it; an item the script set wins over EUD memory from then
+ * on. The change count grows with every change.
  */
 public final class ConsoleSettings {
     /**
@@ -26,6 +27,7 @@ public final class ConsoleSettings {
     public static final int RESOURCE_ICON_COUNT = 7;
 
     private static final int DIALOG_COUNT = ScrConsolePlacement.Dialog.values().length;
+    private static final int READOUT_COUNT = ScrConsolePlacement.Readout.values().length;
     private static final int ART_COUNT = ScrConsoleArt.values().length;
 
     /**
@@ -67,6 +69,9 @@ public final class ConsoleSettings {
 
     private int minimapSize;
 
+    private final boolean @NotNull [] readoutVisibilitySet;
+    private final boolean @NotNull [] readoutVisible;
+
     private final @Nullable Picture @NotNull [] arts;
     private final @Nullable Picture @NotNull [] resourceIcons;
 
@@ -90,6 +95,9 @@ public final class ConsoleSettings {
         this.controls = new EnumMap<>(ScrConsolePlacement.Dialog.class);
 
         this.minimapSize = ScrConsolePlacement.MINIMAP_SIZE;
+
+        this.readoutVisibilitySet = new boolean[READOUT_COUNT];
+        this.readoutVisible       = new boolean[READOUT_COUNT];
 
         this.arts          = new Picture[ART_COUNT];
         this.resourceIcons = new Picture[RESOURCE_ICON_COUNT];
@@ -126,15 +134,15 @@ public final class ConsoleSettings {
     }
 
     /**
-     * @return {@code true} if the console shows only the minimap: no console art and no dialog the script did not show, {@code false} otherwise
+     * @return {@code true} if the console shows only the minimap, {@code false} otherwise
      */
     public boolean isMinimapOnly() {
         return this.minimapOnly;
     }
 
     /**
-     * Sets whether the console shows only the minimap: the console art is not drawn and every dialog but the minimap and the text box is hidden
-     * unless the script set it shown.
+     * Sets whether the console shows only the minimap: the console art is not drawn, and every dialog but the minimap and the text box and every
+     * readout but the message lines is hidden unless the script set it shown.
      *
      * @param minimapOnly whether the console shows only the minimap
      */
@@ -146,10 +154,9 @@ public final class ConsoleSettings {
     }
 
     /**
-     * @return {@code true} if the script set the console to show only the minimap, the visibility, the position or the anchor of a dialog, the
-     *         visibility or the position of a control, or the minimap size, {@code false} otherwise
+     * @return {@code true} if the script set minimap-only, the minimap size or a dialog, control or readout setting, {@code false} otherwise
      */
-    public boolean hasDialogSettings() {
+    public boolean hasPlacementSettings() {
         if (this.minimapOnly || this.minimapSize != ScrConsolePlacement.MINIMAP_SIZE) {
             return true;
         }
@@ -162,6 +169,12 @@ public final class ConsoleSettings {
 
         for (Map<Integer, ControlSetting> settings : this.controls.values()) {
             if (!settings.isEmpty()) {
+                return true;
+            }
+        }
+
+        for (boolean set : this.readoutVisibilitySet) {
+            if (set) {
                 return true;
             }
         }
@@ -407,6 +420,46 @@ public final class ConsoleSettings {
 
     private @NotNull ControlSetting placeControl(ScrConsolePlacement.@NotNull Dialog dialog, int control) {
         return this.controls.computeIfAbsent(dialog, key -> new LinkedHashMap<>()).computeIfAbsent(control, id -> new ControlSetting());
+    }
+
+    /**
+     * @param readout the readout
+     * @return {@code true} if the script set whether the readout is shown, {@code false} otherwise
+     */
+    public boolean isReadoutVisibilitySet(ScrConsolePlacement.@NotNull Readout readout) {
+        return this.readoutVisibilitySet[readout.ordinal()];
+    }
+
+    /**
+     * Tells whether the script lets a readout show: a shown readout is drawn as the client shows it, by the player's option where one turns it
+     * on, and a hidden one is not drawn. Of the readouts the script never set, only the message lines show while the console shows only the
+     * minimap.
+     *
+     * @param readout the readout
+     * @return {@code true} if the script showed the readout, or never set it and minimap-only does not hide it, {@code false} otherwise
+     */
+    public boolean isReadoutVisible(ScrConsolePlacement.@NotNull Readout readout) {
+        if (this.readoutVisibilitySet[readout.ordinal()]) {
+            return this.readoutVisible[readout.ordinal()];
+        }
+
+        return !this.minimapOnly || readout == ScrConsolePlacement.Readout.MESSAGES;
+    }
+
+    /**
+     * Sets whether a readout is shown.
+     *
+     * @param readout the readout
+     * @param visible whether the readout is shown
+     */
+    public void setReadoutVisible(ScrConsolePlacement.@NotNull Readout readout, boolean visible) {
+        int index = readout.ordinal();
+
+        if (!this.readoutVisibilitySet[index] || this.readoutVisible[index] != visible) {
+            this.readoutVisibilitySet[index] = true;
+            this.readoutVisible[index]       = visible;
+            this.changeCount++;
+        }
     }
 
     /**

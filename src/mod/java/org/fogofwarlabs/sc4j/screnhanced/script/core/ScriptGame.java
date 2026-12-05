@@ -3,6 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.scr.content.ScrImages;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrButtonInput;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrCameraInput;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrDrawList;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationDecision;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationEvent;
@@ -30,8 +31,10 @@ import org.jetbrains.annotations.Nullable;
 import org.mozilla.javascript.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Binds a script runtime to one SC:R {@link Game}: the {@code core} global, the lower layer of the game API, and the shared, local and
@@ -162,6 +165,10 @@ public final class ScriptGame {
     private @Nullable ScriptContentCore contentCore;
 
     private final @NotNull Map<String, Integer> registeredTexts;
+    /**
+     * The kinds of the local player's camera input that local code blocks ({@code core.local}), which stay blocked after the script stops.
+     */
+    private final @NotNull Set<ScrCameraInput> blockedCameraInputs;
 
     /**
      * The fog level the world view draws explored tiles that are not visible at ({@code core.vision}), or
@@ -174,8 +181,8 @@ public final class ScriptGame {
     private boolean typeRegistration;
 
     /**
-     * Creates a {@link ScriptGame} instance without image replacements, unit stats, events, commands and registered texts, with the native
-     * fog level of explored tiles, neither read-only nor local.
+     * Creates a {@link ScriptGame} instance without image replacements, unit stats, events, commands, registered texts and blocked camera input,
+     * with the native fog level of explored tiles, neither read-only nor local.
      *
      * @param game   the game
      * @param global the global scope
@@ -204,7 +211,8 @@ public final class ScriptGame {
         this.screenCore  = null;
         this.contentCore = null;
 
-        this.registeredTexts = new HashMap<>();
+        this.registeredTexts     = new HashMap<>();
+        this.blockedCameraInputs = EnumSet.noneOf(ScrCameraInput.class);
 
         this.exploredFogLevel = NATIVE_EXPLORED_FOG_LEVEL;
 
@@ -353,6 +361,28 @@ public final class ScriptGame {
      */
     void setExploredFogLevel(int exploredFogLevel) {
         this.exploredFogLevel = exploredFogLevel;
+    }
+
+    /**
+     * @param input a kind of the local player's camera input
+     * @return {@code true} if {@code core.local.setCameraInputEnabled} blocks the input, also after the script stopped, {@code false} otherwise
+     */
+    public boolean isCameraInputBlocked(@NotNull ScrCameraInput input) {
+        return this.blockedCameraInputs.contains(input);
+    }
+
+    /**
+     * Sets whether a kind of the local player's camera input is blocked; it stays as last set when the script stops.
+     *
+     * @param input   a kind of the local player's camera input
+     * @param blocked {@code true} to block the input, {@code false} to let it move the camera
+     */
+    void setCameraInputBlocked(@NotNull ScrCameraInput input, boolean blocked) {
+        if (blocked) {
+            this.blockedCameraInputs.add(input);
+        } else {
+            this.blockedCameraInputs.remove(input);
+        }
     }
 
     /**
