@@ -1,7 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.net;
 
 import org.fogofwarlabs.sc4j.base.log.Logger;
-import org.fogofwarlabs.sc4j.beaconlink.api.LinkNetwork;
 import org.fogofwarlabs.sc4j.beaconlink.api.LinkParticipant;
 import org.fogofwarlabs.sc4j.net.NetworkClock;
 import org.fogofwarlabs.sc4j.net.transfer.FileTransferSource;
@@ -77,13 +76,14 @@ final class LinkMapDownloader implements LanMapDownloader {
     private boolean closed;
 
     /**
-     * Creates a {@link LinkMapDownloader} instance on a Beacon.Link network: it opens the transfer port of the network's session.
+     * Creates a {@link LinkMapDownloader} instance on a Beacon.Link network: it opens the transfer port of the provider's network
+     * ({@link BeaconLinkProvider#getNetwork}).
      *
      * @param network     the network
      * @param session     the lobby's provider session
      * @param mapTransfer the lobby's map transfer
      * @param clock       the clock of the transfers
-     * @throws IllegalStateException if the transfer port is open already
+     * @throws IllegalStateException if the transfer port is open already or the network is closed
      */
     LinkMapDownloader(@NotNull BeaconLinkProvider network, @NotNull ProviderSession session, @NotNull LanMapTransfer mapTransfer,
                       @NotNull NetworkClock clock) {
@@ -91,8 +91,7 @@ final class LinkMapDownloader implements LanMapDownloader {
         this.session     = session;
         this.mapTransfer = mapTransfer;
         this.clock       = clock;
-        // The network only opens the transfer port and is never closed: the session stays the provider's.
-        this.service     = TransferService.open(new LinkNetwork(network.getBeaconLinkSession()), clock);
+        this.service     = TransferService.open(network.getNetwork(), clock);
 
         this.sources   = new ArrayList<>();
         this.downloads = new ArrayList<>();
