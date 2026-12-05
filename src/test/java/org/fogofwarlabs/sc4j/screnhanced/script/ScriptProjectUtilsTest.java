@@ -119,6 +119,7 @@ final class ScriptProjectUtilsTest {
             Map.entry("Bullet", "prelude.createEvent(record(EventKind.BulletCreated.id)).getBullet()"),
             Map.entry("EventKind", "EventKind.get(0)"),
             Map.entry("InputKind", "InputKind.get(0)"),
+            Map.entry("CameraInput", "CameraInput.get(0)"),
             Map.entry("DecisionKind", "DecisionKind.get(0)"),
             Map.entry("Channel", "sync.createChannel(function () {})"),
             Map.entry("PlayerValue", "sync.createPlayerValue(0)"),

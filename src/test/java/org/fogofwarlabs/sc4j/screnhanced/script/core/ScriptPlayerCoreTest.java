@@ -186,6 +186,7 @@ final class ScriptPlayerCoreTest {
 
         view.setView(0, 0, 0, 0);
         view.setScreenGeometry(RunningGameScenario.VIEWPORT_WIDTH, RunningGameScenario.VIEWPORT_HEIGHT,
+                               LocalView.calculatePlayViewRows(RunningGameScenario.VIEWPORT_HEIGHT),
                                mapWidth - RunningGameScenario.VIEWPORT_WIDTH, mapHeight - RunningGameScenario.VIEWPORT_HEIGHT);
         scenario.stepFrame();
 
