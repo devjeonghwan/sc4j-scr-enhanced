@@ -164,6 +164,7 @@ public final class ClassicImageGraphics implements ScrGamePlugin {
      * The number of kept table writes of every image type.
      */
     private int tableWriteCount;
+
     /**
      * Per slot of the game's image pool, the slot's generation ({@link SpriteImagePool#getGeneration(int)}) that the last kept table write found.
      */
@@ -173,6 +174,7 @@ public final class ClassicImageGraphics implements ScrGamePlugin {
      * {@link #allocationGenerations}.
      */
     private int @NotNull [] allocationWrites;
+
     /**
      * Per image slot, the slot's generation at the last write to the entry's GRP pointer; {@code -1} before the first.
      */
@@ -181,6 +183,7 @@ public final class ClassicImageGraphics implements ScrGamePlugin {
      * Per image slot, the GRP pointer written last.
      */
     private final int @NotNull [] slotPointers;
+
     /**
      * Per image slot, the slot's generation at the last frame write; {@code -1} before the first.
      */
@@ -193,6 +196,7 @@ public final class ClassicImageGraphics implements ScrGamePlugin {
      * Per image slot, the image's own drawn frame at the last frame write.
      */
     private final int @NotNull [] ownFrames;
+
     /**
      * Per image slot, the slot's generation at the last write of a known render function; {@code -1} before the first.
      */
@@ -231,20 +235,24 @@ public final class ClassicImageGraphics implements ScrGamePlugin {
 
         this.memory = null;
 
-        this.tableWrites           = new int[GRP_TABLE_ENTRIES][];
-        this.tablePointers         = new int[GRP_TABLE_ENTRIES][];
-        this.tableCounts           = new int[GRP_TABLE_ENTRIES];
-        this.tableWriteCount       = 0;
+        this.tableWrites     = new int[GRP_TABLE_ENTRIES][];
+        this.tablePointers   = new int[GRP_TABLE_ENTRIES][];
+        this.tableCounts     = new int[GRP_TABLE_ENTRIES];
+        this.tableWriteCount = 0;
+
         this.allocationGenerations = new int[IMAGE_ENTRIES];
         this.allocationWrites      = new int[IMAGE_ENTRIES];
-        this.slotGenerations       = new int[IMAGE_ENTRIES];
-        this.slotPointers          = new int[IMAGE_ENTRIES];
-        this.frameGenerations      = new int[IMAGE_ENTRIES];
-        this.frames                = new int[IMAGE_ENTRIES];
-        this.ownFrames             = new int[IMAGE_ENTRIES];
-        this.drawGenerations       = new int[IMAGE_ENTRIES];
-        this.drawFunctions         = new int[IMAGE_ENTRIES];
-        this.ownDrawFunctions      = new int[IMAGE_ENTRIES];
+
+        this.slotGenerations = new int[IMAGE_ENTRIES];
+        this.slotPointers    = new int[IMAGE_ENTRIES];
+
+        this.frameGenerations = new int[IMAGE_ENTRIES];
+        this.frames           = new int[IMAGE_ENTRIES];
+        this.ownFrames        = new int[IMAGE_ENTRIES];
+
+        this.drawGenerations  = new int[IMAGE_ENTRIES];
+        this.drawFunctions    = new int[IMAGE_ENTRIES];
+        this.ownDrawFunctions = new int[IMAGE_ENTRIES];
 
         this.installedPointers = new HashMap<>();
         this.graphics          = new HashMap<>();

@@ -216,6 +216,7 @@ final class ScriptTerrainCoreTest {
         Assertions.assertTrue(width == LARGE_SIDE || width == map.getWidth());
         Assertions.assertEquals(second, map.getTerrainTileId(0));
         Assertions.assertEquals(first, map.getTerrainTileId(2));
+
         int lastTile = (height - 1) * map.getWidth() + width - 1;
 
         Assertions.assertEquals((width * height - 1) % 2 == 0 ? first : second, map.getTerrainTileId(lastTile));

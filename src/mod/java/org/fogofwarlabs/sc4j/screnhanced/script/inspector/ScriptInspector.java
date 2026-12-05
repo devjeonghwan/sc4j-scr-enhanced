@@ -101,8 +101,10 @@ public final class ScriptInspector {
 
 
     private final @NotNull Object lock;
+
     private final @NotNull List<InspectorSession> sessions;
     private final @NotNull Queue<InspectorTask> tasks;
+
     /**
      * The objects of the log messages, which give no object an id.
      */
@@ -111,20 +113,24 @@ public final class ScriptInspector {
 
     private volatile @Nullable InspectorServer server;
     private volatile @Nullable InspectedGame inspected;
+
     private int nextContextId;
 
     /**
      * Creates a {@link ScriptInspector} instance whose server does not run.
      */
     public ScriptInspector() {
-        this.lock       = new Object();
-        this.sessions   = new CopyOnWriteArrayList<>();
-        this.tasks      = new ConcurrentLinkedQueue<>();
+        this.lock = new Object();
+
+        this.sessions = new CopyOnWriteArrayList<>();
+        this.tasks    = new ConcurrentLinkedQueue<>();
+
         this.logObjects = new InspectorObjects();
         this.debugger   = new ScriptDebugger(this);
 
-        this.server        = null;
-        this.inspected     = null;
+        this.server    = null;
+        this.inspected = null;
+
         this.nextContextId = 1;
     }
 

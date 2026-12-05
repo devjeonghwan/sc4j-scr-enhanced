@@ -22,7 +22,6 @@ public final class TranslationClientExtension implements ScrClientExtension {
      * The setting that turns the translation of other players' chat on.
      */
     public static final @NotNull String TRANSLATE_CHAT_SETTING = "translateChat";
-
     /**
      * The setting that turns the translation of the map's texts on.
      */

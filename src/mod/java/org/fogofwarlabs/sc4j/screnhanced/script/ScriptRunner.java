@@ -148,8 +148,10 @@ public final class ScriptRunner {
     private final @NotNull Path install;
     private final @NotNull Path map;
     private final @NotNull Path scriptFolder;
+
     private final boolean melee;
     private final int inspectPort;
+
     private final @NotNull ProcessStarter starter;
 
     private final @NotNull Path packedMap;
@@ -170,9 +172,11 @@ public final class ScriptRunner {
         this.install      = install.toAbsolutePath().normalize();
         this.map          = map.toAbsolutePath().normalize();
         this.scriptFolder = scriptFolder.toAbsolutePath().normalize();
-        this.melee        = melee;
-        this.inspectPort  = inspectPort;
-        this.starter      = starter;
+
+        this.melee       = melee;
+        this.inspectPort = inspectPort;
+
+        this.starter = starter;
 
         Path mapName = this.map.getFileName();
 

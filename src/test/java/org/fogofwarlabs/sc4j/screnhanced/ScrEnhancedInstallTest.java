@@ -97,8 +97,7 @@ final class ScrEnhancedInstallTest {
         Assertions.assertEquals(ScrMod.GAME_FOLDER_SETTING, problems.getFirst().getSubject());
     }
 
-    private static void assertReady(@NotNull ModManifest manifest, @NotNull Map<@NotNull String, @NotNull Object> values,
-                                    @NotNull Path folder) {
+    private static void assertReady(@NotNull ModManifest manifest, @NotNull Map<@NotNull String, @NotNull Object> values, @NotNull Path folder) {
         ValidationResult result = manifest.getSettings().validate(values);
 
         Assertions.assertTrue(result.isValid(), result::describe);
@@ -106,8 +105,7 @@ final class ScrEnhancedInstallTest {
     }
 
     // The test installation's empty build info makes the mod refuse the run in initialize, after settings, storage and log are set up.
-    private static void assertRuntimeUses(@NotNull InstallLayout install, @NotNull String modId, @NotNull Path jar,
-                                          @NotNull Path folder) throws IOException {
+    private static void assertRuntimeUses(@NotNull InstallLayout install, @NotNull String modId, @NotNull Path jar, @NotNull Path folder) throws IOException {
         String[] arguments = {"--install", install.getRoot().toString(), "--mod", jar.toString(), "--task", MISSING_TASK};
         RuntimeExitCode exitCode = RuntimeTestUtils.run(arguments);
         ModFiles files = install.getModFiles(modId);
@@ -122,7 +120,8 @@ final class ScrEnhancedInstallTest {
 
 
     @Test
-    void both_mods_use_one_game_folder_and_separate_settings(@TempDir @NotNull Path directory) throws IOException, ManifestException,
+    void both_mods_use_one_game_folder_and_separate_settings(@TempDir @NotNull Path directory) throws IOException,
+                                                                                                      ManifestException,
                                                                                                       SettingValuesException {
         InstallLayout install = InstallLayout.of(directory.resolve("install"));
         Path recorded = createInstallation(directory.resolve("recorded"));
@@ -161,6 +160,7 @@ final class ScrEnhancedInstallTest {
         Map<String, Object> enhancedValues = new HashMap<>(enhancedStore.read());
 
         Assertions.assertEquals(moved.toString(), enhancedValues.get(ScrMod.GAME_FOLDER_SETTING));
+
         enhancedValues.put(LOCALE_KEY, KOREAN_LOCALE);
         enhancedStore.write(enhancedValues);
 

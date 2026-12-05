@@ -42,13 +42,15 @@ final class LinkMapDownloader implements LanMapDownloader {
         private final LanMapTransfer.@NotNull Transfer transfer;
         private final @NotNull MapTransferSink sink;
         private final @NotNull TransferDownload<LinkParticipant> download;
+
         private final long startMillis;
 
         private MapDownload(LanMapTransfer.@NotNull Transfer transfer, @NotNull MapTransferSink sink,
                             @NotNull TransferDownload<LinkParticipant> download, long startMillis) {
-            this.transfer    = transfer;
-            this.sink        = sink;
-            this.download    = download;
+            this.transfer = transfer;
+            this.sink     = sink;
+            this.download = download;
+
             this.startMillis = startMillis;
         }
     }
@@ -69,10 +71,12 @@ final class LinkMapDownloader implements LanMapDownloader {
     private final @NotNull ProviderSession session;
     private final @NotNull LanMapTransfer mapTransfer;
     private final @NotNull NetworkClock clock;
+
     private final @NotNull TransferService<LinkParticipant> service;
 
     private final @NotNull List<@NotNull FileTransferSource> sources;
     private final @NotNull List<@NotNull MapDownload> downloads;
+
     private boolean closed;
 
     /**
@@ -91,11 +95,13 @@ final class LinkMapDownloader implements LanMapDownloader {
         this.session     = session;
         this.mapTransfer = mapTransfer;
         this.clock       = clock;
-        this.service     = TransferService.open(network.getNetwork(), clock);
+
+        this.service = TransferService.open(network.getNetwork(), clock);
 
         this.sources   = new ArrayList<>();
         this.downloads = new ArrayList<>();
-        this.closed    = false;
+
+        this.closed = false;
     }
 
     /**

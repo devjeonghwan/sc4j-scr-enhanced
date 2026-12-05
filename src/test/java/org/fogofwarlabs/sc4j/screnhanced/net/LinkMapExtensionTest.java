@@ -167,12 +167,14 @@ final class LinkMapExtensionTest {
     static final class Driver {
         private final @NotNull ClientScenario link;
         private final @NotNull List<@NotNull LanClient> clients;
+
         private final long realStart;
         private final long protocolStart;
 
         Driver(@NotNull ClientScenario link, @NotNull List<@NotNull LanClient> clients) {
-            this.link          = link;
-            this.clients       = clients;
+            this.link    = link;
+            this.clients = clients;
+
             this.realStart     = System.nanoTime();
             this.protocolStart = link.getClock().getEpochMillis();
         }

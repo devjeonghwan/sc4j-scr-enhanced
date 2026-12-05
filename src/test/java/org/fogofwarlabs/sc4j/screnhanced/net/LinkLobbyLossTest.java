@@ -53,17 +53,21 @@ final class LinkLobbyLossTest {
      */
     private static final class LossyEndpoint implements DatagramEndpoint {
         private final @NotNull DatagramEndpoint endpoint;
+
         private final @NotNull Random random;
-        private byte @Nullable [] held;
-        private @Nullable InetSocketAddress heldTarget;
         private boolean lossy;
 
+        private byte @Nullable [] held;
+        private @Nullable InetSocketAddress heldTarget;
+
         private LossyEndpoint(@NotNull DatagramEndpoint endpoint, long seed) {
-            this.endpoint   = endpoint;
-            this.random     = new Random(seed);
+            this.endpoint = endpoint;
+
+            this.random = new Random(seed);
+            this.lossy  = false;
+
             this.held       = null;
             this.heldTarget = null;
-            this.lossy      = false;
         }
 
         @Override

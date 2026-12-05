@@ -28,7 +28,7 @@ final class ScriptConsoleCoreTest {
     private static final int MAP_TILE_SIZE = 4;
     private static final int GAS_ICONS = 3;
     /**
-     * The two control identifiers the control test script sets.
+     * The two control IDs the control test script sets.
      */
     private static final int CONTROL = 12;
     private static final int OTHER_CONTROL = 13;

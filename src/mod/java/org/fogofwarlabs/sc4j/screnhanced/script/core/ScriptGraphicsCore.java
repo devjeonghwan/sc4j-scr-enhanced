@@ -196,6 +196,7 @@ final class ScriptGraphicsCore {
      * The handles of the graphics of sheets in the order of frame sets ({@code getSheetFrames}), by sheet handle and frames.
      */
     private final @NotNull Map<String, Integer> sheetFrameIds;
+
     /**
      * The decoded text resources by name.
      */
@@ -209,6 +210,7 @@ final class ScriptGraphicsCore {
      * The bytes the anims of each graphics of sheet frames take ({@link PictureSheetConverter#countAnimBytes}).
      */
     private final @NotNull Map<ImageGraphics, Long> sheetGraphicsBytes;
+
     /**
      * The graphics of sheet frames shared code was given and the bytes their anims take, the same on every peer.
      */
@@ -219,6 +221,7 @@ final class ScriptGraphicsCore {
      */
     private final @NotNull Set<ImageGraphics> countedSheetGraphics;
     private long sheetBytes;
+
     private @Nullable PictureSheetConverter converter;
 
     /**
@@ -243,15 +246,18 @@ final class ScriptGraphicsCore {
         this.soundIds      = new HashMap<>();
         this.sheetIds      = new HashMap<>();
         this.sheetFrameIds = new HashMap<>();
-        this.texts         = new HashMap<>();
 
-        this.sheetGraphics        = new HashMap<>();
-        this.sheetGraphicsBytes   = new HashMap<>();
+        this.texts = new HashMap<>();
+
+        this.sheetGraphics      = new HashMap<>();
+        this.sheetGraphicsBytes = new HashMap<>();
+
         this.sharedSheetGraphics  = new HashSet<>();
         this.sharedSheetBytes     = 0;
         this.countedSheetGraphics = new HashSet<>();
         this.sheetBytes           = 0;
-        this.converter            = null;
+
+        this.converter = null;
     }
 
     /**

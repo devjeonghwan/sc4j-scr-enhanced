@@ -115,8 +115,10 @@ final class ScriptTypeCore {
                                            createNames(ScrUnits.COUNT, ScrUnits::getIdentityName));
         defineNames(ScriptCoreUtils.createNamespace(context, global, core, "weaponType"), global, "weapon type",
                     createNames(ScrWeapons.COUNT, ScrWeapons::getIdentityName));
-        Scriptable flingyTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "flingyType"), global, "flingy type", flingyNames);
-        Scriptable spriteTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "spriteType"), global, "sprite type", spriteNames);
+        Scriptable flingyTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "flingyType"), global, "flingy type",
+                                             flingyNames);
+        Scriptable spriteTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "spriteType"), global, "sprite type",
+                                             spriteNames);
         Scriptable imageTypes = defineNames(ScriptCoreUtils.createNamespace(context, global, core, "imageType"), global, "image type", imageNames);
         defineNames(ScriptCoreUtils.createNamespace(context, global, core, "upgradeType"), global, "upgrade type",
                     createNames(ScrUpgrades.COUNT, ScrUpgrades::getIdentityName));

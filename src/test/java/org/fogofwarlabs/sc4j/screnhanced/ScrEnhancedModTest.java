@@ -46,6 +46,7 @@ final class ScrEnhancedModTest {
         Path installed = install.getModsDirectory().resolve(modId + ".jar");
 
         Assertions.assertEquals(modId, ModManifestReader.read(jar).getManifest().getId());
+
         Files.copy(jar, installed);
 
         String[] arguments = {"--install", install.getRoot().toString(), "--mod", installed.toString(), "--task", MISSING_TASK};

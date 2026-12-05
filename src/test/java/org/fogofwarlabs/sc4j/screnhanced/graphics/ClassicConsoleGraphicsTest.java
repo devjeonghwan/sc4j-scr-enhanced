@@ -47,7 +47,7 @@ final class ClassicConsoleGraphicsTest {
     private static final int PICTURE_WIDTH = 4;
     private static final int PICTURE_HEIGHT = 2;
     /**
-     * The command card's first button: its identifier, its index and its place in the dialog after the move.
+     * The command card's first button: its ID, its index and its place in the dialog after the move.
      */
     private static final int BUTTON = 1;
     private static final int BUTTON_INDEX = 0;

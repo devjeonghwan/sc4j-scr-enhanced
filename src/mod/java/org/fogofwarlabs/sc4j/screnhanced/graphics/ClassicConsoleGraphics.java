@@ -77,9 +77,11 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
     private static final class ObservedDialog {
         private final ScrConsolePlacement.@Nullable Dialog dialog;
         private final @Nullable ClassicDialogStructure structure;
+
         private final int base;
         private final byte @NotNull [] loaded;
         private final byte @NotNull [] image;
+
         private final int pictureBase;
         private final byte @NotNull [] picture;
 
@@ -88,11 +90,13 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
         private boolean controlWritten;
 
         ObservedDialog(ScrConsolePlacement.@Nullable Dialog dialog, @Nullable ClassicDialogStructure structure, int base, byte @NotNull [] image) {
-            this.dialog      = dialog;
-            this.structure   = structure;
-            this.base        = base;
-            this.loaded      = image.clone();
-            this.image       = image;
+            this.dialog    = dialog;
+            this.structure = structure;
+
+            this.base   = base;
+            this.loaded = image.clone();
+            this.image  = image;
+
             this.pictureBase = LittleEndianUtils.readInt32(image, ClassicDialogStructure.PICTURE_OFFSET);
             this.picture     = new byte[PICTURE_BUFFER_SIZE];
 
@@ -122,8 +126,10 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
 
     private final @NotNull List<ObservedDialog> dialogs;
     private final @NotNull ScrConsolePlacement placement;
+
     private final byte @NotNull [] transparency;
     private final boolean @NotNull [] mask;
+
     private final byte @NotNull [] pixels;
     private final boolean @NotNull [] shown;
 
@@ -133,6 +139,7 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
 
     private final byte @NotNull [] icons;
     private int iconsBase;
+
     private boolean iconsWritten;
     private boolean iconsChanged;
     private @Nullable SpriteSheet iconSheet;
@@ -149,19 +156,22 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
         this.settings       = null;
         this.settingsChange = -1;
 
-        this.dialogs      = new ArrayList<>();
-        this.placement    = new ScrConsolePlacement(ClassicMemory.SCREEN_WIDTH, ClassicMemory.SCREEN_HEIGHT);
+        this.dialogs   = new ArrayList<>();
+        this.placement = new ScrConsolePlacement(ClassicMemory.SCREEN_WIDTH, ClassicMemory.SCREEN_HEIGHT);
+
         this.transparency = new byte[ClassicMemory.TRANSPARENCY_DATA_SIZE];
         this.mask         = new boolean[screenPixels];
-        this.pixels       = new byte[screenPixels];
-        this.shown        = new boolean[screenPixels];
+
+        this.pixels = new byte[screenPixels];
+        this.shown  = new boolean[screenPixels];
 
         this.written             = false;
         this.transparencyWritten = false;
         this.changed             = false;
 
-        this.icons        = new byte[ClassicMemory.RESOURCE_ICONS_SIZE];
-        this.iconsBase    = 0;
+        this.icons     = new byte[ClassicMemory.RESOURCE_ICONS_SIZE];
+        this.iconsBase = 0;
+
         this.iconsWritten = false;
         this.iconsChanged = false;
         this.iconSheet    = null;
@@ -446,48 +456,47 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
         if (structure != null) {
             for (int control = 0; control < structure.getControlCount(); control++) {
                 int offset = ClassicDialogStructure.getControlOffset(control);
-                int identifier = structure.getControlIdentifier(control);
+                int id = structure.getControlId(control);
                 int flags = LittleEndianUtils.readInt32(observed.image, offset + ClassicDialogStructure.FLAGS_OFFSET);
                 int left = (short) LittleEndianUtils.readUnsigned16(observed.image, offset + ClassicDialogStructure.RECTANGLE_OFFSET);
                 int top = (short) LittleEndianUtils.readUnsigned16(observed.image, offset + TOP_OFFSET);
                 boolean moved = left != (short) LittleEndianUtils.readUnsigned16(observed.loaded, offset + ClassicDialogStructure.RECTANGLE_OFFSET) ||
                                 top != (short) LittleEndianUtils.readUnsigned16(observed.loaded, offset + TOP_OFFSET);
-                boolean hidden = current != null && current.isControlVisibilitySet(dialog, identifier)
-                                 ? !current.isControlVisible(dialog, identifier)
+                boolean hidden = current != null && current.isControlVisibilitySet(dialog, id)
+                                 ? !current.isControlVisible(dialog, id)
                                  : (flags & ClassicDialogStructure.VISIBLE_FLAG) == 0;
 
-                placed.add(identifier);
+                placed.add(id);
 
                 if (hidden) {
-                    this.placement.hideControl(dialog, identifier);
-                } else if (current != null && current.isControlPositionSet(dialog, identifier)) {
-                    this.placement.moveControl(dialog, identifier,
-                                               current.getControlLeft(dialog, identifier), current.getControlTop(dialog, identifier));
+                    this.placement.hideControl(dialog, id);
+                } else if (current != null && current.isControlPositionSet(dialog, id)) {
+                    this.placement.moveControl(dialog, id, current.getControlLeft(dialog, id), current.getControlTop(dialog, id));
                 } else if (moved) {
-                    this.placement.moveControl(dialog, identifier, observed.getLeft() + left, observed.getTop() + top);
+                    this.placement.moveControl(dialog, id, observed.getLeft() + left, observed.getTop() + top);
                 } else {
-                    this.placement.restoreControl(dialog, identifier);
+                    this.placement.restoreControl(dialog, id);
                 }
             }
         }
 
-        for (int identifier : current == null ? new int[0] : current.getControls(dialog)) {
-            if (!placed.add(identifier)) {
+        for (int id : current == null ? new int[0] : current.getControls(dialog)) {
+            if (!placed.add(id)) {
                 continue;
             }
 
-            if (!current.isControlVisible(dialog, identifier)) {
-                this.placement.hideControl(dialog, identifier);
-            } else if (current.isControlPositionSet(dialog, identifier)) {
-                this.placement.moveControl(dialog, identifier, current.getControlLeft(dialog, identifier), current.getControlTop(dialog, identifier));
+            if (!current.isControlVisible(dialog, id)) {
+                this.placement.hideControl(dialog, id);
+            } else if (current.isControlPositionSet(dialog, id)) {
+                this.placement.moveControl(dialog, id, current.getControlLeft(dialog, id), current.getControlTop(dialog, id));
             } else {
-                this.placement.restoreControl(dialog, identifier);
+                this.placement.restoreControl(dialog, id);
             }
         }
 
-        for (int identifier : this.placement.getPlacedControls(dialog)) {
-            if (!placed.contains(identifier)) {
-                this.placement.restoreControl(dialog, identifier);
+        for (int id : this.placement.getPlacedControls(dialog)) {
+            if (!placed.contains(id)) {
+                this.placement.restoreControl(dialog, id);
             }
         }
     }

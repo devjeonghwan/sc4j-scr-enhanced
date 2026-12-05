@@ -37,13 +37,15 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
         private final @NotNull Path file;
         private final long size;
         private final @NotNull FileTime modified;
+
         private final @NotNull ScriptTrailer trailer;
 
         private LoadedMap(@NotNull Path file, long size, @NotNull FileTime modified, @NotNull ScriptTrailer trailer) {
             this.file     = file;
             this.size     = size;
             this.modified = modified;
-            this.trailer  = trailer;
+
+            this.trailer = trailer;
         }
     }
 

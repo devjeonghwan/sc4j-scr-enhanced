@@ -47,7 +47,7 @@ public final class GameTerms {
      */
     private static final int @NotNull [] RACE_GROUP_FLAGS = {UnitGroupFlags.ZERG, UnitGroupFlags.TERRAN, UnitGroupFlags.PROTOSS};
     /**
-     * The stat_txt identifier of unit type {@code 0}'s name; type {@code n} uses {@code n + 1}.
+     * The stat_txt ID of unit type {@code 0}'s name; type {@code n} uses {@code n + 1}.
      */
     private static final int FIRST_UNIT_NAME = 1;
     /**

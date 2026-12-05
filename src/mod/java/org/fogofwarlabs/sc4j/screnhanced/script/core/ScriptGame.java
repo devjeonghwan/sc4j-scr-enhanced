@@ -152,11 +152,12 @@ public final class ScriptGame {
     private final @NotNull TerrainReplacements terrainReplacements;
     private final @NotNull ConsoleSettings consoleSettings;
     private final @NotNull ScriptUnitStats unitStats;
+    private final @NotNull ScriptTerrainChanges terrainChanges;
+
     private final @NotNull ScriptEventCore eventCore;
     private final @NotNull ScriptCommandCore commandCore;
     private final @NotNull ScriptLocalCore localCore;
     private final @NotNull ScriptSoundCore soundCore;
-    private final @NotNull ScriptTerrainChanges terrainChanges;
     private @Nullable ScriptScreenCore screenCore;
     private @Nullable ScriptContentCore contentCore;
 
@@ -194,13 +195,14 @@ public final class ScriptGame {
         this.terrainReplacements = new TerrainReplacements();
         this.consoleSettings     = new ConsoleSettings();
         this.unitStats           = new ScriptUnitStats(() -> game.getUnitSystem().getUnitPool());
-        this.eventCore           = new ScriptEventCore(this);
-        this.commandCore         = new ScriptCommandCore(this);
-        this.localCore           = new ScriptLocalCore(this);
-        this.soundCore           = new ScriptSoundCore(this);
         this.terrainChanges      = new ScriptTerrainChanges(game);
-        this.screenCore          = null;
-        this.contentCore         = null;
+
+        this.eventCore   = new ScriptEventCore(this);
+        this.commandCore = new ScriptCommandCore(this);
+        this.localCore   = new ScriptLocalCore(this);
+        this.soundCore   = new ScriptSoundCore(this);
+        this.screenCore  = null;
+        this.contentCore = null;
 
         this.registeredTexts = new HashMap<>();
 

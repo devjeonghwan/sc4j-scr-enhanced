@@ -73,14 +73,18 @@ final class ScriptCommandCoreTest {
      */
     private static final class Peer {
         private final int slot;
+
         private final @NotNull Game game;
         private final @NotNull ScriptGameScenario scenario;
+
         private final @NotNull RecordingSubmitter submitter;
 
         private Peer(int slot, @NotNull String mainSource) throws IOException {
-            this.slot      = slot;
-            this.game      = createGame();
-            this.scenario  = new ScriptGameScenario(this.game, mainSource);
+            this.slot = slot;
+
+            this.game     = createGame();
+            this.scenario = new ScriptGameScenario(this.game, mainSource);
+
             this.submitter = new RecordingSubmitter();
 
             this.scenario.getRuntime().start();

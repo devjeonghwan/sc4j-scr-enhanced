@@ -212,6 +212,7 @@ public final class PictureSheetConverter {
 
 
     private final @NotNull Palette palette;
+
     /**
      * The palette entry of each color of {@value #LOOKUP_BITS} bits per channel plus one, {@code 0} until it is found.
      */
@@ -229,7 +230,8 @@ public final class PictureSheetConverter {
         }
 
         this.palette = palette;
-        this.lookup  = new short[1 << LOOKUP_BITS * 3];
+
+        this.lookup = new short[1 << LOOKUP_BITS * 3];
     }
 
     /**
