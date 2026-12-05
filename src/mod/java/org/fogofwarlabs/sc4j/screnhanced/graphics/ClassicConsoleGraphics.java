@@ -41,7 +41,8 @@ import java.util.function.Supplier;
  * dialog's written rectangle), each control's visibility and position (win over the control's flags and rectangle), each console art file
  * ({@link ScrConsoleArt}; a script picture is drawn over the installed file's place, and a replaced frame file of the shown graphics shows the
  * whole frame instead of the transparency-masked art, the transparency still masking the dialogs) and each resource icon (a script picture wins
- * over the frame of the GRP in memory). The dialog pictures and the transparency come from EUD memory alone.
+ * over the frame of the GRP in memory). The dialog pictures and the transparency come from EUD memory alone, the visibility of the readouts
+ * ({@link ScrConsolePlacement.Readout}) from the script alone.
  * <p>
  * The plugin observes the writes through the game's memory view and never changes the game.
  */
@@ -302,6 +303,22 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
     }
 
     /**
+     * Tells whether the console covers no rows of the game screen, so that the play view is the whole game screen height: the selection box,
+     * the captured pointer, the camera's scroll range and jumps and the Center View centering reach the bottom edge, and the art of a hidden
+     * console takes no press. The client asks every frame.
+     * <p>
+     * The play view is the whole height while the map script hides the console or shows only the minimap.
+     *
+     * @return {@code true} if the play view is the whole game screen height, {@code false} for the play view above the console
+     */
+    @Override
+    public boolean isPlayViewFullHeight() {
+        ConsoleSettings current = this.findSettings();
+
+        return current != null && (!current.isConsoleVisible() || current.isMinimapOnly());
+    }
+
+    /**
      * Finds the picture the console draws instead of an installed art file of the shown race console, over the file's place and size. The same
      * picture is returned while the art is unchanged.
      * <p>
@@ -354,14 +371,14 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
     }
 
     /**
-     * Finds how the map placed the console, its map script's dialog settings merged in.
+     * Finds how the map placed the console, its map script's dialog and readout settings merged in.
      *
-     * @return the placement, or {@code null} while the map wrote no dialog and no transparency and its script set no dialog
+     * @return the placement, or {@code null} while the map wrote no dialog and no transparency and its script set no dialog and no readout
      */
     @Override
     public @Nullable ScrConsolePlacement findConsolePlacement() {
         ConsoleSettings current = this.findSettings();
-        boolean scripted = current != null && current.hasDialogSettings();
+        boolean scripted = current != null && current.hasPlacementSettings();
 
         if (!this.written && !scripted) {
             return null;
@@ -379,10 +396,11 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
     }
 
     /**
-     * Brings the placement to the written dialogs, controls, transparency and pictures and to the script's dialog settings: the minimap size and
-     * the dialog anchors are the script's; a dialog is hidden when the script hid it, or when it did not set its visibility and the console shows
-     * only the minimap (but for the minimap and the text box) or EUD memory gave it a picture; a shown dialog is moved to the script's position,
-     * else to its written rectangle, else restored to its installed place; its controls are placed the same way ({@link #placeControls}).
+     * Brings the placement to the written dialogs, controls, transparency and pictures and to the script's dialog and readout settings: the
+     * minimap size and the dialog anchors are the script's; a dialog is hidden when the script hid it, or when it did not set its visibility and
+     * the console shows only the minimap (but for the minimap and the text box) or EUD memory gave it a picture; a shown dialog is moved to the
+     * script's position, else to its written rectangle, else restored to its installed place; its controls are placed the same way
+     * ({@link #placeControls}). A readout is hidden while the script does not let it show ({@link ConsoleSettings#isReadoutVisible}).
      *
      * @param current the console settings of the map script, or {@code null} without a script
      */
@@ -410,6 +428,14 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
             }
 
             this.placeControls(dialog, observed, current);
+        }
+
+        for (ScrConsolePlacement.Readout readout : ScrConsolePlacement.Readout.values()) {
+            if (current != null && !current.isReadoutVisible(readout)) {
+                this.placement.hideReadout(readout);
+            } else {
+                this.placement.restoreReadout(readout);
+            }
         }
 
         if (this.transparencyWritten) {

@@ -4,6 +4,7 @@ import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.base.log.Logger;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrButtonInput;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrCameraInput;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrDrawList;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrModCommandSubmitter;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationDecision;
@@ -350,6 +351,14 @@ public final class ScriptRuntime {
      */
     public int getExploredFogLevel() {
         return this.scriptGame.getExploredFogLevel();
+    }
+
+    /**
+     * @param input a kind of the local player's camera input
+     * @return {@code true} if {@code core.local.setCameraInputEnabled} blocks the input, also after the script stopped, {@code false} otherwise
+     */
+    public boolean isCameraInputBlocked(@NotNull ScrCameraInput input) {
+        return this.scriptGame.isCameraInputBlocked(input);
     }
 
     /**
