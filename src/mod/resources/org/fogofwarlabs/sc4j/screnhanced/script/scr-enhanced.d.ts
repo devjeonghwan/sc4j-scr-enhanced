@@ -1072,7 +1072,8 @@ interface Hooks {
     onLocalChat?(event: LocalChatEvent): void;
 
     /**
-     * Local code: called for a key the local player pressed while the game takes play keys, before the game's own keys.
+     * Local code: called for a key the local player pressed while the game takes play keys, before the game's own keys; while the triggers pause
+     * the game ({@link Game.pause} or Pause Game) only with {@link Local.setKeyInputWhilePaused}.
      */
     onLocalKeyDown?(event: LocalKeyEvent): void;
 
@@ -3939,14 +3940,16 @@ interface Game {
 
     /**
      * Pauses the game as the Pause Game action does, at this frame's trigger step: nothing in a multiplayer session or while it is paused so
-     * already. The paused game runs no frame, but onFrame keeps running at every trigger step with the frame number unchanged, so that it can
-     * call {@link Game.resume}. Shared code only.
+     * already. The paused game runs no frame, but onFrame and the channel handlers keep running at every trigger step with the frame number
+     * unchanged, so that they can call {@link Game.resume}. No key reaches onLocalKeyDown while it is paused unless
+     * {@link Local.setKeyInputWhilePaused} lets them. Shared code only.
      */
     pause(): void;
 
     /**
      * Resumes the game that {@link Game.pause} or Pause Game paused, as the Unpause Game action does, at this frame's trigger step: nothing in a
-     * multiplayer session. Shared code only.
+     * multiplayer session. The pointer moves to the middle of the game screen unless {@link Local.setPointerRecentredAtResume} keeps it. Shared
+     * code only.
      */
     resume(): void;
 
@@ -4358,6 +4361,19 @@ interface Bullet {
      * @throws RangeError if the frames are outside 0 to 255
      */
     setRemainingTime(frames: number): void;
+
+    /**
+     * @returns true while shared code holds the bullet ({@link Bullet.setHeld})
+     */
+    isHeld(): boolean;
+
+    /**
+     * Holds the bullet or releases it. A held bullet stays where it is from the next frame on: its animation stops, it does not move, its
+     * remaining time does not count down, and it neither hits nor damages over time (a held Psionic Storm deals no damage and does not end).
+     * Released, it goes on from where it stopped; a target that died meanwhile is gone as for every bullet. A created bullet starts released.
+     * Shared code only.
+     */
+    setHeld(held: boolean): void;
 
     /**
      * @returns the bounces left of a bouncing bullet
@@ -5438,6 +5454,38 @@ interface Local {
     /**
      * Local code only.
      *
+     * @returns true while key presses reach the local input hooks while the triggers pause the game; false at the start
+     */
+    isKeyInputWhilePaused(): boolean;
+
+    /**
+     * Lets key presses reach {@link Hooks.onLocalKeyDown} and {@link Hooks.onLocalKeyUp} while the triggers pause the game ({@link Game.pause}
+     * or a map's Pause Game action), on this machine only. The keys that still work in the pause (the sound, music and graphics toggles, the
+     * window mode, the edit keys), Enter and F10 do not reach the hooks; a key the hooks do not consume goes on to the game. It stays as last set
+     * when the script stops. Local code only.
+     *
+     * @param enabled true to let the key presses reach the hooks, false for none
+     */
+    setKeyInputWhilePaused(enabled: boolean): void;
+
+    /**
+     * Local code only.
+     *
+     * @returns true unless the pointer stays where it is when the triggers resume the game; true at the start
+     */
+    isPointerRecentredAtResume(): boolean;
+
+    /**
+     * Lets the pointer move to the middle of the game screen when the triggers resume the game ({@link Game.resume} or a map's Unpause Game
+     * action), as the game does, or keeps it where it is, on this machine only. It stays as last set when the script stops. Local code only.
+     *
+     * @param enabled true to move the pointer, false to leave it where it is
+     */
+    setPointerRecentredAtResume(enabled: boolean): void;
+
+    /**
+     * Local code only.
+     *
      * @returns the map position under the pointer in pixels, or null while the client has not supplied it
      */
     getMousePosition(): Position | null;
@@ -5506,8 +5554,9 @@ interface Local {
 
     /**
      * Pauses the game as the game menu does: the local player's Pause command runs in a later turn on every player's game, and a network
-     * pause takes one of the player's pauses left ({@link Player.getPausesLeft}). Nothing in a replay or while the game is paused. Local code
-     * only.
+     * pause takes one of the player's pauses left ({@link Player.getPausesLeft}). The game turns grey and shows who paused it; the triggers,
+     * onFrame and the channel handlers wait until the resume, while the keys still reach the local input hooks. Nothing in a replay or while the
+     * game is paused. Local code only.
      */
     requestPause(): void;
 
