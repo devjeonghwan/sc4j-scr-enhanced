@@ -316,7 +316,7 @@ function onStart() {
 | `onFrame(frame)` | 매 프레임, 트리거보다 먼저 |
 | `onUnitCreated`, `onUnitCompleted`, `onUnitDied`, `onUnitDamaged`, `onOrderIssued`, `onTargetAcquired`, `onUnitTrained`, `onResearchCompleted`, `onUpgradeCompleted`, `onSpellCast`, `onBulletCreated`, `onBulletHit`, `onOwnerChanged`, `onUnitLoaded`, `onUnitUnloaded`, `onPlayerLeft`, `onPlayerResult` | 프레임의 이벤트마다 한 번 |
 | `onBeforeDamage`, `onBeforeOrder`, `onBeforeTargetAcquired` | 결정. 게임 루틴 안에서, 게임은 읽기 전용. 결정만 바꿈 |
-| `onLocalKeyDown`, `onLocalKeyUp`, `onLocalMouseDown`, `onLocalMouseUp`, `onLocalChat`, `onLocalButtonPressed`, `onLocalButtonTargeted` | 로컬 플레이어의 입력, 게임이 처리하기 전. 리플레이와 관전자에게는 없음 |
+| `onLocalKeyDown`, `onLocalKeyUp`, `onLocalMouseDown`, `onLocalMouseUp`, `onLocalChat`, `onLocalButtonPressed`, `onLocalButtonTargeted` | 로컬 플레이어의 입력, 게임이 처리하기 전. 리플레이와 관전자에게는 없음. `game.pause()` 중의 키는 `local.setKeyInputWhilePaused(true)`일 때만(5.12절) |
 | `onLocalFrame(frame)` | 이 컴퓨터가 프레임을 진행할 때마다 그 뒤에 |
 | `onRender(screen)` | `onLocalFrame` 뒤, 그리기용 |
 
@@ -386,7 +386,7 @@ defineHooks({
 | 전역 | 내용 | 예 |
 |---|---|---|
 | `game` | 게임: 프레임, 타이머, 플레이어, 유닛, 맵, 스위치, 카운트다운, 리더보드, 설정, 시야, 전투 | `game.units.find({type: UnitType.TerranMarine, owner: player})` |
-| `local` | 이 컴퓨터만 아는 것: 로컬 플레이어, 화면, 마우스, 카메라 잠금, 로컬 선택, 커맨드 카드 상태. 로컬 코드 전용 | `local.getPlayer()` |
+| `local` | 이 컴퓨터만 아는 것: 로컬 플레이어, 화면, 마우스, 카메라 잠금, 일시 정지 설정, 로컬 선택, 커맨드 카드 상태. 로컬 코드 전용 | `local.getPlayer()` |
 | `display` | 표시: 콘솔, stat_txt 문자열, 메시지 줄, 소리, 이미지 그래픽, 커맨드 카드 | `display.messages.clear()` |
 | `sync` | 게임 사이의 채널 | `sync.createChannel(handler)` |
 | `random` | 스크립트 난수. 공유 코드 전용 | `random.nextInt(4)` |
@@ -675,6 +675,9 @@ UnitType.TerranSCV.setFlingyType(FlingyType.create({sprite: drillerSprite, base:
 ```
 
 - `game.createBullet(weapon, source, position, {target, flingy, direction})`은 직접 만든 플링기 타입으로 유닛이나 위치를 향해 총알을 쏩니다. `bullet.detonate()`는 총알이 대상에 닿았을 때처럼 끝내고, 그 Death가 무기를 적용합니다.
+- `bullet.setHeld(true)`는 다음 프레임부터 총알을 붙잡아 둡니다. 애니메이션, 이동, 남은 시간 감소, 명중, 지속 피해가 모두 멈추며, 붙잡힌 사이오닉 스톰은 피해를 주지 않고 끝나지도 않습니다. `bullet.setHeld(false)`는 총알을 다시 움직이게 하고, `bullet.isHeld()`는 어느 쪽인지 알려 줍니다.
+- `setHeld`는 공유 코드 전용입니다. 새 총알은 풀린 상태로 시작합니다. 모든 총알을 붙잡으려면 `game.getBullets()`와 `onBulletCreated`에서 부르세요.
+- 붙잡힌 사이에 대상이 죽으면, 다른 총알과 마찬가지로 총알이 다시 움직일 때 대상이 없습니다.
 
 ### 5.8 소리
 
@@ -766,6 +769,39 @@ function onLocalFrame() {
 - 트리거의 Center View와 `local.setScreenPosition`은 여전히 카메라를 움직입니다.
 - 미니맵의 명령, 대상 지정, 핑은 그대로 동작합니다. Shift+F2~F4는 여전히 화면 위치를 저장하고, 부대도 여전히 선택됩니다.
 - 플레이어의 스크롤 설정은 그대로입니다.
+
+### 5.12 일시 정지
+
+`game.pause()`는 Pause Game 액션처럼 게임을 멈추고, `game.resume()`은 다시 진행합니다. 이 예제에서는 플레이어가 Pause 키로 멈추고 다시 진행합니다.
+
+```js
+const toggle = sync.createChannel(() => {
+    if (game.isPaused()) {
+        game.resume();
+    } else {
+        game.pause();
+    }
+});
+
+function onLocalFrame() {
+    local.setKeyInputWhilePaused(true);
+    local.setPointerRecentredAtResume(false);
+}
+
+function onLocalKeyDown(event) {
+    if (event.getKey() === Key.Pause) {
+        toggle.send(1);
+        event.consume();
+    }
+}
+```
+
+- `game.pause()` 중에는 프레임이 진행되지 않아 프레임 번호, 유닛, 총알이 멈춥니다. `onFrame`, 트리거, 채널 핸들러는 계속 실행되므로 멈춘 동안 보낸 채널 값은 멈춘 동안 처리됩니다.
+- `game.pause()`는 멀티플레이 게임에서는 아무것도 하지 않습니다.
+- 스타크래프트처럼 멈춘 동안에는 `onLocalKeyDown`과 `onLocalKeyUp`에 키가 오지 않습니다. `local.setKeyInputWhilePaused(true)`로 키를 받을 수 있고, 맵의 Pause Game 액션으로 멈춘 동안에도 같습니다. 멈춘 동안에도 동작하는 키(Ctrl+M, Ctrl+S, F5, Alt+Enter, Alt+F1, Ctrl+Alt+F, 편집 키)와 Enter, F10은 게임이 처리합니다. 마우스 버튼은 멈춘 동안에도 `onLocalMouseDown`에 옵니다.
+- 다시 진행할 때 스타크래프트처럼 포인터가 게임 화면 가운데로 옮겨집니다. `local.setPointerRecentredAtResume(false)`는 포인터를 그 자리에 둡니다.
+- 두 설정은 로컬 코드 전용이고 이 컴퓨터에만 적용되며, 스크립트가 멈춰도 마지막으로 정한 대로 남습니다. `local.isKeyInputWhilePaused()`와 `local.isPointerRecentredAtResume()`은 어느 쪽인지 알려 줍니다.
+- `local.requestPause()`는 게임 메뉴의 일시 정지입니다. 화면이 회색이 되고 누가 멈췄는지 보여 주며, 키는 로컬 입력 훅에 오고, 트리거, `onFrame`, 채널 핸들러는 다시 진행할 때까지 기다립니다. 멀티플레이 게임에서도 동작하며 플레이어의 일시 정지 횟수를 하나 씁니다.
 
 ## 6. 맵 보호
 
