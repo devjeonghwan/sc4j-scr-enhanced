@@ -1,7 +1,11 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.base.binary.LittleEndianUtils;
+import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.Picture;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
@@ -22,9 +26,10 @@ import java.util.function.Supplier;
  * picture over the installed HD tile ({@link #findTerrainTilePicture}).
  * <p>
  * The pictures are presentation: the plugin observes the writes through the game's memory view and never changes the game. The installed data is
- * read on the first write or the first drawn replacement.
+ * read on the first write or the first drawn replacement. The written minitiles and megatile entries are the plugin's part of the game snapshot
+ * ({@link #writeSnapshot}).
  */
-public final class ClassicTerrainGraphics implements ScrGamePlugin {
+public final class ClassicTerrainGraphics implements ScrGamePlugin, SnapshotContributor {
     /**
      * The pointer to the minitile pixels: {@value #MINITILE_SIZE} palette indices per minitile, rows from the top.
      */
@@ -185,6 +190,72 @@ public final class ClassicTerrainGraphics implements ScrGamePlugin {
         if (this.megatileBase != 0) {
             memory.observeWrites(this.megatileBase, MEGATILE_BUFFER_SIZE, this::onMegatileWrite);
         }
+    }
+
+    /**
+     * Writes this part of the simulation state.
+     * <p>
+     * Writes the written minitiles, their number, then per minitile in index order its index and pixels, then the written megatile entries the
+     * same way with their references.
+     *
+     * @param writer the writer of the snapshot
+     */
+    @Override
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        writer.writeInt(this.minitiles.size());
+
+        for (Map.Entry<Integer, byte[]> entry : new TreeMap<>(this.minitiles).entrySet()) {
+            writer.writeInt(entry.getKey());
+            writer.writeBytes(entry.getValue());
+        }
+
+        writer.writeInt(this.megatiles.size());
+
+        for (Map.Entry<Integer, int[]> entry : new TreeMap<>(this.megatiles).entrySet()) {
+            writer.writeInt(entry.getKey());
+            writer.writeInts(entry.getValue());
+        }
+    }
+
+    /**
+     * Reads this part of the simulation state back, replacing the current values. The pictures are composed again at their next use; a picture
+     * equal to the last one keeps its array.
+     *
+     * @param reader the reader of the snapshot
+     * @throws IOException if the snapshot ends early or holds a minitile or megatile entry of another size
+     */
+    @Override
+    public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        this.minitiles.clear();
+        this.megatiles.clear();
+
+        int minitileCount = reader.readCount(Integer.BYTES + Integer.BYTES + MINITILE_SIZE);
+
+        for (int index = 0; index < minitileCount; index++) {
+            int minitile = reader.readInt();
+            byte[] pixels = new byte[MINITILE_SIZE];
+
+            reader.readBytes(pixels);
+
+            if (this.minitiles.put(minitile, pixels) != null) {
+                throw Exceptions.newIOException("The state snapshot holds the written minitile {0} twice.", minitile);
+            }
+        }
+
+        int megatileCount = reader.readCount(Integer.BYTES + Integer.BYTES + MEGATILE_MINITILES * Integer.BYTES);
+
+        for (int index = 0; index < megatileCount; index++) {
+            int megatile = reader.readInt();
+            int[] references = new int[MEGATILE_MINITILES];
+
+            reader.readInts(references);
+
+            if (this.megatiles.put(megatile, references) != null) {
+                throw Exceptions.newIOException("The state snapshot holds the written megatile {0} twice.", megatile);
+            }
+        }
+
+        this.changed = true;
     }
 
     /**
@@ -365,10 +436,14 @@ public final class ClassicTerrainGraphics implements ScrGamePlugin {
     }
 
     /**
-     * Composes the pictures of the megatiles that show a written minitile or whose references were written; a picture equal to the last one keeps
-     * its array.
+     * Composes the pictures of the megatiles that show a written minitile or whose references were written, and drops the pictures of the other
+     * megatiles; a picture equal to the last one keeps its array.
      */
     private void compose() {
+        if (!this.minitiles.isEmpty() || !this.megatiles.isEmpty()) {
+            this.loadInstalled();
+        }
+
         Set<Integer> changedMegatiles = new HashSet<>(this.megatiles.keySet());
         byte[] source = this.installedMegatiles;
 
@@ -385,6 +460,8 @@ public final class ClassicTerrainGraphics implements ScrGamePlugin {
                 }
             }
         }
+
+        this.pictures.keySet().retainAll(changedMegatiles);
 
         for (int megatile : changedMegatiles) {
             byte[] picture = this.composeMegatile(megatile);

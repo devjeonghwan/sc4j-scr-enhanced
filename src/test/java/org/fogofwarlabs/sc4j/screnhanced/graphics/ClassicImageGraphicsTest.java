@@ -7,6 +7,7 @@ import org.fogofwarlabs.sc4j.scr.data.resource.ScrImageAnimation;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrImageSheet;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImagePool;
+import org.fogofwarlabs.sc4j.scr.game.test.SystemSnapshotScenario;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemorySink;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
@@ -26,7 +27,8 @@ import java.nio.ByteOrder;
  * image entry's pointer applies to the image that held the entry at the write, an image of another pool takes neither, the GRP decodes from its
  * absolute frame addresses frame by frame, written bytes decode the frames they hold again, and a written frame applies to images whose GRP can be
  * read. Anims in memory: a pointer to an anim or a GRP that links anims gives the HD and HD2 sheets with their fallback, a write parses the anim
- * again, a malformed anim gives none, and a copied installed table pointer draws that entry's image.
+ * again, a malformed anim gives none, and a copied installed table pointer draws that entry's image. A restore of the plugin's snapshot draws
+ * every image as at the capture.
  */
 final class ClassicImageGraphicsTest {
     /**
@@ -677,5 +679,74 @@ final class ClassicImageGraphicsTest {
         replacements.removeFreedUnits();
 
         Assertions.assertEquals(-1, replacements.findImageFrame(createImage(pool)), "a new image in the slot holds no frame");
+    }
+
+    /**
+     * The writes after a capture are gone after a restore, also for an image that was alive at the capture and whose slot generation the restored
+     * game has again: every image draws its graphics, frame and draw function of the capture, and a new image takes the table writes before it.
+     */
+    @Test
+    void a_restore_draws_every_image_as_at_the_capture() throws IOException {
+        ClassicAddressSpace space = createSpace();
+        SpriteImagePool pool = new SpriteImagePool(POOL_CAPACITY);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+
+        graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
+        writeBytes(space, GRP_ADDRESS, ImageFileScenario.createGrp(GRP_ADDRESS));
+
+        SpriteImage written = createImage(pool);
+        SpriteImage alive = createImage(pool);
+        int writtenEntry = ClassicImageGraphics.IMAGE_ARRAY + written.getIndex() * ClassicImageGraphics.IMAGE_ENTRY_SIZE;
+
+        writeSlotPointer(space, written, GRP_ADDRESS);
+        space.writeDword(writtenEntry + ClassicImageGraphics.IMAGE_FRAME_OFFSET, WRITTEN_FRAME << Short.SIZE);
+
+        byte[] captured = SystemSnapshotScenario.captureSnapshot(graphics);
+
+        writeSlotPointer(space, alive, GRP_ADDRESS);
+        space.writeDword(writtenEntry + ClassicImageGraphics.IMAGE_RENDER_OFFSET, ClassicImageGraphics.NORMAL_RENDER_FUNCTION);
+        space.writeDword(ClassicImageGraphics.GRP_TABLE + IMAGE_TYPE * Integer.BYTES, GRP_ADDRESS);
+
+        Assertions.assertNotNull(graphics.findImageSheet(alive));
+        Assertions.assertNotNull(graphics.findImageSheet(createImage(pool)));
+        Assertions.assertEquals(SpriteImage.MODIFIER_NORMAL, graphics.findImageDrawFunction(written));
+
+        SystemSnapshotScenario.restoreSnapshot(captured, graphics);
+
+        Assertions.assertNull(graphics.findImageSheet(alive), "a pointer written after the capture is gone");
+        Assertions.assertNull(graphics.findImageSheet(createImage(pool)), "a table entry written after the capture is gone");
+        Assertions.assertEquals(-1, graphics.findImageDrawFunction(written));
+        Assertions.assertNotNull(graphics.findImageSheet(written));
+        Assertions.assertEquals(WRITTEN_FRAME, graphics.findImageFrame(written));
+        Assertions.assertArrayEquals(captured, SystemSnapshotScenario.captureSnapshot(graphics));
+    }
+
+    /**
+     * A restore of a capture without an address space forgets the memory view and every write, so the images draw their installed graphics until
+     * the next address space; a capture with an address space does not fit a plugin without one.
+     */
+    @Test
+    void a_restore_without_an_address_space_draws_the_installed_graphics() throws IOException {
+        ClassicAddressSpace space = createSpace();
+        SpriteImagePool pool = new SpriteImagePool(1);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        byte[] detached = SystemSnapshotScenario.captureSnapshot(graphics);
+
+        graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
+        writeBytes(space, GRP_ADDRESS, ImageFileScenario.createGrp(GRP_ADDRESS));
+
+        SpriteImage image = createImage(pool);
+
+        writeSlotPointer(space, image, GRP_ADDRESS);
+
+        Assertions.assertNotNull(graphics.findImageSheet(image));
+
+        byte[] attached = SystemSnapshotScenario.captureSnapshot(graphics);
+
+        SystemSnapshotScenario.restoreSnapshot(detached, graphics);
+
+        Assertions.assertNull(graphics.findImageSheet(image));
+        Assertions.assertArrayEquals(detached, SystemSnapshotScenario.captureSnapshot(graphics));
+        Assertions.assertThrows(IOException.class, () -> SystemSnapshotScenario.restoreSnapshot(attached, graphics));
     }
 }

@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrScreenOverlay;
+import org.fogofwarlabs.sc4j.scr.game.test.SystemSnapshotScenario;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.ClassicStorageRegion;
@@ -8,9 +9,11 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+
 /**
- * Checks the classic game screen: pixels written to the game screen bitmap are shown from then on, a game without the bitmap shows none, and a
- * map script's pixels go to the same screen.
+ * Checks the classic game screen: pixels written to the game screen bitmap are shown from then on, a game without the bitmap shows none, a map
+ * script's pixels go to the same screen, and a restore shows the pixels of the capture.
  */
 final class ClassicScreenGraphicsTest {
     private static final int WIDTH = 640;
@@ -114,5 +117,39 @@ final class ClassicScreenGraphicsTest {
         Assertions.assertSame(overlay, graphics.findScreenOverlay());
         Assertions.assertEquals(9, overlay.getShownCount());
         Assertions.assertEquals(7, overlay.getPixel(0));
+    }
+
+    @Test
+    void a_restore_shows_the_pixels_shown_at_the_capture() throws IOException {
+        ClassicAddressSpace space = createSpace(true);
+        ClassicScreenGraphics graphics = new ClassicScreenGraphics();
+
+        graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
+        space.writeDword(PIXELS, WRITTEN_PIXELS);
+        space.writeDword(PIXELS + CONSOLE_ROW_PIXEL, WRITTEN_PIXELS);
+
+        ScrScreenOverlay overlay = graphics.findScreenOverlay();
+        byte[] captured = SystemSnapshotScenario.captureSnapshot(graphics);
+
+        Assertions.assertNotNull(overlay);
+
+        space.writeDword(PIXELS + CONSOLE_ROW_PIXEL, 0);
+        space.writeDword(PIXELS + CONSOLE_ROW_PIXEL + Integer.BYTES, WRITTEN_PIXELS);
+
+        long changes = overlay.getChangeCount();
+
+        SystemSnapshotScenario.restoreSnapshot(captured, graphics);
+
+        Assertions.assertSame(overlay, graphics.findScreenOverlay(), "an overlay of the screen's size is kept");
+        Assertions.assertTrue(overlay.getChangeCount() > changes);
+        Assertions.assertEquals(2 * Integer.BYTES, overlay.getShownCount());
+        Assertions.assertEquals(1, overlay.getPixel(CONSOLE_ROW_PIXEL));
+        Assertions.assertEquals(4, overlay.getPixel(3));
+        Assertions.assertFalse(overlay.isShown(CONSOLE_ROW_PIXEL + Integer.BYTES));
+        Assertions.assertArrayEquals(captured, SystemSnapshotScenario.captureSnapshot(graphics));
+
+        SystemSnapshotScenario.restoreSnapshot(SystemSnapshotScenario.captureSnapshot(new ClassicScreenGraphics()), graphics);
+
+        Assertions.assertNull(graphics.findScreenOverlay(), "a capture without an overlay shows no pixel");
     }
 }

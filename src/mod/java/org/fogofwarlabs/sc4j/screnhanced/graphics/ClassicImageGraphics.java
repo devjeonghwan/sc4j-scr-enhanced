@@ -3,6 +3,9 @@ package org.fogofwarlabs.sc4j.screnhanced.graphics;
 import org.fogofwarlabs.sc4j.base.binary.LittleEndianUtils;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrImageAnimation;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrImageSheet;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
@@ -42,8 +45,11 @@ import java.util.function.Supplier;
  * A GRP in memory is read at its pointer when it is first drawn and its frames are decoded when they are drawn ({@link EmbeddedGrp}); an anim is
  * read when it is first drawn and parsed off the drawing thread ({@link EmbeddedAnim}), the parsed anims of a game kept within
  * {@code 256} MiB. Graphics that cannot be read draw the installed graphics.
+ * <p>
+ * The observed writes are the plugin's part of the game snapshot ({@link #writeSnapshot}), so a restored game draws what it drew at the restored
+ * frame; the graphics in memory are read again after a restore.
  */
-public final class ClassicImageGraphics implements ScrGamePlugin {
+public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContributor {
     /**
      * The image GRP table: one GRP pointer per {@code images.dat} entry.
      */
@@ -106,6 +112,10 @@ public final class ClassicImageGraphics implements ScrGamePlugin {
      * The table writes kept per image type before the history grows.
      */
     private static final int INITIAL_HISTORY = 4;
+    /**
+     * The number of values a slot record of the snapshot holds besides its values: the slot and its generation.
+     */
+    private static final int SLOT_RECORD_HEAD = 2;
     /**
      * The factor the table write history of an image type grows by.
      */
@@ -290,6 +300,128 @@ public final class ClassicImageGraphics implements ScrGamePlugin {
 
         memory.observeWrites(GRP_TABLE, GRP_TABLE_ENTRIES * Integer.BYTES, this::onTableWrite);
         memory.observeWrites(IMAGE_ARRAY, IMAGE_ENTRIES * IMAGE_ENTRY_SIZE, this::onImageWrite);
+    }
+
+    /**
+     * Writes this part of the simulation state.
+     * <p>
+     * Writes whether the game's address space exists, the number of kept table writes, the image types with kept table writes and their writes,
+     * the allocations the table writes found if any were kept, then the image slots with a written GRP pointer, frame and render function and the
+     * written values. The graphics in memory are not written.
+     *
+     * @param writer the writer of the snapshot
+     */
+    @Override
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        writer.writeBoolean(this.memory != null);
+        writer.writeInt(this.tableWriteCount);
+
+        int types = 0;
+
+        for (int count : this.tableCounts) {
+            if (count != 0) {
+                types++;
+            }
+        }
+
+        writer.writeInt(types);
+
+        for (int type = 0; type < GRP_TABLE_ENTRIES; type++) {
+            int count = this.tableCounts[type];
+            int[] writes = this.tableWrites[type];
+            int[] pointers = this.tablePointers[type];
+
+            if (count != 0 && writes != null && pointers != null) {
+                writer.writeInt(type);
+                writer.writeInts(Arrays.copyOf(writes, count));
+                writer.writeInts(Arrays.copyOf(pointers, count));
+            }
+        }
+
+        if (this.tableWriteCount != 0) {
+            writer.writeInts(this.allocationGenerations);
+            writer.writeInts(this.allocationWrites);
+        }
+
+        writeSlots(writer, this.slotGenerations, this.slotPointers);
+        writeSlots(writer, this.frameGenerations, this.frames, this.ownFrames);
+        writeSlots(writer, this.drawGenerations, this.drawFunctions, this.ownDrawFunctions);
+    }
+
+    /**
+     * Reads this part of the simulation state back, replacing the current values.
+     * <p>
+     * The graphics in memory are read again at their next use; a snapshot of a game without an address space drops them and the memory view, and
+     * the next address space of the game brings a new one ({@link #onAddressSpaceCreated}).
+     *
+     * @param reader the reader of the snapshot
+     * @throws IOException if the snapshot ends early, holds the writes of an address space the game does not have, an image type or slot out of range, or table writes without pointers
+     */
+    @Override
+    public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        boolean attached = reader.readBoolean();
+
+        if (attached && this.memory == null) {
+            throw Exceptions.newIOException("The state snapshot holds the image writes of an EUD address space the game does not have.");
+        }
+
+        this.tableWriteCount = reader.readInt();
+
+        Arrays.fill(this.tableWrites, null);
+        Arrays.fill(this.tablePointers, null);
+        Arrays.fill(this.tableCounts, 0);
+
+        int types = reader.readCount(Integer.BYTES);
+
+        for (int index = 0; index < types; index++) {
+            int type = reader.readInt();
+
+            if (type < 0 || type >= GRP_TABLE_ENTRIES || this.tableCounts[type] != 0) {
+                throw Exceptions.newIOException("The state snapshot holds the table writes of image {0} twice or out of 0..{1}.",
+                                                type, GRP_TABLE_ENTRIES - 1);
+            }
+
+            int[] writes = reader.readIntArray();
+            int[] pointers = reader.readIntArray();
+
+            if (writes.length == 0 || writes.length != pointers.length) {
+                throw Exceptions.newIOException("The state snapshot holds {0} table writes of image {1} with {2} pointers.",
+                                                writes.length, type, pointers.length);
+            }
+
+            this.tableWrites[type]   = writes;
+            this.tablePointers[type] = pointers;
+            this.tableCounts[type]   = writes.length;
+        }
+
+        if (this.tableWriteCount != 0) {
+            this.allocationGenerations = reader.readIntArray();
+            this.allocationWrites      = reader.readIntArray();
+
+            if (this.allocationGenerations.length != this.allocationWrites.length) {
+                throw Exceptions.newIOException("The state snapshot holds {0} image allocations with {1} write counts.",
+                                                this.allocationGenerations.length, this.allocationWrites.length);
+            }
+        } else {
+            this.allocationGenerations = new int[IMAGE_ENTRIES];
+            this.allocationWrites      = new int[IMAGE_ENTRIES];
+        }
+
+        readSlots(reader, this.slotGenerations, this.slotPointers);
+        readSlots(reader, this.frameGenerations, this.frames, this.ownFrames);
+        readSlots(reader, this.drawGenerations, this.drawFunctions, this.ownDrawFunctions);
+
+        if (attached) {
+            for (EmbeddedGraphics found : this.graphics.values()) {
+                found.invalidate();
+            }
+        } else {
+            this.memory = null;
+
+            this.installedPointers.clear();
+            this.graphics.clear();
+            this.animations = new EmbeddedAnim.Cache(ANIMATION_BUDGET);
+        }
     }
 
     /**
@@ -615,6 +747,69 @@ public final class ClassicImageGraphics implements ScrGamePlugin {
         SpriteImagePool pool = this.images.get();
 
         return pool == null || slot >= pool.getCapacity() || !pool.isAllocated(slot) ? null : pool.getImage(slot);
+    }
+
+    /**
+     * Writes the image slots with a written value: their number, then per slot the slot, its generation at the write and the written values.
+     *
+     * @param writer      the writer of the snapshot
+     * @param generations the generations per slot, {@code -1} for a slot without a write
+     * @param values      the written values per slot
+     */
+    private static void writeSlots(@NotNull StateSnapshotWriter writer, int @NotNull [] generations, int @NotNull [] @NotNull ... values) {
+        int count = 0;
+
+        for (int generation : generations) {
+            if (generation != -1) {
+                count++;
+            }
+        }
+
+        writer.writeInt(count);
+
+        for (int slot = 0; slot < generations.length; slot++) {
+            if (generations[slot] != -1) {
+                writer.writeInt(slot);
+                writer.writeInt(generations[slot]);
+
+                for (int[] slotValues : values) {
+                    writer.writeInt(slotValues[slot]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Reads the image slots written by {@link #writeSlots}; the other slots get no write.
+     *
+     * @param reader      the reader of the snapshot
+     * @param generations receives the generations per slot
+     * @param values      receive the written values per slot
+     * @throws IOException if the snapshot ends early or holds a slot out of range
+     */
+    private static void readSlots(@NotNull StateSnapshotReader reader, int @NotNull [] generations, int @NotNull [] @NotNull ... values) throws IOException {
+        Arrays.fill(generations, -1);
+
+        for (int[] slotValues : values) {
+            Arrays.fill(slotValues, 0);
+        }
+
+        int count = reader.readCount(Integer.BYTES * (SLOT_RECORD_HEAD + values.length));
+
+        for (int index = 0; index < count; index++) {
+            int slot = reader.readInt();
+
+            if (slot < 0 || slot >= generations.length) {
+                throw Exceptions.newIOException("The state snapshot holds the writes of image slot {0}, out of 0..{1}.",
+                                                slot, generations.length - 1);
+            }
+
+            generations[slot] = reader.readInt();
+
+            for (int[] slotValues : values) {
+                slotValues[slot] = reader.readInt();
+            }
+        }
     }
 
     private static int findDrawFunction(int renderFunction) {

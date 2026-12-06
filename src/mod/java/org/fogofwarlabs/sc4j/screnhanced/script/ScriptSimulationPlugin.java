@@ -1,5 +1,9 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationDecision;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationEvent;
@@ -36,8 +40,12 @@ import org.jetbrains.annotations.NotNull;
  * whose slot was freed. The classic console of the game merges the console settings of the script ({@link #getConsoleSettings()}). The
  * adjustments of the simulation answer with the stats the script gives single units ({@link ScriptRuntime#getUnitStats()}). A game the plugin
  * runs cannot be saved: a saved game would lose the script's state.
+ * <p>
+ * The script's state has no snapshot form ({@link #canSnapshot()}), so the game takes no snapshot: it runs forward only, and its replays seek
+ * back by a restart.
  */
-public final class ScriptSimulationPlugin implements ScrSimulationPlugin, ImageReplacementSource, TerrainReplacementSource, ConsoleSettingsSource {
+public final class ScriptSimulationPlugin implements ScrSimulationPlugin, SnapshotContributor, ImageReplacementSource, TerrainReplacementSource,
+                                                     ConsoleSettingsSource {
     private final @NotNull Game game;
     private final @NotNull ScriptRuntime runtime;
 
@@ -252,6 +260,38 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, ImageR
     @Override
     public boolean allowsSave() {
         return false;
+    }
+
+    /**
+     * Tests whether this part can write and read its state in its game: never, since the script's state has no snapshot form.
+     *
+     * @return {@code false}
+     */
+    @Override
+    public boolean canSnapshot() {
+        return false;
+    }
+
+    /**
+     * Writes this part of the simulation state: never, since the game takes no snapshot while the plugin runs it ({@link #canSnapshot()}).
+     *
+     * @param writer the writer of the snapshot
+     * @throws IllegalStateException always
+     */
+    @Override
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        throw Exceptions.newIllegalStateException("The state of the script runtime has no snapshot form.");
+    }
+
+    /**
+     * Reads this part of the simulation state back: never, since the game takes no snapshot while the plugin runs it ({@link #canSnapshot()}).
+     *
+     * @param reader the reader of the snapshot
+     * @throws IllegalStateException always
+     */
+    @Override
+    public void readSnapshot(@NotNull StateSnapshotReader reader) {
+        throw Exceptions.newIllegalStateException("The state of the script runtime has no snapshot form.");
     }
 
     /**
