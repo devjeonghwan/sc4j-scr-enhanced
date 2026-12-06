@@ -3105,6 +3105,19 @@ interface CoreBullet {
     setRemainingTime(bullet: number, frames: number): void;
 
     /**
+     * @returns true if shared code holds the bullet
+     */
+    isHeld(bullet: number): boolean;
+
+    /**
+     * Holds the bullet or releases it. A held bullet runs neither its image script nor its state from the next frame on: it does not move, its
+     * remaining time does not count down, and it neither hits nor damages over time. A created bullet starts released. Shared code only.
+     *
+     * @param held true to hold the bullet, false to release it
+     */
+    setHeld(bullet: number, held: boolean): void;
+
+    /**
      * Runs the bullet creation of the game at the map position for a live unit, which aims the bullet at its order target unit, else its order
      * target position, with the weapon's flingy type and the unit's direction; the optional arguments, all or none, give them instead. Shared
      * code only.
@@ -3867,6 +3880,38 @@ interface CoreLocal {
     setCameraInputEnabled(input: number, enabled: boolean): void;
 
     /**
+     * Returns whether key presses reach the local input hooks while the triggers pause the game (the Pause Game action). Local code only.
+     *
+     * @returns true while local code lets them, false otherwise; false at the start
+     */
+    isKeyInputWhilePaused(): boolean;
+
+    /**
+     * Lets key presses reach the local input hooks while the triggers pause the game (the Pause Game action), on this machine only; the
+     * accelerators that stay in a pause (the sound, music and graphics toggles, the window mode, the edit keys), Enter and F10 do not reach them.
+     * It stays as last set when the script stops. Local code only.
+     *
+     * @param enabled true to let the key presses reach the hooks, false for none
+     */
+    setKeyInputWhilePaused(enabled: boolean): void;
+
+    /**
+     * Returns whether the pointer moves to the middle of the game screen when the triggers resume the game (the Unpause Game action). Local code
+     * only.
+     *
+     * @returns true unless local code keeps the pointer where it is; true at the start
+     */
+    isPointerRecentredAtResume(): boolean;
+
+    /**
+     * Lets the pointer move to the middle of the game screen when the triggers resume the game (the Unpause Game action), or keeps it where it
+     * is, on this machine only. It stays as last set when the script stops. Local code only.
+     *
+     * @param enabled true to move the pointer, false to leave it where it is
+     */
+    setPointerRecentredAtResume(enabled: boolean): void;
+
+    /**
      * Returns the local selection. Local code only.
      *
      * @returns a new array of the ids of the live units the local player has selected, up to the first empty selection slot
@@ -3913,7 +3958,8 @@ interface CoreLocal {
 
     /**
      * Sends the local player's Pause command of the game menu; it runs in a later turn on every player's game. A network pause takes one of the
-     * player's pauses left. Does nothing in a replay or while the game is paused. Local code only.
+     * player's pauses left. The game turns grey and shows who paused it, and the triggers, onFrame and the channel handlers wait until the resume.
+     * Does nothing in a replay or while the game is paused. Local code only.
      */
     requestPause(): void;
 

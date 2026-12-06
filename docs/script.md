@@ -316,7 +316,7 @@ Both kinds run the same way: in every module that has the hook, in load order, w
 | `onFrame(frame)` | every frame, before the triggers |
 | `onUnitCreated`, `onUnitCompleted`, `onUnitDied`, `onUnitDamaged`, `onOrderIssued`, `onTargetAcquired`, `onUnitTrained`, `onResearchCompleted`, `onUpgradeCompleted`, `onSpellCast`, `onBulletCreated`, `onBulletHit`, `onOwnerChanged`, `onUnitLoaded`, `onUnitUnloaded`, `onPlayerLeft`, `onPlayerResult` | the events of the frame, one call per event |
 | `onBeforeDamage`, `onBeforeOrder`, `onBeforeTargetAcquired` | decisions: inside the game routine, the game read-only; change only the decision |
-| `onLocalKeyDown`, `onLocalKeyUp`, `onLocalMouseDown`, `onLocalMouseUp`, `onLocalChat`, `onLocalButtonPressed`, `onLocalButtonTargeted` | input of the local player, before the game handles it; not in replays or for observers |
+| `onLocalKeyDown`, `onLocalKeyUp`, `onLocalMouseDown`, `onLocalMouseUp`, `onLocalChat`, `onLocalButtonPressed`, `onLocalButtonTargeted` | input of the local player, before the game handles it; not in replays or for observers; keys while `game.pause()` holds only with `local.setKeyInputWhilePaused(true)` (section 5.12) |
 | `onLocalFrame(frame)` | after each frame this machine plays |
 | `onRender(screen)` | after `onLocalFrame`, to draw |
 
@@ -386,7 +386,7 @@ The upper API is a set of globals over objects: units, players, types. The lower
 | Global | What it holds | Example |
 |---|---|---|
 | `game` | the game: frame, timers, players, units, map, switches, countdown, leaderboard, settings, vision, combat | `game.units.find({type: UnitType.TerranMarine, owner: player})` |
-| `local` | what only this machine knows: local player, screen, mouse, camera lock, local selection, command card state. Local code only | `local.getPlayer()` |
+| `local` | what only this machine knows: local player, screen, mouse, camera lock, pause switches, local selection, command card state. Local code only | `local.getPlayer()` |
 | `display` | presentation: console, stat_txt strings, message lines, sounds, image graphics, command card | `display.messages.clear()` |
 | `sync` | channels between the games | `sync.createChannel(handler)` |
 | `random` | the script random numbers. Shared code only | `random.nextInt(4)` |
@@ -683,6 +683,9 @@ UnitType.TerranSCV.setFlingyType(FlingyType.create({sprite: drillerSprite, base:
 ```
 
 - `game.createBullet(weapon, source, position, {target, flingy, direction})` fires a bullet at a unit or a position with a flingy type of your own; `bullet.detonate()` ends it as it ends at its target, and its Death applies the weapon.
+- `bullet.setHeld(true)` holds a bullet from the next frame: no animation, no movement, no countdown, no hit and no damage over time; a held Psionic Storm deals no damage and does not end. `bullet.setHeld(false)` lets it go on, and `bullet.isHeld()` tells which.
+- `setHeld` works in shared code only. A new bullet starts released; to hold every bullet, call it on `game.getBullets()` and in `onBulletCreated`.
+- A target that dies while the bullet is held is gone when the bullet goes on, as for every bullet.
 
 ### 5.8 Sounds
 
@@ -774,6 +777,39 @@ function onLocalFrame() {
 - Center View of the triggers and `local.setScreenPosition` still move the camera.
 - Orders, targets and pings on the minimap still work. Shift+F2 to F4 still store screen positions, and control groups are still selected.
 - The player's own scroll settings stay as they are.
+
+### 5.12 Pause
+
+`game.pause()` pauses the game as the Pause Game action does, and `game.resume()` resumes it. In this example the player pauses and resumes with the Pause key:
+
+```js
+const toggle = sync.createChannel(() => {
+    if (game.isPaused()) {
+        game.resume();
+    } else {
+        game.pause();
+    }
+});
+
+function onLocalFrame() {
+    local.setKeyInputWhilePaused(true);
+    local.setPointerRecentredAtResume(false);
+}
+
+function onLocalKeyDown(event) {
+    if (event.getKey() === Key.Pause) {
+        toggle.send(1);
+        event.consume();
+    }
+}
+```
+
+- While `game.pause()` holds, no frame runs: the frame number, units and bullets stop. `onFrame`, the triggers and the channel handlers still run, so a channel value sent in the pause is handled in the pause.
+- `game.pause()` does nothing in a multiplayer game.
+- No key reaches `onLocalKeyDown` and `onLocalKeyUp` in the pause, as in StarCraft. `local.setKeyInputWhilePaused(true)` lets the keys reach them, also in the pause of a map's Pause Game action. The keys that work in the pause (Ctrl+M, Ctrl+S, F5, Alt+Enter, Alt+F1, Ctrl+Alt+F and the edit keys), Enter and F10 stay with the game. Mouse buttons reach `onLocalMouseDown` in the pause anyway.
+- At the resume the pointer moves to the middle of the game screen, as in StarCraft. `local.setPointerRecentredAtResume(false)` leaves it where it is.
+- Both switches are local code only, work only on this machine and stay as last set when the script stops. `local.isKeyInputWhilePaused()` and `local.isPointerRecentredAtResume()` tell which.
+- `local.requestPause()` is the pause of the game menu instead: the game turns grey and shows who paused it, keys reach the local input hooks, and the triggers, `onFrame` and the channel handlers wait until the resume. It works in multiplayer games and takes one of the player's pauses.
 
 ## 6. Map protection
 
