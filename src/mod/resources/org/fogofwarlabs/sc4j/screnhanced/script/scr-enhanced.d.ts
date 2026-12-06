@@ -5943,13 +5943,13 @@ interface Screen extends Drawing {
 }
 
 /**
- * A console part: a console dialog, or a readout the console draws apart from its dialogs (GameTimer, Apm, Messages).
+ * A console part: a console dialog, a readout the console draws apart from its dialogs (GameTimer, Apm, Messages), or the console art (Art).
  */
 interface ConsoleControl extends GameType {
 }
 
 /**
- * The console parts, by their names: the console dialogs, then the readouts.
+ * The console parts, by their names: the console dialogs, then the readouts, then the console art.
  */
 interface ConsoleControlTable extends ConstantTable<ConsoleControl> {
     readonly CommandCard: ConsoleControl;
@@ -5958,6 +5958,9 @@ interface ConsoleControlTable extends ConstantTable<ConsoleControl> {
     readonly Portrait: ConsoleControl;
     readonly Minimap: ConsoleControl;
     readonly Menu: ConsoleControl;
+    /**
+     * The chat text box. While it is hidden, Enter opens no chat box.
+     */
     readonly TextBox: ConsoleControl;
     /**
      * The game time of the race console with its plate (ConsoleImage.ConsoleTime), shown by the player's game timer option. A readout: it is
@@ -5974,6 +5977,12 @@ interface ConsoleControlTable extends ConstantTable<ConsoleControl> {
      * hidden. The chat text box is TextBox.
      */
     readonly Messages: ConsoleControl;
+    /**
+     * The console art: the frame, the time and APM plates and the portrait overlay, replaced images included ({@link ConsoleImage}). It is only
+     * shown or hidden. While it is hidden, the map shows through the console and the map view takes the whole screen height: selection boxes,
+     * the pointer, scrolling, camera jumps and Center View reach the bottom edge. The other parts keep their own settings.
+     */
+    readonly Art: ConsoleControl;
 }
 
 /**
@@ -6150,8 +6159,8 @@ interface ScreenRectangle {
 
 /**
  * One console part ({@link Console.getControl}). A dialog is placed by its top left in the classic 640 by 480 screen, which stands centered in a
- * wider interface or at its anchor's edge; a setting wins over EUD memory. A readout (GameTimer, Apm, Messages) is only shown or hidden: its
- * other functions throw a RangeError.
+ * wider interface or at its anchor's edge; a setting wins over EUD memory. A readout (GameTimer, Apm, Messages) and the console art (Art) are
+ * only shown or hidden: their other functions throw a RangeError.
  */
 interface ConsoleControlHandle {
     /**
@@ -6239,30 +6248,32 @@ interface ConsoleControlHandle {
  */
 interface Console {
     /**
-     * Shows or hides the whole console: every console part, the message lines, the chat box and the APM alert included. While it is hidden, the
-     * map view takes the whole screen height: selection boxes, the pointer, scrolling, camera jumps and Center View reach the bottom edge, and the
-     * hidden console takes no clicks.
+     * Shows or hides every console part ({@link ConsoleControl}), the art included; showing it again shows every part. With every part hidden
+     * the console draws nothing, the message lines, the chat box and the APM alert included, and takes no clicks. To hide only some parts, hide
+     * them one by one ({@link ConsoleControlHandle.setVisible}).
      *
-     * @param visible true to show it
+     * @param visible true to show every part
      */
     setVisible(visible: boolean): void;
 
     /**
-     * @returns false while the script hides the console
+     * @returns true while any console part is shown, false while the script hides every part
      */
     isVisible(): boolean;
 
     /**
-     * Shows only the minimap of the console: the console art is not drawn and the map shows through it, and every console part but the minimap,
-     * the text box and the message lines is hidden unless the script shows it ({@link ConsoleControlHandle.setVisible}). The map view then takes
-     * the whole screen height, as while the console is hidden ({@link Console.setVisible}).
+     * Shows the minimap, the text box and the message lines and hides the console art and every other part (true), or shows those other parts
+     * again (false).
      *
-     * @param minimapOnly true to show only the minimap
+     * @param minimapOnly true to show only the three parts
+     * @deprecated hide the parts one by one ({@link ConsoleControlHandle.setVisible}); removed in 0.3.0
      */
     setMinimapOnly(minimapOnly: boolean): void;
 
     /**
-     * @returns true while the console shows only the minimap
+     * @returns true while the console art and every part but the minimap, the text box and the message lines are hidden and those three are
+     * shown
+     * @deprecated read the parts one by one ({@link ConsoleControlHandle.isVisible}); removed in 0.3.0
      */
     isMinimapOnly(): boolean;
 

@@ -566,9 +566,10 @@ defineHooks({
 - `ConsoleChild`는 `setChildVisible`, `setChildPosition`, `restoreChild`, `getChildRectangle`에 쓰는 콘솔 대화 상자 컨트롤의 이름입니다: `ConsoleChild.MinimapArea`, `MinimapTerrain`, `CommandCardButton1`~`CommandCardButton9`, `SelectionWireframe`, `ResourcesCountdown`, `MenuButton` 등. 전체 목록은 선언 파일에 있습니다.
 - `setAnchor(ConsoleAnchor.Right)`를 쓰면 컨트롤의 위치가 인터페이스 오른쪽 가장자리를 기준으로 놓입니다. 640 단위에 맞춘 배치가 어떤 너비에서도 오른쪽 가장자리와 같은 거리에 있습니다. `Left`와 `Center`(기본값)도 같은 방식입니다.
 - `ConsoleControl.GameTimer`, `ConsoleControl.Apm`, `ConsoleControl.Messages`는 게임 타이머, APM, 메시지 줄입니다. `getControl(control).setVisible(false)`는 플레이어 옵션이 켜져 있어도 숨기고, `setVisible(true)`는 플레이어 옵션대로 다시 보이게 합니다. 플레이어 설정은 바뀌지 않습니다. 숨긴 APM은 낮은 APM 알림도 내지 않습니다. 이 셋은 보이기와 숨기기만 됩니다. 다른 함수는 `RangeError`를 던집니다.
-- `display.console.setMinimapOnly(true)`는 미니맵만 보입니다. 콘솔 그림을 그리지 않아 그 자리로 맵이 보이고, 다른 대화 상자와 게임 타이머, APM은 스크립트가 `getControl(control).setVisible(true)`로 보이지 않는 한 모두 숨겨집니다. 채팅 입력 상자와 메시지 줄은 그대로입니다.
-- `display.console.setVisible(false)`는 콘솔 전체를 숨깁니다. 메시지 줄과 채팅 입력 상자도 숨겨집니다.
-- 콘솔을 숨기거나(`display.console.setVisible(false)`) 미니맵만 보일 때는 맵 화면이 화면 높이 전체를 씁니다. 드래그 선택 상자, 포인터, 스크롤, 카메라 이동과 Center View가 화면 아래 끝까지 닿습니다. 숨긴 콘솔은 클릭을 받지 않습니다.
+- `ConsoleControl.Art`는 콘솔 그림입니다: 테두리, 시간과 APM 판, 초상화 테두리입니다. 보이기와 숨기기만 됩니다. 숨기면 콘솔 자리로 맵이 보이고 맵 화면이 화면 높이 전체를 씁니다. 드래그 선택 상자, 포인터, 스크롤, 카메라 이동과 Center View가 화면 아래 끝까지 닿습니다. 콘솔 그림이 보이는 동안에는 다른 부분을 숨겨도 맵 화면이 콘솔 위에서 끝납니다.
+- `display.console.setVisible(false)`는 콘솔 그림을 포함한 모든 콘솔 부분을 숨기고, `setVisible(true)`는 모든 부분을 다시 보이게 합니다. 모든 부분이 숨겨지면 콘솔은 메시지 줄과 채팅 입력 상자를 포함해 아무것도 그리지 않고 클릭도 받지 않습니다. `display.console.isVisible()`은 한 부분이라도 보이면 `true`입니다. 일부만 숨기려면 부분마다 숨깁니다.
+- `ConsoleControl.TextBox`가 숨겨져 있으면 Enter를 눌러도 채팅 입력 상자가 열리지 않습니다.
+- `display.console.setMinimapOnly(true)`는 더 이상 권장하지 않으며 0.3.0에서 없어집니다. 미니맵, 채팅 입력 상자, 메시지 줄을 보이게 하고 콘솔 그림과 나머지 부분을 모두 숨기며, `false`는 그 나머지 부분을 다시 보이게 합니다. `isMinimapOnly()`는 부분이 그렇게 설정되어 있는지 알려 줍니다.
 - `display.console.setMinimapSize(size)`는 미니맵 영역을 128 대신 가로세로 `size` 단위로 그립니다. 클릭도 그 크기를 따릅니다. 미니맵 대화 상자도 함께 커져 가로 `10 + size`, 세로 `37 + size` 단위가 되고, 영역은 여전히 대화 상자 왼쪽 위에서 6, 33에 있습니다. 원래 자리에서는 대화 상자의 왼쪽 아래가 유지되어 영역이 화면 안에 남고, `setPosition`으로 놓은 대화 상자는 왼쪽 위가 유지됩니다.
 
 ```js
@@ -588,6 +589,13 @@ display.console.getControl(ConsoleControl.Apm).setVisible(false);
 ```
 
 게임 타이머와 APM이 숨겨지고, 메시지와 채팅은 그대로입니다.
+
+```js
+display.console.setVisible(false);
+display.console.getControl(ConsoleControl.Minimap).setVisible(true);
+```
+
+미니맵만 보이고, 맵 화면이 화면 높이 전체를 씁니다.
 
 ### 5.6 데이터 파일
 
