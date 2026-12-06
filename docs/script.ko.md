@@ -42,7 +42,7 @@ SC4J.bat tool scr-enhanced script <command> [arguments]
 | `init <folder>` | 새 스크립트 폴더를 만듦. 폴더는 없거나 비어 있어야 함 |
 | `init <folder> --ts` | 새 TypeScript 프로젝트를 만듦(2.6절). 폴더는 없거나 비어 있어야 함 |
 | `check <folder>` | 스크립트 폴더의 오류와 경고를 출력 |
-| `run <map> --script <folder> [--melee] [--watch] [--inspect[=<port>]] [--install <folder>]` | 폴더를 맵 복사본에 넣고 그 맵으로 SC:R Enhanced를 시작 |
+| `run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]] [--install <folder>]` | 폴더를 맵 복사본에 넣고 그 맵으로 SC:R Enhanced를 시작 |
 | `pack <map> --script <folder> -o <output>` | 스크립트 패키지를 넣은 맵을 `<output>`에 씀. 이전 패키지는 교체 |
 | `pack <map> --script <folder> -o <output> --protect` | 같은 일을 보호된 맵으로(6장) |
 | `pack <map> --script <folder> -o <output> --compatibility <mark>` | 같은 일을 호환성 표시 `enhanced-only`, `compatible`, `auto` 중 하나로(8장) |
@@ -50,7 +50,7 @@ SC4J.bat tool scr-enhanced script <command> [arguments]
 | `trace <source map> --at <script>:<line>` | 보호된 스크립트의 줄에 해당하는 원래 줄을 출력 |
 | `trace <source map> --log <file>` | 로그 같은 파일을 원래 줄로 바꿔 출력 |
 
-`run`은 맵 설정 사용 게임을, `--melee`를 주면 무작위 종족 컴퓨터 하나와 하는 밀리 게임을 시작합니다. 맵 복사본은 `<install>/userdata/mods/scr-enhanced/script-run/`에 놓이고 원본 맵은 그대로입니다. `--watch`를 주면 폴더가 바뀔 때 다시 넣고, 맵을 다시 시작하면 불러옵니다. `--inspect`를 주면 DevTools로 스크립트를 디버그할 수 있습니다(2.7절). `--install`은 다른 SC4J 설치본을 지정합니다. 명령은 게임이 끝나면 끝납니다.
+`run`은 맵 설정 사용 게임을, `--melee`를 주면 무작위 종족 컴퓨터 하나와 하는 밀리 게임을 시작합니다. `--lan`을 주면 게임을 UDP 6118 포트의 LAN 게임으로 열고 로비에서 저절로 시작하므로, 멀티플레이 게임의 규칙으로 진행됩니다(`game.settings.isMultiplayer()`, 일시 정지, 치트, 저장). 맵 복사본은 `<install>/userdata/mods/scr-enhanced/script-run/`에 놓이고 원본 맵은 그대로입니다. `--watch`를 주면 폴더가 바뀔 때 다시 넣고, 맵을 다시 시작하면 불러옵니다. `--inspect`를 주면 DevTools로 스크립트를 디버그할 수 있습니다(2.7절). `--install`은 다른 SC4J 설치본을 지정합니다. 명령은 게임이 끝나면 끝납니다.
 
 이 저장소를 복제했다면 같은 명령을 Gradle로 실행할 수 있습니다. 경로는 저장소 루트 기준입니다.
 
@@ -238,8 +238,8 @@ SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
 
 | 게임 | 컨텍스트 |
 |---|---|
-| 싱글 플레이, `run`도 | `Shared code`(기본): 게임과 스크립트 변수를 바꿀 수 있음. `Local code` |
-| 멀티 플레이, 리플레이 | `Local code`만: 공유 코드 전용 함수가 예외를 던지므로 콘솔이 게임끼리 달라지게 할 수 없음 |
+| 싱글 플레이, `--lan` 없는 `run`도 | `Shared code`(기본): 게임과 스크립트 변수를 바꿀 수 있음. `Local code` |
+| 멀티 플레이, `run --lan`도, 리플레이 | `Local code`만: 공유 코드 전용 함수가 예외를 던지므로 콘솔이 게임끼리 달라지게 할 수 없음 |
 
 콘솔에 있는 것:
 

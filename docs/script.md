@@ -42,7 +42,7 @@ The examples below use `SC4J.bat` and `.\gradlew.bat`; on Linux and macOS write 
 | `init <folder>` | writes a new script folder; the folder must be absent or empty |
 | `init <folder> --ts` | writes a new TypeScript project (section 2.6); the folder must be absent or empty |
 | `check <folder>` | prints the errors and warnings of a script folder |
-| `run <map> --script <folder> [--melee] [--watch] [--inspect[=<port>]] [--install <folder>]` | packs the folder into a copy of the map and starts SC:R Enhanced on it |
+| `run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]] [--install <folder>]` | packs the folder into a copy of the map and starts SC:R Enhanced on it |
 | `pack <map> --script <folder> -o <output>` | writes the map with the script package to `<output>`; an old package is replaced |
 | `pack <map> --script <folder> -o <output> --protect` | the same, as a protected map (chapter 6) |
 | `pack <map> --script <folder> -o <output> --compatibility <mark>` | the same, with the compatibility mark `enhanced-only`, `compatible` or `auto` (chapter 8) |
@@ -50,7 +50,7 @@ The examples below use `SC4J.bat` and `.\gradlew.bat`; on Linux and macOS write 
 | `trace <source map> --at <script>:<line>` | prints the original line of a line of a protected script |
 | `trace <source map> --log <file>` | prints a file, such as a log, with the original lines |
 
-`run` starts a Use Map Settings game, or with `--melee` a melee game against one computer of a random race. The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; the source map stays as it is. With `--watch` a change of the folder is packed again and loads when the map starts again. With `--inspect` DevTools can debug the script (section 2.7). `--install` names another SC4J install. The command ends when the game ends.
+`run` starts a Use Map Settings game, or with `--melee` a melee game against one computer of a random race. With `--lan` the game is hosted as a LAN game on UDP port 6118 and starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving). The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; the source map stays as it is. With `--watch` a change of the folder is packed again and loads when the map starts again. With `--inspect` DevTools can debug the script (section 2.7). `--install` names another SC4J install. The command ends when the game ends.
 
 In a clone of this repository the same commands run with Gradle, paths relative to the repository root:
 
@@ -238,8 +238,8 @@ Console code runs between frames, at the frame start after `onFrame`. Its contex
 
 | Game | Contexts |
 |---|---|
-| single player, also `run` | `Shared code` (the default): may change the game and the script's variables; `Local code` |
-| multiplayer, replay | `Local code` only: the shared-only functions throw, so the console cannot make the games differ |
+| single player, also `run` without `--lan` | `Shared code` (the default): may change the game and the script's variables; `Local code` |
+| multiplayer, also `run --lan`, replay | `Local code` only: the shared-only functions throw, so the console cannot make the games differ |
 
 What the console has:
 
