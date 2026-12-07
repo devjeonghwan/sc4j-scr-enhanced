@@ -2,10 +2,10 @@
 // The declarations stand alone: use them with "noLib": true, as the jsconfig.json of a new script project does, so that no browser or
 // Node.js global is offered.
 //
-// Scripts are written in the ECMAScript 2023 language. They are plain scripts, not ECMAScript modules: there is no import or export; use
-// require and module.exports. Promise jobs run when the call into the script that queued them returns ({@link Promise}). There is no eval,
-// no Function from strings, and no Date, WeakRef, FinalizationRegistry, timer or Java access. TypeScript compiled by tsc with module commonjs
-// runs, its helpers included (guide section 2.6).
+// Scripts are written in the ECMAScript 2023 language, with the later standard objects declared here. They are plain scripts, not ECMAScript
+// modules: there is no import or export; use require and module.exports. Promise jobs run when the call into the script that queued them
+// returns ({@link Promise}). There is no eval, no Function from strings, and no Date, WeakRef, FinalizationRegistry, timer or Java access.
+// TypeScript compiled by tsc with module commonjs runs, its helpers included (guide section 2.6).
 //
 // A hook is a method of the object given to defineHooks, or a top-level function, or variable holding one, with a hook name; the latter is a
 // hook of its module exported or not: give helpers other names.
@@ -24,7 +24,7 @@
 // and arguments of the wrong kind a TypeError.
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
-// The ECMAScript 2023 standard objects the runtime provides.
+// The ECMAScript 2023 standard objects the runtime provides, and the later ones it also has (Math.f16round, Math.sumPrecise).
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
 interface Object {
@@ -837,7 +837,8 @@ interface Error {
     name: string;
     message: string;
     /**
-     * The calls the error was created in, one line each, such as {@code at onFrame (main.js:12:5)}.
+     * The calls the error was created in, one line each, such as {@code at onFrame (main.js:12:5)}. It may also name calls of the runtime and
+     * of built-in functions; its lines are those of the scripts in the map, the compiled lines with TypeScript.
      */
     stack?: string;
     cause?: unknown;

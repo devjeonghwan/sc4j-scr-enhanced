@@ -50,7 +50,7 @@ The examples below use `SC4J.bat` and `.\gradlew.bat`; on Linux and macOS write 
 | `trace <source map> --at <script>:<line>` | prints the original line of a line of a protected script |
 | `trace <source map> --log <file>` | prints a file, such as a log, with the original lines |
 
-`run` starts a Use Map Settings game, or with `--melee` a melee game against one computer of a random race. With `--lan` the game is hosted as a LAN game on UDP port 6118 and starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving). The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; the source map stays as it is. With `--watch` a change of the folder is packed again and loads when the map starts again. With `--inspect` DevTools can debug the script (section 2.7); `run` refuses `--inspect` together with `--lan`. `--install` names another SC4J install. The command ends when the game ends.
+`run` starts a Use Map Settings game, or with `--melee` a melee game against one computer of a random race. With `--lan` the game is hosted as a LAN game on UDP port 6118 and starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving). The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; the source map stays as it is. With `--watch` a change of the folder is packed again and loads when the map starts again. With `--inspect` DevTools can debug the script (section 2.7); `run` refuses `--inspect` together with `--lan`. `--install` names another SC4J install. The client stays open after the game, and the command ends when it closes; with `--inspect` DevTools also debugs the other single-player games and the replays it plays, such as the replay of the game just played.
 
 In a clone of this repository the same commands run with Gradle, paths relative to the repository root:
 
@@ -61,6 +61,8 @@ In a clone of this repository the same commands run with Gradle, paths relative 
 ```sh
 ./gradlew runScriptTool --args="init my-map"
 ```
+
+`runScriptTool` needs the wasmtime 50.0.3 C API release of this platform, extracted: name its folder with `-Psc4j.wasmtime.dir=<folder>` or the environment variable `SC4J_WASMTIME_DIR`.
 
 ### 2.2 A script folder
 
@@ -208,7 +210,7 @@ What does not:
 - `noEmitHelpers` leaves the helpers out, and the scripts fail with a `ReferenceError`. `importHelpers` loads them from a module `tslib`: copy `tslib.js` of the npm package `tslib` into the script folder.
 - `module` other than `commonjs`, `import()`, and the libraries of browsers and Node.js.
 
-The runtime runs ECMAScript 2023, so the output of a higher target, up to ES2023, keeps more of the source as it is and runs as well. A new project uses ES5.
+The runtime runs ECMAScript 2023, so the output of a higher target, up to ES2023, keeps more of the source as it is and runs as well. It also takes fewer steps (chapter 7) than the helpers that tsc writes for ES5. A new project uses ES5.
 
 Errors in the log name the TypeScript file and line, relative to the project, such as `onFrame failed: Error: x (src/main.ts:12)`. This needs `"sourceMap": true` or `"inlineSourceMap": true`; without a source map an error names the compiled line (`main.js:72`). A line that tsc adds on its own, such as a helper, has no TypeScript line: its error names the compiled line too. `check` reports a source map file that a `.js` file names but that is missing or broken, and `pack` refuses it.
 
@@ -233,7 +235,7 @@ SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
 
 `run` refuses `--inspect` together with `--lan`.
 
-With `--inspect` the scripts of a single-player game or a replay run on a debug build of QuickJS, which has the debugger. Otherwise they run on the normal build; a multiplayer game always does. The debug build runs the same script the same way, a little slower.
+With `--inspect` the scripts of a single-player game or a replay run on a debug build of QuickJS, which has the debugger. Otherwise they run on the normal build; a multiplayer game always does. The debug build runs the same script with the same steps, a little slower; near the fuel and memory limits (chapter 7) it can stop at another point.
 
 When it attaches to a game, the message area shows `DevTools console: 127.0.0.1:9339, shared code` (`local code` in a replay).
 
@@ -861,8 +863,8 @@ SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --log sc4j.
 - Promises: `Promise` works. Its jobs (`then`, `catch`, `finally`) run when the call into the script that queued them returns (the loading, a hook, a timer or a channel handler), within the same step limit. Promises do not wait for time: use `game.after`.
 - Globals: no `eval`, no `Function` from strings, no `Date`, no `WeakRef` or `FinalizationRegistry`, no `setTimeout` or other timers. `Math` gives the same results on every machine.
 - Step limit: each call into the script (loading, a frame, a decision, a local input, a local frame, a render) may take 500,000 steps. A step is a function call or a jump of the code (a loop test, the end of a loop body, a branch), or an element that some built-in functions visit; a short loop iteration takes two steps. That is about 250,000 iterations of a short loop, or about 160,000 iterations of a loop that calls a small function: a pass over every tile of a large map with a call per tile can take a whole frame. Use lookup tables instead of calls in such passes, and spread long work over frames with timers. A single built-in call that runs very long, such as sorting a huge array, reaches the fuel limit and ends the same way; the fuel limit can differ between machines near its edge.
-- Heavy calls: a hook, a timer, a handler or the loading that uses more than half of the step limit or of the fuel limit writes a warning to the log and the DevTools console, at most once in 10 seconds of game time for each function: `main.js: onFrame used 62% of the step limit.` Timers and channel handlers are named by their function, such as `timer spawnWave`. The warning only logs; spread such work over frames before it reaches the limit.
-- Recursion: calls nest 10,000 deep, plain calls and calls through built-in functions such as `map` or `Reflect.apply` alike. Deeper recursion throws a `RangeError`.
+- Heavy calls: a hook, a timer, a handler or the loading that uses more than half of the step limit or of the fuel limit writes a warning to the log and the DevTools console, at most once every 240 frames (10 seconds at Fastest) for each call of a module and each limit: `main.js: onFrame used 62% of the step limit.` Timers and channel handlers are named by their function, such as `timer spawnWave`, an anonymous one by its line, such as `Timer (main.js:6)`. The warning only logs; spread such work over frames before it reaches the limit.
+- Recursion: calls nest at least 10,000 deep for ordinary functions, plain calls and calls through built-in functions such as `map` or `Reflect.apply` alike. Deeper recursion throws a `RangeError`.
 - Memory: the scripts of a game share 64 MiB; near the limit the memory in use can differ between machines. A shared call that allocates past it stops the script: `onFrame ran out of memory; the script stopped.` A local call that allocates past it ends with `InternalError: out of memory`, and the script keeps running. The script cannot catch this error.
 - DevTools: debugs a script that `run --inspect` starts, in single player and in replays only (section 2.7).
 - Terrain: buildings stay when the tiles under them change; StarCraft has no terrain change, so nothing moves or removes a building that stands on tiles that became unbuildable.

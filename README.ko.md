@@ -112,6 +112,8 @@ function onUnitDied(event) {
 
 JDK 25가 필요합니다. 명령은 저장소 루트에서 실행합니다. Linux와 macOS에서는 `.\gradlew.bat` 대신 `./gradlew`를 쓰고 경로의 `\`를 `/`로 씁니다(`../sc4j/gradlew -p ../sc4j devInstall`).
 
+`build`, 테스트, `runScriptTool`에는 이 플랫폼용 wasmtime 50.0.3 C API 릴리즈를 압축 해제한 폴더가 필요합니다. `-Psc4j.wasmtime.dir=<폴더>`나 환경 변수 `SC4J_WASMTIME_DIR`로 그 폴더를 지정합니다.
+
 ```powershell
 git clone --recurse-submodules https://github.com/fogofwarlabs/sc4j-scr-enhanced.git
 cd sc4j-scr-enhanced

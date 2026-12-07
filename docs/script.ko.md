@@ -50,7 +50,7 @@ SC4J.bat tool scr-enhanced script <command> [arguments]
 | `trace <source map> --at <script>:<line>` | 보호된 스크립트의 줄에 해당하는 원래 줄을 출력 |
 | `trace <source map> --log <file>` | 로그 같은 파일을 원래 줄로 바꿔 출력 |
 
-`run`은 맵 설정 사용 게임을, `--melee`를 주면 무작위 종족 컴퓨터 하나와 하는 밀리 게임을 시작합니다. `--lan`을 주면 게임을 UDP 6118 포트의 LAN 게임으로 열고 로비에서 저절로 시작하므로, 멀티플레이 게임의 규칙으로 진행됩니다(`game.settings.isMultiplayer()`, 일시 정지, 치트, 저장). 맵 복사본은 `<install>/userdata/mods/scr-enhanced/script-run/`에 놓이고 원본 맵은 그대로입니다. `--watch`를 주면 폴더가 바뀔 때 다시 넣고, 맵을 다시 시작하면 불러옵니다. `--inspect`를 주면 DevTools로 스크립트를 디버그할 수 있습니다(2.7절). `run`은 `--inspect`와 `--lan`을 함께 주면 거부합니다. `--install`은 다른 SC4J 설치본을 지정합니다. 명령은 게임이 끝나면 끝납니다.
+`run`은 맵 설정 사용 게임을, `--melee`를 주면 무작위 종족 컴퓨터 하나와 하는 밀리 게임을 시작합니다. `--lan`을 주면 게임을 UDP 6118 포트의 LAN 게임으로 열고 로비에서 저절로 시작하므로, 멀티플레이 게임의 규칙으로 진행됩니다(`game.settings.isMultiplayer()`, 일시 정지, 치트, 저장). 맵 복사본은 `<install>/userdata/mods/scr-enhanced/script-run/`에 놓이고 원본 맵은 그대로입니다. `--watch`를 주면 폴더가 바뀔 때 다시 넣고, 맵을 다시 시작하면 불러옵니다. `--inspect`를 주면 DevTools로 스크립트를 디버그할 수 있습니다(2.7절). `run`은 `--inspect`와 `--lan`을 함께 주면 거부합니다. `--install`은 다른 SC4J 설치본을 지정합니다. 게임이 끝나도 클라이언트는 열려 있고, 명령은 클라이언트가 닫히면 끝납니다. `--inspect`를 주면 DevTools는 그 클라이언트가 실행하는 다른 싱글 플레이 게임과 리플레이도 디버그합니다. 방금 한 게임의 리플레이가 그 예입니다.
 
 이 저장소를 복제했다면 같은 명령을 Gradle로 실행할 수 있습니다. 경로는 저장소 루트 기준입니다.
 
@@ -61,6 +61,8 @@ SC4J.bat tool scr-enhanced script <command> [arguments]
 ```sh
 ./gradlew runScriptTool --args="init my-map"
 ```
+
+`runScriptTool`에는 이 플랫폼용 wasmtime 50.0.3 C API 릴리즈를 압축 해제한 폴더가 필요합니다. `-Psc4j.wasmtime.dir=<폴더>`나 환경 변수 `SC4J_WASMTIME_DIR`로 그 폴더를 지정합니다.
 
 ### 2.2 스크립트 폴더
 
@@ -208,7 +210,7 @@ target ES5에서 되는 것(tsc가 각 파일에 도우미 함수를 넣습니�
 - `noEmitHelpers`는 도우미 함수를 빼므로 스크립트가 `ReferenceError`로 실패합니다. `importHelpers`는 도우미 함수를 `tslib` 모듈에서 불러오므로 npm 패키지 `tslib`의 `tslib.js`를 스크립트 폴더에 복사하세요.
 - `commonjs`가 아닌 `module`, `import()`, 브라우저와 Node.js 라이브러리.
 
-런타임은 ECMAScript 2023을 실행하므로, ES2023까지의 더 높은 target으로 컴파일한 출력도 소스를 더 많이 그대로 두고 실행됩니다. 새 프로젝트는 ES5를 씁니다.
+런타임은 ECMAScript 2023을 실행하므로, ES2023까지의 더 높은 target으로 컴파일한 출력도 소스를 더 많이 그대로 두고 실행됩니다. 이런 출력은 tsc가 ES5용으로 쓰는 헬퍼보다 스텝(7장)도 적게 씁니다. 새 프로젝트는 ES5를 씁니다.
 
 로그의 오류는 `onFrame failed: Error: x (src/main.ts:12)`처럼 프로젝트 기준의 TypeScript 파일과 줄을 알려 줍니다. `"sourceMap": true`나 `"inlineSourceMap": true`가 필요하고, 소스 맵이 없으면 컴파일한 줄(`main.js:72`)을 알려 줍니다. 도우미 함수처럼 tsc가 스스로 넣은 줄에는 TypeScript 줄이 없으므로 그 오류도 컴파일한 줄을 알려 줍니다. `.js` 파일이 가리키는 소스 맵 파일이 없거나 깨졌으면 `check`가 알려 주고 `pack`은 거부합니다.
 
@@ -233,7 +235,7 @@ SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
 
 `run`은 `--inspect`와 `--lan`을 함께 주면 거부합니다.
 
-`--inspect`를 주면 싱글 플레이 게임과 리플레이의 스크립트는 디버거가 있는 QuickJS 디버그 빌드에서 실행됩니다. 그 밖에는 일반 빌드에서 실행되고, 멀티 플레이 게임은 항상 일반 빌드입니다. 디버그 빌드는 같은 스크립트를 같은 방식으로 실행하고, 조금 느립니다.
+`--inspect`를 주면 싱글 플레이 게임과 리플레이의 스크립트는 디버거가 있는 QuickJS 디버그 빌드에서 실행됩니다. 그 밖에는 일반 빌드에서 실행되고, 멀티플레이 게임은 항상 일반 빌드입니다. 디버그 빌드는 같은 스크립트를 같은 스텝으로 실행하고, 조금 느립니다. 연료 제한과 메모리 제한(7장) 가까이에서는 다른 지점에서 멈출 수 있습니다.
 
 콘솔이 게임에 붙으면 메시지 영역에 `DevTools console: 127.0.0.1:9339, shared code`(리플레이에서는 `local code`)가 나옵니다.
 
@@ -245,7 +247,7 @@ SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
 |---|---|
 | 싱글 플레이, `--lan` 없는 `run`도 | `Shared code`(기본): 게임과 스크립트 변수를 바꿀 수 있음. `Local code` |
 | 리플레이 | `Local code`만: 공유 코드 전용 함수가 예외를 던짐 |
-| 멀티 플레이 | 없음: DevTools가 게임에 붙지 않으므로 디버거가 플레이어들의 게임을 달라지게 할 수 없음 |
+| 멀티플레이 | 없음: DevTools가 게임에 붙지 않으므로 디버거가 플레이어들의 게임을 달라지게 할 수 없음 |
 
 콘솔에 있는 것:
 
@@ -861,8 +863,8 @@ SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --log sc4j.
 - Promise: `Promise`를 쓸 수 있습니다. 작업(`then`, `catch`, `finally`)은 그것을 대기열에 넣은 스크립트 호출(불러오기, 훅, 타이머, 채널 핸들러)이 끝날 때 같은 스텝 제한 안에서 실행됩니다. Promise는 시간을 기다리지 않으니 `game.after`를 쓰세요.
 - 전역: `eval`, 문자열로 만드는 `Function`, `Date`, `WeakRef`와 `FinalizationRegistry`, `setTimeout` 같은 타이머가 없습니다. `Math`는 모든 기기에서 같은 결과를 냅니다.
 - 스텝 제한: 스크립트 호출 하나(불러오기, 프레임, 결정, 로컬 입력, 로컬 프레임, 그리기)는 500,000스텝까지 쓸 수 있습니다. 스텝은 함수 호출 하나나 코드의 점프 하나(반복 조건 검사, 반복 본문의 끝, 분기), 또는 일부 내장 함수가 도는 원소 하나입니다. 짧은 반복은 한 번에 두 스텝을 씁니다. 이는 짧은 반복문 약 250,000회, 또는 작은 함수를 호출하는 반복문 약 160,000회입니다. 큰 맵의 모든 타일을 타일마다 함수를 호출하며 도는 작업은 한 프레임을 다 쓸 수 있습니다. 그런 작업에는 호출 대신 표를 쓰고, 긴 작업은 타이머로 여러 프레임에 나누세요. 아주 큰 배열의 정렬처럼 아주 오래 도는 내장 함수 호출 하나는 연료 제한에 닿아 같은 방식으로 끝납니다. 연료 제한은 그 경계 근처에서 기기마다 다를 수 있습니다.
-- 무거운 호출: 스텝 제한이나 연료 제한의 절반 넘게 쓴 훅, 타이머, 핸들러, 불러오기는 함수마다 게임 시간 10초에 한 번까지 로그와 DevTools 콘솔에 경고를 남깁니다: `main.js: onFrame used 62% of the step limit.` 타이머와 채널 핸들러는 `timer spawnWave`처럼 함수 이름으로 나옵니다. 경고는 기록만 하니, 제한에 닿기 전에 그런 작업을 여러 프레임에 나누세요.
-- 재귀: 일반 호출이든 `map`이나 `Reflect.apply` 같은 내장 함수를 거치는 호출이든 10,000단계까지 중첩됩니다. 더 깊은 재귀는 `RangeError`를 던집니다.
+- 무거운 호출: 스텝 제한이나 연료 제한의 절반 넘게 쓴 훅, 타이머, 핸들러, 불러오기는 모듈의 호출과 제한마다 240프레임(가장 빠름에서 10초)에 한 번까지 로그와 DevTools 콘솔에 경고를 남깁니다: `main.js: onFrame used 62% of the step limit.` 타이머와 채널 핸들러는 `timer spawnWave`처럼 함수 이름으로, 익명 함수는 `Timer (main.js:6)`처럼 줄로 나옵니다. 경고는 기록만 하니, 제한에 닿기 전에 그런 작업을 여러 프레임에 나누세요.
+- 재귀: 일반 호출이든 `map`이나 `Reflect.apply` 같은 내장 함수를 거치는 호출이든 보통 함수는 적어도 10,000단계까지 중첩됩니다. 더 깊은 재귀는 `RangeError`를 던집니다.
 - 메모리: 게임의 스크립트는 함께 64 MiB를 씁니다. 제한 근처에서는 쓰는 메모리가 기기마다 다를 수 있습니다. 이를 넘게 할당하는 공유 호출은 스크립트를 멈춥니다: `onFrame ran out of memory; the script stopped.` 이를 넘게 할당하는 로컬 호출은 `InternalError: out of memory`로 끝나고, 스크립트는 계속 실행됩니다. 스크립트는 이 오류를 잡을 수 없습니다.
 - DevTools: `run --inspect`로 시작한 스크립트를 싱글 플레이와 리플레이에서만 디버그합니다(2.7절).
 - 지형: 건물 아래 타일이 바뀌어도 건물은 그대로입니다. 스타크래프트에는 지형 변경이 없으므로, 건설할 수 없게 된 타일 위의 건물을 옮기거나 없애는 규칙이 없습니다.

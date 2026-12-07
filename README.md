@@ -112,6 +112,8 @@ When the SC:R mod changes a file the overlay replaces, the build stops and names
 
 Needs JDK 25. Commands run from the repository root. On Linux and macOS write `./gradlew` for `.\gradlew.bat` and `/` for `\` in paths (`../sc4j/gradlew -p ../sc4j devInstall`).
 
+`build`, the tests and `runScriptTool` need the wasmtime 50.0.3 C API release of this platform, extracted: name its folder with `-Psc4j.wasmtime.dir=<folder>` or the environment variable `SC4J_WASMTIME_DIR`.
+
 ```powershell
 git clone --recurse-submodules https://github.com/fogofwarlabs/sc4j-scr-enhanced.git
 cd sc4j-scr-enhanced
