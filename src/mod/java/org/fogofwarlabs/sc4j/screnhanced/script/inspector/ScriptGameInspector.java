@@ -1,0 +1,237 @@
+package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
+
+import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.log.LogLevel;
+import org.fogofwarlabs.sc4j.base.log.Logger;
+import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
+import org.fogofwarlabs.sc4j.scr.game.state.Game;
+import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
+import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptConsole;
+import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptLogOutput;
+import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Gives Chrome and Edge DevTools a console and a debugger on the script of the running game, through the engine's script inspector
+ * ({@link ScriptInspector}).
+ * <p>
+ * Single-player games and replays are inspectable ({@link #isInspectable}); a game whose type is not known yet and a live multiplayer game are
+ * not. The script runtime of a game moves to the debug build at its first frame start only while the server runs and the game is inspectable
+ * ({@link #isDebuggable}), so that a live multiplayer game always runs the release build. The inspector attaches to the inspectable game
+ * whose debuggable script runtime calls {@link #onFrameStarted} while the server runs, and leaves the previous one. Console code of DevTools
+ * runs when the game thread calls {@link #onFrameStarted}, at the frame start, after the script's frame, or within a pause of the debugger. A
+ * single-player game ({@link #isSharedGame}) has a context of shared code, the default one, and a context of local code; a replay has only the
+ * local context, so that the console cannot make the replay differ from the game. The log output of a game ({@link #createLogOutput}) sends
+ * the script's {@code log} messages and errors of the attached game to the sessions.
+ * <p>
+ * The game thread calls {@link #onFrameStarted}, {@link #onFramePlayed} and the log outputs; any thread starts and stops the server of
+ * {@link #getInspector()}.
+ */
+public final class ScriptGameInspector {
+    /**
+     * The default port of the server, next to the ports of the Node.js inspector (9229) and of Chrome's remote debugging (9222).
+     */
+    public static final int DEFAULT_PORT = 9339;
+    /**
+     * The system property whose port starts the server of {@link #getShared()}; internal: {@code run --inspect} sets it for the client it
+     * starts.
+     */
+    public static final @NotNull String PORT_PROPERTY = "sc4j.scr-enhanced.inspect";
+
+    private static final @NotNull Logger LOGGER = Logger.of(ScriptGameInspector.class);
+    private static final @NotNull String NAME = "SC:R Enhanced script";
+    private static final @NotNull ScriptGameInspector SHARED = createShared();
+
+    /**
+     * The time the message area shows the console's address.
+     */
+    private static final int ANNOUNCE_MILLISECONDS = 20_000;
+
+    /**
+     * @return the inspector of the client, which the games share; its server runs when {@value #PORT_PROPERTY} names a port
+     */
+    public static @NotNull ScriptGameInspector getShared() {
+        return SHARED;
+    }
+
+    private static @NotNull ScriptGameInspector createShared() {
+        ScriptGameInspector inspector = new ScriptGameInspector();
+        String port = System.getProperty(PORT_PROPERTY);
+
+        if (port != null) {
+            try {
+                inspector.getInspector().start(Integer.parseInt(port));
+            } catch (IOException | NumberFormatException exception) {
+                LOGGER.warning("The DevTools console cannot use port {0}: {1}", port, exception.getMessage());
+            }
+        }
+
+        return inspector;
+    }
+
+    /**
+     * Tells whether the console of a game runs shared code by default: in a single-player game, which has no peer whose game could differ.
+     * Replays run local code only.
+     *
+     * @param game the game
+     * @return {@code true} if the game is a live single-player game, {@code false} otherwise
+     */
+    public static boolean isSharedGame(@NotNull Game game) {
+        ScrTriggerContext triggers = game.getTriggerContext();
+
+        return !game.isReplayPlayback() && triggers != null && triggers.getMultiplayerSession() == 0;
+    }
+
+    /**
+     * Tells whether the inspector may attach to a game: a replay or a single-player game, so that no player's debugger or console can make the
+     * game differ between the players. A live game without a trigger context, whose type is not known yet, is not inspectable.
+     *
+     * @param game the game
+     * @return {@code true} if the game is a replay or a single-player game, {@code false} otherwise
+     */
+    public static boolean isInspectable(@NotNull Game game) {
+        ScrTriggerContext triggers = game.getTriggerContext();
+
+        return game.isReplayPlayback() || triggers != null && triggers.getMultiplayerSession() == 0;
+    }
+
+
+    private final @NotNull ScriptInspector inspector;
+
+    /**
+     * Creates a {@link ScriptGameInspector} instance whose server does not run.
+     */
+    public ScriptGameInspector() {
+        this.inspector = new ScriptInspector(NAME);
+    }
+
+    /**
+     * @return the engine's inspector, whose server the caller starts and stops
+     */
+    public @NotNull ScriptInspector getInspector() {
+        return this.inspector;
+    }
+
+    /**
+     * Tells whether the script runtime of a game runs on the debug build: while the server runs, for an inspectable game
+     * ({@link #isInspectable}).
+     *
+     * @param game the game
+     * @return {@code true} if the server runs and the game is inspectable, {@code false} otherwise
+     */
+    public boolean isDebuggable(@NotNull Game game) {
+        return this.inspector.isRunning() && isInspectable(game);
+    }
+
+    /**
+     * Called at each frame start of a game with a script, after the script's frame, on the game thread: attaches the inspector to the game when
+     * it is attached to another one and the runtime is debuggable, then runs the requests that wait.
+     *
+     * @param game    the game
+     * @param runtime the script runtime of the game, started
+     */
+    public void onFrameStarted(@NotNull Game game, @NotNull ScriptRuntime runtime) {
+        if (!this.inspector.isRunning()) {
+            return;
+        }
+
+        InspectedGame current = this.findInspected(runtime);
+
+        if (current == null) {
+            ScriptConsole console = runtime.getConsole();
+
+            if (console == null || !isInspectable(game) || !this.inspector.attach(new InspectedGame(game, runtime, console, isSharedGame(game)))) {
+                return;
+            }
+        }
+
+        this.inspector.runRequests();
+    }
+
+    /**
+     * Called after each frame the client plays, on the game thread: the message area of the attached game shows the console's address once.
+     *
+     * @param runtime the script runtime of the game
+     */
+    public void onFramePlayed(@NotNull ScriptRuntime runtime) {
+        InspectedGame current = this.findInspected(runtime);
+
+        if (current == null || current.isAnnounced()) {
+            return;
+        }
+
+        String code = current.isShared() ? "shared code" : "local code";
+        String announcement = Exceptions.format("DevTools console: {0}:{1}, {2}", ScriptInspector.HOST, Integer.toString(this.inspector.getPort()),
+                                                code);
+
+        current.setAnnounced();
+        current.getGame().getInterfaceLink().getMessageLines().writeGameMessage(announcement.getBytes(StandardCharsets.UTF_8),
+                                                                                ANNOUNCE_MILLISECONDS);
+    }
+
+    /**
+     * Creates the log output of a game's script runtime: it writes to the SC:R Enhanced log and, while the inspector is attached to the game,
+     * sends each message to the sessions as a console message and each uncaught script error as an exception.
+     *
+     * @param game the game
+     * @return the created {@link ScriptLogOutput} instance
+     */
+    public @NotNull ScriptLogOutput createLogOutput(@NotNull Game game) {
+        return new ScriptLogOutput() {
+            /**
+             * Writes one message.
+             *
+             * @param level      the message level
+             * @param moduleName the name of the module that the message belongs to
+             * @param message    the message
+             */
+            @Override
+            public void write(@NotNull LogLevel level, @NotNull String moduleName, @NotNull String message) {
+                ScriptRuntime.LOGGER_OUTPUT.write(level, moduleName, message);
+
+                InspectedGame current = ScriptGameInspector.this.findInspected(game);
+
+                if (current != null) {
+                    ScriptGameInspector.this.inspector.sendConsoleMessage(current, level, moduleName + ": " + message);
+                }
+            }
+
+            /**
+             * Writes the message of a script error that a call did not catch, with the error itself.
+             *
+             * @param moduleName the name of the module that the message belongs to
+             * @param message    the message, with the script location of the error
+             * @param errorText  the error as text: its name and message
+             * @param stack      the script stack of the error, or {@code null} if it has none
+             */
+            @Override
+            public void writeScriptError(@NotNull String moduleName, @NotNull String message, @NotNull String errorText, @Nullable String stack) {
+                ScriptRuntime.LOGGER_OUTPUT.writeScriptError(moduleName, message);
+
+                InspectedGame current = ScriptGameInspector.this.findInspected(game);
+
+                if (current != null) {
+                    ScriptGameInspector.this.inspector.sendException(current, errorText, stack);
+                }
+            }
+        };
+    }
+
+    /**
+     * Finds the attached game whose script runtime is the given one.
+     */
+    private @Nullable InspectedGame findInspected(@NotNull ScriptRuntime runtime) {
+        return this.inspector.findTarget() instanceof InspectedGame current && current.getRuntime() == runtime ? current : null;
+    }
+
+    /**
+     * Finds the attached game.
+     */
+    private @Nullable InspectedGame findInspected(@NotNull Game game) {
+        return this.inspector.findTarget() instanceof InspectedGame current && current.getGame() == game ? current : null;
+    }
+}

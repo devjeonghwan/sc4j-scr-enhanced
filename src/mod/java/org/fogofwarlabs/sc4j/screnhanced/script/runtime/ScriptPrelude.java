@@ -253,7 +253,7 @@ final class ScriptPrelude {
         this.entering = true;
 
         try {
-            return debugger.callFunction(declaration, null, arguments);
+            return debugger.callFunction(declaration, null, arguments.toArray());
         } finally {
             this.entering = false;
         }

@@ -13,13 +13,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Tests the context rule of {@link ScriptInspector} on games of an installed map: a single-player game has a context of shared code, which
+ * Tests the context rule of {@link ScriptGameInspector} on games of an installed map: a single-player game has a context of shared code, which
  * changes the game and the script, and one of local code, which cannot; its replay has the local context only. Also tests the remote objects of
  * game objects, described by their {@code toString} and showing the values of their getters.
  */
 @RequiresInstallation
 @ExtendWith(GameResourcesExtension.class)
-final class ScriptInspectorGameTest {
+final class ScriptGameInspectorGameTest {
     private static final @NotNull String MAIN_SCRIPT = """
                                                        var counter = 3;
                                                        """;
@@ -61,7 +61,7 @@ final class ScriptInspectorGameTest {
     void a_single_player_game_runs_shared_code_by_default_and_local_code_on_request(@NotNull InstallationTestResources resources) throws Exception {
         try (InspectedGameScenario scenario = InspectedGameScenario.startLive(resources.getGameData(), MAIN_SCRIPT);
              DevToolsClientScenario client = scenario.connect()) {
-            Assertions.assertTrue(ScriptInspector.isSharedGame(scenario.getGame()));
+            Assertions.assertTrue(ScriptGameInspector.isSharedGame(scenario.getGame()));
 
             List<Map<String, Object>> contexts = readContexts(client, 2);
             Map<String, Object> shared = contexts.get(0);
@@ -97,7 +97,7 @@ final class ScriptInspectorGameTest {
         try (InspectedGameScenario live = InspectedGameScenario.startLive(resources.getGameData(), MAIN_SCRIPT);
              InspectedGameScenario replay = live.startReplay(resources.getGameData(), MAIN_SCRIPT);
              DevToolsClientScenario client = replay.connect()) {
-            Assertions.assertFalse(ScriptInspector.isSharedGame(replay.getGame()));
+            Assertions.assertFalse(ScriptGameInspector.isSharedGame(replay.getGame()));
 
             List<Map<String, Object>> contexts = readContexts(client, 1);
 

@@ -16,7 +16,7 @@ import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.*;
-import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptInspector;
+import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
 
@@ -25,9 +25,9 @@ import org.jetbrains.annotations.NotNull;
  * <p>
  * The plugin creates the {@link ScriptRuntime} with the game API, the map's resources and a seed from the game's setup seed, the same on every
  * peer and in every replay, and starts it at the first frame start. The runtime writes to the SC:R Enhanced log, and its log output also goes
- * to the client's DevTools console ({@link ScriptInspector}). The runtime runs on the release build of the script host; at the first frame start,
- * when the game type is known, it moves to the debug build only if the console's server runs and the game is a single-player game or a replay
- * ({@link ScriptInspector#isDebuggable}), so that a live multiplayer game always runs the release build.
+ * to the client's DevTools console ({@link ScriptGameInspector}). The runtime runs on the release build of the script host; at the first frame
+ * start, when the game type is known, it moves to the debug build only if the console's server runs and the game is a single-player game or a
+ * replay ({@link ScriptGameInspector#isDebuggable}), so that a live multiplayer game always runs the release build.
  * <p>
  * The events of the game go into the runtime's queue with their frame, the events from before the first frame (the units the map and the
  * game start create) as well, and the runtime delivers them at the next frame start, before the triggers. A frame start whose frame number
@@ -64,7 +64,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     public ScriptSimulationPlugin(@NotNull Game game, @NotNull ScriptPackage scriptPackage, @NotNull ScriptResources resources) {
         this.game    = game;
         this.runtime = ScriptRuntime.create(scriptPackage, game, resources, Integer.toUnsignedLong(game.getSetup().getSeed()),
-                                            ScriptRuntime.STEP_LIMIT, ScriptInspector.getShared().createLogOutput(game));
+                                            ScriptRuntime.STEP_LIMIT, ScriptGameInspector.getShared().createLogOutput(game));
 
         this.started   = false;
         this.lastFrame = 0;
@@ -107,9 +107,9 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * trigger step also runs while the game is paused.
      * <p>
      * Every call forgets the image replacements of units whose slot was freed; the first call moves the runtime to the debug build when the
-     * DevTools console may debug the game ({@link ScriptInspector#isDebuggable}) and starts the script; the first call, every call whose frame
+     * DevTools console may debug the game ({@link ScriptGameInspector#isDebuggable}) and starts the script; the first call, every call whose frame
      * number advanced and every call while Pause Game holds the game, when the triggers run without a frame, run the script's frame; every call
-     * then runs the console code of the client's DevTools console ({@link ScriptInspector#onFrameStarted}), hands the waiting script commands
+     * then runs the console code of the client's DevTools console ({@link ScriptGameInspector#onFrameStarted}), hands the waiting script commands
      * to the game's mod command submitter, which drops them in a replay or for an observer, plays the sounds the script's local code played
      * since the previous call, and last applies the map tile changes the script queued, before the triggers.
      */
@@ -125,7 +125,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
         if (first) {
             this.started = true;
 
-            if (ScriptInspector.getShared().isDebuggable(this.game)) {
+            if (ScriptGameInspector.getShared().isDebuggable(this.game)) {
                 this.runtime.useDebugBuild();
             }
 
@@ -138,7 +138,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
             this.runtime.runFrame(frame);
         }
 
-        ScriptInspector.getShared().onFrameStarted(this.game, this.runtime);
+        ScriptGameInspector.getShared().onFrameStarted(this.game, this.runtime);
         this.runtime.submitCommands(this.game.getInterfaceLink().getModCommandSubmitter());
         this.runtime.playLocalSounds();
         this.runtime.applyTerrainChanges();

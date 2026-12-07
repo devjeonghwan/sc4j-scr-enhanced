@@ -2,7 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.install.ModFiles;
-import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptInspector;
+import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,7 +25,7 @@ import java.util.stream.Stream;
  * A melee run ends the command line with {@code --melee <packed map> --computer random} instead: one computer player of a random race against
  * the human of the client's default race, name and slot. A LAN run adds {@code --lan}: the client hosts the map as a LAN game and starts it
  * from the lobby, so it runs with the rules of a network game. A run with a DevTools port puts the system property
- * {@code -D}{@value ScriptInspector#PORT_PROPERTY}{@code =<port>} before the launch file's lines, which starts the client's DevTools server; a
+ * {@code -D}{@value ScriptGameInspector#PORT_PROPERTY}{@code =<port>} before the launch file's lines, which starts the client's DevTools server; a
  * LAN run has none, since the DevTools console serves no multiplayer game. The runtime takes the settings, storage and log folders of the mod
  * from the install.
  * The packed map is {@code <install>/userdata/mods/scr-enhanced/script-run/<map file name>}, in the mod's storage outside the map folder the
@@ -294,7 +294,7 @@ public final class ScriptRunner {
         command.add(javaProgram.toString());
 
         if (this.inspectPort != NO_INSPECT_PORT) {
-            command.add(SYSTEM_PROPERTY_PREFIX + ScriptInspector.PORT_PROPERTY + "=" + this.inspectPort);
+            command.add(SYSTEM_PROPERTY_PREFIX + ScriptGameInspector.PORT_PROPERTY + "=" + this.inspectPort);
         }
 
         for (String line : Files.readAllLines(launchFile, StandardCharsets.UTF_8)) {

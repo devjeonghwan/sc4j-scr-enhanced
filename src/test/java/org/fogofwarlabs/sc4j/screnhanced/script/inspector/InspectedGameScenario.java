@@ -89,7 +89,7 @@ final class InspectedGameScenario implements AutoCloseable {
     private final @NotNull ReplayRuntime gameRuntime;
     private final @Nullable LiveGame live;
 
-    private final @NotNull ScriptInspector inspector;
+    private final @NotNull ScriptGameInspector inspector;
     private final @NotNull ScriptRuntime runtime;
     private final int port;
 
@@ -100,10 +100,10 @@ final class InspectedGameScenario implements AutoCloseable {
         this.gameRuntime = gameRuntime;
         this.live        = live;
 
-        this.inspector = new ScriptInspector();
+        this.inspector = new ScriptGameInspector();
         this.runtime   = ScriptRuntime.create(scriptPackage, this.getGame(), ScriptResources.EMPTY, SCRIPT_SEED, ScriptRuntime.STEP_LIMIT,
                                               this.inspector.createLogOutput(this.getGame()), true);
-        this.port      = this.inspector.start(0);
+        this.port      = this.inspector.getInspector().start(0);
 
         int frame = this.getGame().getCurrentFrame();
 
@@ -140,7 +140,7 @@ final class InspectedGameScenario implements AutoCloseable {
      */
     @Override
     public void close() {
-        this.inspector.stop();
+        this.inspector.getInspector().stop();
         this.runtime.close();
     }
 }

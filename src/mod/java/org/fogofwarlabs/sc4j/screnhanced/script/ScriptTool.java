@@ -2,10 +2,11 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.binary.LittleEndianUtils;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.client.glue.lobby.FileBrowserScreen;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
-import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptInspector;
+import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,7 +34,7 @@ import java.util.concurrent.TimeUnit;
  * log, with the original locations; {@code run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]] [--install <folder>]}
  * packs the script folder into a copy of the map and runs SC:R Enhanced of an SC4J install on it until the game ends ({@link ScriptRunner}),
  * as a melee game with {@code --melee}, else as a Use Map Settings game, hosted as a LAN game with {@code --lan}, packing again on every
- * change of the folder with {@code --watch}, with the DevTools console on the port, by default {@value ScriptInspector#DEFAULT_PORT}, with
+ * change of the folder with {@code --watch}, with the DevTools console on the port, by default {@value ScriptGameInspector#DEFAULT_PORT}, with
  * {@code --inspect}, which {@code --lan} refuses. The install is the one {@code --install} names, else {@link ScriptRunner#findInstall()}.
  * <p>
  * The compatibility mark of {@code pack} ({@link ScriptCompatibility}) is the one of {@code --compatibility}, else that of the manifest;
@@ -526,7 +527,7 @@ public final class ScriptTool {
      * Removes the option {@value #INSPECT_OPTION} from the options after the path and reads its port.
      *
      * @param arguments the command and its arguments, without the option afterwards
-     * @return the port, {@link ScriptInspector#DEFAULT_PORT} without a value, or {@link ScriptRunner#NO_INSPECT_PORT} without the option
+     * @return the port, {@link ScriptGameInspector#DEFAULT_PORT} without a value, or {@link ScriptRunner#NO_INSPECT_PORT} without the option
      * @throws IllegalArgumentException if the option is repeated or its port is not a port number
      */
     private static int readInspectPort(@NotNull List<String> arguments) {
@@ -543,7 +544,7 @@ public final class ScriptTool {
                 throw Exceptions.newIllegalArgumentException("Repeated option: {0}", INSPECT_OPTION);
             }
 
-            port = argument.equals(INSPECT_OPTION) ? ScriptInspector.DEFAULT_PORT : parsePort(argument.substring(INSPECT_OPTION.length() + 1));
+            port = argument.equals(INSPECT_OPTION) ? ScriptGameInspector.DEFAULT_PORT : parsePort(argument.substring(INSPECT_OPTION.length() + 1));
 
             arguments.remove(index);
         }

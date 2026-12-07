@@ -7,7 +7,6 @@ import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -126,7 +125,7 @@ public final class ScriptConsole {
         ScriptDebugResult evaluated = this.debugger.evaluate(scope, scope, source);
 
         if (lastResult && !evaluated.isThrown()) {
-            this.debugger.release(this.debugger.callFunction(SET_LAST_RESULT_FUNCTION, scope, List.of(evaluated.getValue())).getValue());
+            this.debugger.release(this.debugger.callFunction(SET_LAST_RESULT_FUNCTION, scope, evaluated.getValue()).getValue());
         }
 
         return evaluated;

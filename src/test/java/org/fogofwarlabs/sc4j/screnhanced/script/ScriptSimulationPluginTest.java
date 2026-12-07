@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.*;
@@ -24,7 +25,7 @@ import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageFileScenario;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageGraphics;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageReplacements;
-import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptInspector;
+import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterEach;
@@ -1071,7 +1072,7 @@ final class ScriptSimulationPluginTest {
     @Test
     void a_single_player_game_runs_the_debug_build_while_the_devtools_console_runs(@NotNull InstallationTestResources resources,
                                                                                     @TempDir @NotNull Path folder) throws IOException {
-        ScriptInspector inspector = ScriptInspector.getShared();
+        ScriptInspector inspector = ScriptGameInspector.getShared().getInspector();
         boolean running = inspector.isRunning();
 
         if (!running) {
@@ -1094,7 +1095,7 @@ final class ScriptSimulationPluginTest {
     @Test
     void a_multiplayer_game_runs_the_release_build_while_the_devtools_console_runs(@NotNull InstallationTestResources resources,
                                                                                    @TempDir @NotNull Path folder) throws IOException {
-        ScriptInspector inspector = ScriptInspector.getShared();
+        ScriptInspector inspector = ScriptGameInspector.getShared().getInspector();
         boolean running = inspector.isRunning();
 
         if (!running) {
@@ -1115,7 +1116,7 @@ final class ScriptSimulationPluginTest {
 
             ScriptSimulationPlugin plugin = Objects.requireNonNull(ScriptMapGameScenario.findPlugin(game));
 
-            Assertions.assertFalse(ScriptInspector.isInspectable(game));
+            Assertions.assertFalse(ScriptGameInspector.isInspectable(game));
             Assertions.assertNull(plugin.getRuntime().getConsole());
         } finally {
             if (!running) {

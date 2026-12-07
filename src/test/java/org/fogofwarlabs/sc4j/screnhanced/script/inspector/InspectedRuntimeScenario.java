@@ -61,20 +61,20 @@ final class InspectedRuntimeScenario implements AutoCloseable {
 
 
     private final @NotNull Game game;
-    private final @NotNull ScriptInspector inspector;
+    private final @NotNull ScriptGameInspector inspector;
     private final @NotNull ScriptRuntime runtime;
     private final int port;
 
     private InspectedRuntimeScenario(@NotNull ScriptPackage scriptPackage, long stepLimit) throws IOException {
         this.game      = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
-        this.inspector = new ScriptInspector();
+        this.inspector = new ScriptGameInspector();
 
         this.game.setTriggerContext(new ScrTriggerContext());
         this.game.setReplayPlayback(true);
 
         this.runtime = ScriptRuntime.create(scriptPackage, this.game, ScriptResources.EMPTY, SEED, stepLimit,
                                             this.inspector.createLogOutput(this.game), true);
-        this.port    = this.inspector.start(0);
+        this.port    = this.inspector.getInspector().start(0);
 
         this.runtime.start();
         this.runtime.runFrame(0);
@@ -85,7 +85,7 @@ final class InspectedRuntimeScenario implements AutoCloseable {
         return this.game;
     }
 
-    @NotNull ScriptInspector getInspector() {
+    @NotNull ScriptGameInspector getInspector() {
         return this.inspector;
     }
 
@@ -119,7 +119,7 @@ final class InspectedRuntimeScenario implements AutoCloseable {
      */
     @Override
     public void close() {
-        this.inspector.stop();
+        this.inspector.getInspector().stop();
         this.runtime.close();
     }
 }
