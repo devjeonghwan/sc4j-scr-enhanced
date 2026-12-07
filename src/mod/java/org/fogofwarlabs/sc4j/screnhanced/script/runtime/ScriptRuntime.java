@@ -4,6 +4,7 @@ import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.exception.IgnoreException;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.base.log.Logger;
+import org.fogofwarlabs.sc4j.engine.script.ScriptBudget;
 import org.fogofwarlabs.sc4j.engine.script.ScriptBudgetException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCallUsage;
@@ -86,12 +87,12 @@ import java.util.*;
  */
 public final class ScriptRuntime implements AutoCloseable {
     /**
-     * The step limit of one call that SC:R Enhanced gives a script ({@link ScriptMachine#setStepLimit}): the step count of the largest reference
+     * The step limit of one call that SC:R Enhanced gives a script ({@link ScriptBudget#withStepLimit}): the step count of the largest reference
      * workload, rounded up.
      */
     public static final long STEP_LIMIT = 500_000L;
     /**
-     * The hard fuel limit of one call for each step of its step limit ({@link ScriptMachine#setFuelLimits}), which traps code that takes no
+     * The hard fuel limit of one call for each step of its step limit ({@link ScriptBudget#withFuelLimits}), which traps code that takes no
      * steps, such as one long call of a built-in function. The calls have no soft fuel limit: the fuel of a call also depends on the history of
      * the heap, which differs between peers, so only the step limit ends a call cleanly.
      */
@@ -266,10 +267,11 @@ public final class ScriptRuntime implements AutoCloseable {
         }
 
         ScriptGame scriptGame = ScriptGame.create(game, resources);
-        ScriptMachine machine = ScriptMachineUtils.createMachine(createSettings(seed, debuggable));
+        ScriptRandom random = new ScriptRandom(seed);
+        ScriptMachine machine = ScriptMachineUtils.createMachine(createSettings(seed, random, debuggable));
 
         try {
-            return new ScriptRuntime(machine, mainName, logOutput, sourceMap, seed,
+            return new ScriptRuntime(machine, mainName, logOutput, sourceMap, seed, random,
                                      new ScriptModuleLoader(scriptPackage.getScripts(), logOutput), scriptGame, stepLimit);
         } catch (ScriptException exception) {
             machine.close();
@@ -282,8 +284,14 @@ public final class ScriptRuntime implements AutoCloseable {
         }
     }
 
-    private static @NotNull ScriptMachineSettings createSettings(long seed, boolean debuggable) {
-        return new ScriptMachineSettings.Builder(seed).setRecoveryPointPerCall(false).setDebuggable(debuggable).build();
+    /**
+     * Creates the settings of a machine whose {@code Math.random()} draws from the generator of the script RNG.
+     */
+    private static @NotNull ScriptMachineSettings createSettings(long seed, @NotNull ScriptRandom random, boolean debuggable) {
+        return new ScriptMachineSettings.Builder(seed).setRandom(random.getGenerator())
+                                                      .setRecoveryPointPerCall(false)
+                                                      .setDebuggable(debuggable)
+                                                      .build();
     }
 
     private static void writeToLogger(@NotNull LogLevel level, @NotNull String moduleName, @NotNull String message) {
@@ -327,7 +335,7 @@ public final class ScriptRuntime implements AutoCloseable {
      * Reads the record argument of a host function: an object of {@code null}, boolean, number and string values.
      */
     private static @NotNull Map<String, Object> readRecord(@NotNull ScriptCall call) throws ScriptException {
-        if (!(call.getValue(0) instanceof Map<?, ?> values)) {
+        if (!(call.getPlainValue(0) instanceof Map<?, ?> values)) {
             throw new ScriptException(ScriptErrorType.TYPE_ERROR, "A record is no object.");
         }
 
@@ -402,6 +410,7 @@ public final class ScriptRuntime implements AutoCloseable {
      * @param logOutput    the output of the runtime's warnings and errors
      * @param sourceMap    the source map of the scripts, which gives the original locations of errors
      * @param seed         the seed of the script RNG
+     * @param random       the script RNG, which the machine's settings name
      * @param moduleLoader the module loader
      * @param scriptGame   the game API
      * @param stepLimit    the step limit of one call
@@ -410,7 +419,7 @@ public final class ScriptRuntime implements AutoCloseable {
      */
     private ScriptRuntime(@NotNull ScriptMachine machine, @NotNull String mainName,
                           @NotNull ScriptLogOutput logOutput, @NotNull ScriptSourceMap sourceMap,
-                          long seed, @NotNull ScriptModuleLoader moduleLoader, @NotNull ScriptGame scriptGame,
+                          long seed, @NotNull ScriptRandom random, @NotNull ScriptModuleLoader moduleLoader, @NotNull ScriptGame scriptGame,
                           long stepLimit) throws ScriptException {
         this.machine   = machine;
         this.mainName  = mainName;
@@ -420,7 +429,7 @@ public final class ScriptRuntime implements AutoCloseable {
         this.logOutput = logOutput;
         this.sourceMap = sourceMap;
 
-        this.random       = new ScriptRandom(seed);
+        this.random       = random;
         this.moduleLoader = moduleLoader;
         this.scriptGame   = scriptGame;
 
@@ -565,17 +574,17 @@ public final class ScriptRuntime implements AutoCloseable {
     }
 
     /**
-     * @return the steps that the last call into the machine took ({@link ScriptMachine#getLastCallSteps()})
+     * @return the steps that the last call into the machine took ({@link ScriptMachine#getLastCallUsage()})
      */
     long getLastCallSteps() {
-        return this.machine.getLastCallSteps();
+        return this.machine.getLastCallUsage().getSteps();
     }
 
     /**
-     * @return the fuel that the last call into the machine used ({@link ScriptMachine#getLastCallFuel()})
+     * @return the fuel that the last call into the machine used ({@link ScriptMachine#getLastCallUsage()})
      */
     long getLastCallFuel() {
-        return this.machine.getLastCallFuel();
+        return this.machine.getLastCallUsage().getFuel();
     }
 
 
@@ -599,9 +608,10 @@ public final class ScriptRuntime implements AutoCloseable {
 
         ScriptMachine previousMachine = this.machine;
         ScriptRandom previousRandom = this.random;
+        ScriptRandom random = new ScriptRandom(this.seed);
 
-        this.machine = ScriptMachineUtils.createMachine(createSettings(this.seed, true));
-        this.random  = new ScriptRandom(this.seed);
+        this.machine = ScriptMachineUtils.createMachine(createSettings(this.seed, random, true));
+        this.random  = random;
 
         try {
             this.setUpMachine();
@@ -886,8 +896,7 @@ public final class ScriptRuntime implements AutoCloseable {
         ScriptMachine current = this.machine;
         long limit = this.stepLimit;
 
-        current.setStepLimit(ScriptMachine.UNLIMITED_STEPS);
-        current.setFuelLimits(ScriptMachine.UNLIMITED_FUEL, ScriptMachine.UNLIMITED_FUEL);
+        current.setBudget(ScriptBudget.UNLIMITED);
 
         Map<String, Object> coreLayout = ScriptGlobalUtils.defineCore(current, this.scriptGame.getCore());
 
@@ -896,15 +905,14 @@ public final class ScriptRuntime implements AutoCloseable {
         this.moduleLoader.defineFunctions(current);
 
         ScriptPrelude loaded = ScriptPrelude.load(current);
-        ScriptDebugger debugger = current.getDebugger();
+        ScriptDebugger debugger = current.findDebugger();
 
         if (debugger != null) {
             debugger.setSkippedFiles(ScriptPrelude::isPreludeSource);
         }
 
-        current.setStepLimit(limit);
-        current.setFuelLimits(ScriptMachine.UNLIMITED_FUEL,
-                              limit > Long.MAX_VALUE / HARD_FUEL_PER_STEP ? ScriptMachine.UNLIMITED_FUEL : limit * HARD_FUEL_PER_STEP);
+        current.setBudget(ScriptBudget.of(limit, ScriptBudget.UNLIMITED_FUEL,
+                                          limit > Long.MAX_VALUE / HARD_FUEL_PER_STEP ? ScriptBudget.UNLIMITED_FUEL : limit * HARD_FUEL_PER_STEP));
         current.markRecoveryPoint();
 
         this.prelude = loaded;
@@ -968,7 +976,7 @@ public final class ScriptRuntime implements AutoCloseable {
             return null;
         });
         this.machine.defineFunction("sc4j.setDecisionHooks", 1, call -> {
-            this.hookedDecisions = call.isUndefined(0) ? null : readHookedDecisions(call.getValue(0));
+            this.hookedDecisions = call.isUndefined(0) ? null : readHookedDecisions(call.getPlainValue(0));
 
             return null;
         });

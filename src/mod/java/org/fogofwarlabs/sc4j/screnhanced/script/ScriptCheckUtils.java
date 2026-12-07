@@ -4,7 +4,7 @@ import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachineSettings;
-import org.fogofwarlabs.sc4j.engine.script.ScriptSyntaxError;
+import org.fogofwarlabs.sc4j.engine.script.ScriptSyntaxProblem;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageReplacements;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.PictureFileUtils;
@@ -267,7 +267,7 @@ public final class ScriptCheckUtils {
      * @return the error that the script host reports, or {@code null} if the script compiles
      */
     private static @Nullable ScriptFinding findSyntaxError(@NotNull ScriptMachine machine, @NotNull String name, @NotNull String source) {
-        ScriptSyntaxError error;
+        ScriptSyntaxProblem error;
 
         try {
             error = machine.checkSyntax(name, source);

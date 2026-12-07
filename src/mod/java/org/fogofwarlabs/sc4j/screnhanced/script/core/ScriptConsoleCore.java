@@ -2,7 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
-import org.fogofwarlabs.sc4j.engine.script.ScriptFunction;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNull;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsolePlacement;
 import org.fogofwarlabs.sc4j.scr.game.presentation.LocalDisplay;
@@ -142,7 +142,7 @@ final class ScriptConsoleCore {
             float[] rectangle = new float[RECTANGLE_VALUES];
 
             if (!this.getLocalDisplay().findDialogRectangle(readDialog(call), rectangle)) {
-                return ScriptFunction.NULL;
+                return ScriptNull.INSTANCE;
             }
 
             return createRectangle(rectangle);
@@ -153,7 +153,7 @@ final class ScriptConsoleCore {
             float[] rectangle = new float[RECTANGLE_VALUES];
 
             if (!this.getLocalDisplay().findControlRectangle(readDialog(call), readControl(call), rectangle)) {
-                return ScriptFunction.NULL;
+                return ScriptNull.INSTANCE;
             }
 
             return createRectangle(rectangle);
@@ -165,7 +165,7 @@ final class ScriptConsoleCore {
             ScrConsolePlacement.Dialog minimap = ScrConsolePlacement.Dialog.MINIMAP;
 
             if (!this.getLocalDisplay().findControlRectangle(minimap, ScrConsolePlacement.MINIMAP_AREA_CONTROL, rectangle)) {
-                return ScriptFunction.NULL;
+                return ScriptNull.INSTANCE;
             }
 
             return createRectangle(rectangle);

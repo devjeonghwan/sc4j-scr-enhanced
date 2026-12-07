@@ -325,14 +325,14 @@ final class ScriptScreenCore {
     }
 
     /**
-     * Shows a rectangle of the classic screen pixels in the game's classic screen graphics.
+     * Shows a rectangle of the classic screen pixels in the game's classic screen graphics, as pixels of local code while local code runs.
      *
      * @throws ScriptCoreException if the game has no classic screen graphics
      */
     private void fillPixels(int x, int y, int width, int height, int index) {
         for (ScrGamePlugin plugin : this.scriptGame.getGame().getPlugins()) {
             if (plugin instanceof ClassicScreenGraphics screen) {
-                screen.fillPixels(x, y, width, height, index);
+                screen.fillPixels(x, y, width, height, index, this.scriptGame.isLocal());
 
                 return;
             }

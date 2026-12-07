@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNull;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.*;
 import org.fogofwarlabs.sc4j.scr.data.type.ScrSpriteTypeView;
 import org.fogofwarlabs.sc4j.scr.data.type.ScrUnitTypeView;
@@ -451,9 +452,9 @@ public final class ScriptDatTables {
     /**
      * Creates the tables the prelude makes the methods of the type objects from: a list with one record per table, {@code name} (its name under
      * {@code core.dat}), {@code type} (the name of its type objects' table) and {@code columns}, one record per column with {@code name},
-     * {@code reference} (the name of the referred type table, or {@code null}), {@code none} (the id of no object, {@code -1} for a reference
-     * that always names one), {@code writable} and {@code flags} (a list of records of {@code name} and {@code mask}, {@code null} for a column
-     * that is no flag column).
+     * {@code reference} (the name of the referred type table, or {@link ScriptNull#INSTANCE}), {@code none} (the id of no object, {@code -1}
+     * for a reference that always names one), {@code writable} and {@code flags} (a list of records of {@code name} and {@code mask},
+     * {@link ScriptNull#INSTANCE} for a column that is no flag column).
      *
      * @return the created list
      */
@@ -468,10 +469,10 @@ public final class ScriptDatTables {
                 Reference reference = column.getReference();
 
                 values.put("name", column.getName());
-                values.put("reference", reference == null ? null : reference.getTypeName());
+                values.put("reference", reference == null ? ScriptNull.INSTANCE : reference.getTypeName());
                 values.put("none", reference == null ? NOT_NULLABLE : reference.getNoneId());
                 values.put("writable", column.isWritable());
-                values.put("flags", column.getFlags().isEmpty() ? null : createFlags(column));
+                values.put("flags", column.getFlags().isEmpty() ? ScriptNull.INSTANCE : createFlags(column));
                 columns.add(values);
             }
 

@@ -3,7 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 import org.fogofwarlabs.sc4j.engine.movement.MovementSystem;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
-import org.fogofwarlabs.sc4j.engine.script.ScriptFunction;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNull;
 import org.fogofwarlabs.sc4j.engine.visibility.VisibilitySystem;
 import org.fogofwarlabs.sc4j.scr.content.*;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
@@ -882,7 +882,7 @@ final class ScriptUnitCore {
     /**
      * Finds the position at which {@link #createUnit} places a unit, without creating it.
      *
-     * @return the array {@code [x, y]}, or {@link ScriptFunction#NULL} if the routine finds none
+     * @return the array {@code [x, y]}, or {@link ScriptNull#INSTANCE} if the routine finds none
      */
     private @NotNull Object findPlacement(@NotNull ScriptCall call) throws ScriptException {
         int type = ScriptCoreUtils.requireId("unit type", call.getInt(0), ScrUnitIds.NONE);
@@ -896,7 +896,7 @@ final class ScriptUnitCore {
         }
 
         if (!this.getGame().getTriggerUnitActions().findCreatePosition(type, positionX, positionY, owner, position)) {
-            return ScriptFunction.NULL;
+            return ScriptNull.INSTANCE;
         }
 
         return List.of(position[UnitPositioning.X_INDEX], position[UnitPositioning.Y_INDEX]);

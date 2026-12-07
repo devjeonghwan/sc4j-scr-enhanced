@@ -1,6 +1,8 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.sync;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNull;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,12 +17,12 @@ import java.util.Map;
 /**
  * Encodes the values that the scripts submit as script commands and decodes them back into values.
  * <p>
- * A value is {@code null}, a {@link Boolean}, a {@link Number}, a {@link String}, a {@link List} of values or a {@link Map} of {@link String}
- * keys to values in the map's order, as {@code ScriptCall.getValue} reads a script value. Each value starts with a tag byte: {@code 0}
- * null, {@code 1} false, {@code 2} true, {@code 3} an integer of the signed 32-bit range as four little-endian bytes, {@code 4} any other
- * number as eight little-endian bytes of its IEEE 754 double, {@code 5} a string as its UTF-8 length and bytes, {@code 6} an array as its
- * length and elements, {@code 7} an object as its property count and pairs of a key (as a string without its tag) and a value. Lengths and
- * counts are unsigned LEB128 numbers. Values nest at most {@value #MAXIMUM_DEPTH} levels.
+ * A value is {@link ScriptNull#INSTANCE} (or {@code null} as a whole value), a {@link Boolean}, a {@link Number}, a {@link String}, a {@link List} of
+ * values or a {@link Map} of {@link String} keys to values in the map's order, as {@link ScriptCall#getPlainValue} reads a script value. Each value
+ * starts with a tag byte: {@code 0} null, {@code 1} false, {@code 2} true, {@code 3} an integer of the signed 32-bit range as four little-endian
+ * bytes, {@code 4} any other number as eight little-endian bytes of its IEEE 754 double, {@code 5} a string as its UTF-8 length and bytes, {@code 6}
+ * an array as its length and elements, {@code 7} an object as its property count and pairs of a key (as a string without its tag) and a value.
+ * Lengths and counts are unsigned LEB128 numbers. Values nest at most {@value #MAXIMUM_DEPTH} levels.
  */
 public final class ScriptValueUtils {
     /**
@@ -134,6 +136,7 @@ public final class ScriptValueUtils {
 
         switch (value) {
             case null -> output.write(NULL_TAG);
+            case ScriptNull ignored -> output.write(NULL_TAG);
             case Boolean bool -> output.write(bool ? TRUE_TAG : FALSE_TAG);
             case Number number when !(number instanceof BigInteger) -> writeNumber(output, number.doubleValue());
             case String text -> {
@@ -206,10 +209,10 @@ public final class ScriptValueUtils {
      * Decodes an encoded value into new values.
      *
      * @param data the encoded bytes
-     * @return the value: {@code null}, a {@link Boolean}, a {@link Double}, a {@link String}, a new {@link ArrayList} or a new {@link LinkedHashMap}
+     * @return the value: {@link ScriptNull#INSTANCE}, a {@link Boolean}, an {@link Integer} or {@link Double}, a {@link String}, a new {@link ArrayList} or a new {@link LinkedHashMap}
      * @throws IllegalArgumentException if the bytes are not one well-formed value
      */
-    public static @Nullable Object decode(byte @NotNull [] data) {
+    public static @NotNull Object decode(byte @NotNull [] data) {
         Reader reader = new Reader(data);
         Object value = readValue(reader, 0);
 
@@ -220,7 +223,7 @@ public final class ScriptValueUtils {
         return value;
     }
 
-    private static @Nullable Object readValue(@NotNull Reader reader, int depth) {
+    private static @NotNull Object readValue(@NotNull Reader reader, int depth) {
         int tag = reader.readByte();
 
         if ((tag == ARRAY_TAG || tag == OBJECT_TAG) && depth >= MAXIMUM_DEPTH) {
@@ -228,10 +231,10 @@ public final class ScriptValueUtils {
         }
 
         return switch (tag) {
-            case NULL_TAG -> null;
+            case NULL_TAG -> ScriptNull.INSTANCE;
             case FALSE_TAG -> Boolean.FALSE;
             case TRUE_TAG -> Boolean.TRUE;
-            case INTEGER_TAG -> (double) (int) reader.readLittleEndian(Integer.BYTES);
+            case INTEGER_TAG -> (int) reader.readLittleEndian(Integer.BYTES);
             case DOUBLE_TAG -> Double.longBitsToDouble(reader.readLittleEndian(Double.BYTES));
             case STRING_TAG -> reader.readString();
             case ARRAY_TAG -> {

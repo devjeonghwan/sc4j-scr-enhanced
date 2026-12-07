@@ -9,12 +9,13 @@ import org.fogofwarlabs.sc4j.net.udp.DatagramEndpoint;
 import org.fogofwarlabs.sc4j.net.udp.UdpDatagramEndpoint;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
 import org.fogofwarlabs.sc4j.scr.net.beaconlink.BeaconLinkProvider;
-import org.fogofwarlabs.sc4j.scr.net.discovery.LanDiscovery;
 import org.fogofwarlabs.sc4j.scr.net.lan.LanClient;
-import org.fogofwarlabs.sc4j.scr.net.lan.LanGameOptions;
 import org.fogofwarlabs.sc4j.scr.net.lan.LanLobby;
 import org.fogofwarlabs.sc4j.scr.net.lan.LanMapTransfer;
 import org.fogofwarlabs.sc4j.scr.net.provider.ProviderSession;
+import org.fogofwarlabs.sc4j.scr.net.room.ListedGame;
+import org.fogofwarlabs.sc4j.scr.net.room.RoomGameOptions;
+import org.fogofwarlabs.sc4j.scr.net.room.ScrGameRoom;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
@@ -151,10 +152,10 @@ final class LinkLobbyLossTest {
     }
 
     private static void join(@NotNull LinkMapExtensionTest.Driver driver, @NotNull LanClient joiner) throws Exception {
-        LanDiscovery.Game[] listed = new LanDiscovery.Game[1];
+        ListedGame[] listed = new ListedGame[1];
 
         driver.runUntil(() -> {
-            for (LanDiscovery.Game game : joiner.getGames()) {
+            for (ListedGame game : joiner.getGames()) {
                 if (game.getInformation().getName().equals(GAME_NAME)) {
                     listed[0] = game;
                 }
@@ -167,7 +168,8 @@ final class LinkLobbyLossTest {
         driver.runUntil(() -> {
                             LanLobby lobby = joiner.getLobby();
 
-                            return joiner.getState() == LanClient.State.LOBBY && lobby != null && lobby.getState() >= LanLobby.STATE_LOBBY;
+                            return joiner.getState() == LanClient.State.LOBBY && lobby != null &&
+                                   lobby.getState().compareTo(ScrGameRoom.State.LOBBY) >= 0;
                         }, () -> Assertions.assertNotEquals(LanClient.State.FAILED, joiner.getState(), () -> "the join failed: " + joiner.getJoinFailure()),
                         "the joiner reaches the lobby");
     }
@@ -203,7 +205,7 @@ final class LinkLobbyLossTest {
                 }
 
                 clients.getFirst().host(GAME_NAME, LanClient.HostedMap.read(mapPath, LinkMapExtensionTest.createScenario(CLIENTS), MAP_NAME),
-                                        LanGameOptions.MELEE, GameSpeed.FASTEST);
+                                        RoomGameOptions.MELEE, GameSpeed.FASTEST);
 
                 for (int index = 1; index < CLIENTS; index++) {
                     join(driver, clients.get(index));

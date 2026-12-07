@@ -78,10 +78,10 @@ final class ScriptPrelude {
         ScriptPrelude prelude = new ScriptPrelude(machine);
 
         machine.defineFunction(TAKE_ENTRY_FUNCTION_NAME, 0, call -> prelude.takeEntry());
-        machine.evaluate(SOURCE_PREFIX + BOOTSTRAP_FILE_NAME, readFile(BOOTSTRAP_FILE_NAME));
+        machine.run(SOURCE_PREFIX + BOOTSTRAP_FILE_NAME, readFile(BOOTSTRAP_FILE_NAME));
 
         for (String fileName : FILE_NAMES) {
-            machine.evaluate(SOURCE_PREFIX + fileName, readFile(fileName));
+            machine.run(SOURCE_PREFIX + fileName, readFile(fileName));
         }
 
         machine.call(FINISH_SETUP_NAME);

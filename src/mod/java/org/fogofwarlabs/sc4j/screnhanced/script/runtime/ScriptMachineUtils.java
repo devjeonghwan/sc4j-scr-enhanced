@@ -10,8 +10,8 @@ import java.io.IOException;
 
 /**
  * Creates the script machines of the script runtimes and of the script check from one engine script runtime of the process, which opens at
- * the first machine from the wasmtime folder of the system property
- * {@value org.fogofwarlabs.sc4j.engine.script.ScriptRuntime#LIBRARY_PATH_PROPERTY} and stays open for the rest of the process.
+ * the first machine from the wasmtime folder of the system property {@code org.fogofwarlabs.sc4j.wasmtime.librarypath} and stays open for the
+ * rest of the process.
  */
 public final class ScriptMachineUtils {
     private static @Nullable org.fogofwarlabs.sc4j.engine.script.ScriptRuntime engineRuntime;

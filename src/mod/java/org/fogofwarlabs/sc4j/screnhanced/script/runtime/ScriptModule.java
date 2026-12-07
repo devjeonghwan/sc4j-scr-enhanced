@@ -6,7 +6,7 @@ import org.fogofwarlabs.sc4j.engine.script.ScriptErrorType;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMemoryException;
-import org.fogofwarlabs.sc4j.engine.script.ScriptSyntaxError;
+import org.fogofwarlabs.sc4j.engine.script.ScriptSyntaxProblem;
 import org.fogofwarlabs.sc4j.engine.script.ScriptTrapException;
 import org.fogofwarlabs.sc4j.screnhanced.script.syntax.IdentifierNode;
 import org.fogofwarlabs.sc4j.screnhanced.script.syntax.ScriptBinding;
@@ -40,10 +40,11 @@ final class ScriptModule {
     private static final @NotNull String MESSAGE_SEPARATOR = ": ";
 
     /**
-     * Converts a compile error to the error record of the bootstrap.
+     * Converts a compile error to the error record of the bootstrap; an unknown line or column ({@link ScriptSyntaxProblem#NO_POSITION}) becomes
+     * {@code 0}.
      */
     private static @NotNull List<Object> toErrorRecord(@NotNull String errorName, @NotNull String message, int line, int column) {
-        return List.of(errorName, message, (double) line, (double) column);
+        return List.of(errorName, message, Math.max(line, 0), Math.max(column, 0));
     }
 
     /**
@@ -92,7 +93,7 @@ final class ScriptModule {
      * @throws ScriptException if the call runs out of memory or budget, or traps
      */
     @Nullable List<Object> evaluate(@NotNull ScriptMachine machine, @NotNull Set<String> globalNames) throws ScriptException {
-        ScriptSyntaxError error = machine.checkSyntax(this.name, this.source);
+        ScriptSyntaxProblem error = machine.checkSyntax(this.name, this.source);
 
         if (error != null) {
             return toErrorRecord(error.getErrorName(), error.getMessage(), error.getLine(), error.getColumn());
@@ -116,7 +117,7 @@ final class ScriptModule {
         }
 
         try {
-            machine.evaluate(this.name, this.createWrapperPrefix(tree, globalNames) + this.source + WRAPPER_SUFFIX);
+            machine.run(this.name, this.createWrapperPrefix(tree, globalNames) + this.source + WRAPPER_SUFFIX);
         } catch (ScriptBudgetException | ScriptTrapException | ScriptMemoryException exception) {
             throw exception;
         } catch (ScriptException exception) {

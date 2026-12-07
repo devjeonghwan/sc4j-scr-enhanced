@@ -152,7 +152,7 @@ final class ScriptCommandCore {
      */
     void define(@NotNull ScriptCoreNamespace namespace) {
         namespace.define("submit", 1, call -> {
-            byte[] value = ScriptValueUtils.encode(call.getValue(0));
+            byte[] value = ScriptValueUtils.encode(call.getPlainValue(0));
 
             this.outbox.add(ScriptCommands.split(value));
 

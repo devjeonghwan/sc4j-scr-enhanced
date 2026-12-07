@@ -37,7 +37,7 @@ final class ScriptProtectorTest {
      */
     private static @NotNull String evaluate(@NotNull String source) throws ScriptException {
         try (ScriptMachine machine = ScriptMachineUtils.createMachine(new ScriptMachineSettings.Builder(MACHINE_SEED).build())) {
-            machine.evaluate(SCRIPT_NAME, source);
+            machine.run(SCRIPT_NAME, source);
 
             return String.valueOf(machine.evaluate(RESULT_SCRIPT_NAME, RESULT_NAME));
         }

@@ -4,7 +4,7 @@ import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachineSettings;
 import org.fogofwarlabs.sc4j.engine.script.ScriptRuntime;
-import org.fogofwarlabs.sc4j.engine.script.ScriptSyntaxError;
+import org.fogofwarlabs.sc4j.engine.script.ScriptSyntaxProblem;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptProjectUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -601,7 +601,7 @@ final class ScriptParserTest {
 
         try (ScriptMachine machine = createMachine()) {
             for (String source : VALID_SOURCES) {
-                ScriptSyntaxError hostError = machine.checkSyntax("valid.js", source);
+                ScriptSyntaxProblem hostError = machine.checkSyntax("valid.js", source);
                 String parserError = null;
 
                 try {
@@ -626,7 +626,7 @@ final class ScriptParserTest {
 
         try (ScriptMachine machine = createMachine()) {
             for (String source : INVALID_SOURCES) {
-                ScriptSyntaxError hostError = machine.checkSyntax("invalid.js", source);
+                ScriptSyntaxProblem hostError = machine.checkSyntax("invalid.js", source);
                 ScriptSyntaxException parserError = null;
 
                 try {
@@ -636,7 +636,7 @@ final class ScriptParserTest {
                 }
 
                 if (hostError == null || parserError == null ||
-                    hostError.getLine() != ScriptSyntaxError.NO_POSITION && hostError.getLine() != parserError.getLine()) {
+                    hostError.getLine() != ScriptSyntaxProblem.NO_POSITION && hostError.getLine() != parserError.getLine()) {
                     mismatches.add(source + " -> host " + (hostError == null ? "accepts" : hostError.getLine() + " " + hostError.getMessage()) +
                                    ", parser " + (parserError == null ? "accepts" : parserError.getLine() + " " + parserError.getMessage()));
                 }

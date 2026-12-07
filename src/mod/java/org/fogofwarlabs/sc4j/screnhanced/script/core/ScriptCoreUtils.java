@@ -2,7 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
-import org.fogofwarlabs.sc4j.engine.script.ScriptFunction;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNull;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.TriggerUnitGroups;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
@@ -53,10 +53,10 @@ final class ScriptCoreUtils {
      * Converts a result that may be missing to the result of a {@code core} function.
      *
      * @param value the result, or {@code null} if it is missing
-     * @return the result, or {@link ScriptFunction#NULL} if it is missing
+     * @return the result, or {@link ScriptNull#INSTANCE} if it is missing
      */
     static @NotNull Object toNullable(@Nullable Object value) {
-        return value == null ? ScriptFunction.NULL : value;
+        return value == null ? ScriptNull.INSTANCE : value;
     }
 
     /**
@@ -69,7 +69,7 @@ final class ScriptCoreUtils {
      * @throws ScriptCoreException if the argument is missing or not an array, or an element is not an integral number inside the 32-bit range
      */
     static int @NotNull [] readIntegers(@NotNull ScriptCall call, int index) throws ScriptException {
-        Object argument = call.isUndefined(index) ? null : call.getValue(index);
+        Object argument = call.isUndefined(index) ? null : call.getPlainValue(index);
 
         if (!(argument instanceof List<?> elements)) {
             throw ScriptCoreException.newTypeError("Argument {0} is not an array.", index + 1);
@@ -78,7 +78,7 @@ final class ScriptCoreUtils {
         int[] values = new int[elements.size()];
 
         for (int element = 0; element < values.length; element++) {
-            double value = elements.get(element) instanceof Double number ? number : Double.NaN;
+            double value = elements.get(element) instanceof Number number ? number.doubleValue() : Double.NaN;
 
             if (!isInteger(value)) {
                 throw ScriptCoreException.newTypeError("Element {0} of argument {1} is not an integer.", element, index + 1);

@@ -2,7 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
-import org.fogofwarlabs.sc4j.engine.script.ScriptFunction;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNull;
 import org.fogofwarlabs.sc4j.engine.visibility.VisibilitySystem;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
@@ -97,7 +97,7 @@ final class ScriptVisionCore {
         namespace.define("getExploredBrightness", 0, call -> {
             int level = this.scriptGame.getExploredFogLevel();
 
-            return level == ScriptGame.NATIVE_EXPLORED_FOG_LEVEL ? ScriptFunction.NULL : level;
+            return level == ScriptGame.NATIVE_EXPLORED_FOG_LEVEL ? ScriptNull.INSTANCE : level;
         });
         namespace.define("setExploredBrightness", 1, call -> {
             if (call.isNull(0)) {

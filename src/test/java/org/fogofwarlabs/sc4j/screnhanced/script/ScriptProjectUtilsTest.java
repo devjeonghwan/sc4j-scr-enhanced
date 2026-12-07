@@ -1,7 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.json.JsonReader;
-import org.fogofwarlabs.sc4j.base.json.JsonWriterUtils;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
@@ -442,17 +441,18 @@ final class ScriptProjectUtilsTest {
         Map<String, Set<String>> names = new LinkedHashMap<>();
 
         try (ScriptMachine machine = createMachine()) {
-            String datTables = JsonWriterUtils.write(ScriptDatTables.createPreludeTables());
+            List<Map<String, Object>> datTables = ScriptDatTables.createPreludeTables();
 
-            machine.evaluate("core.js", "var KINDS = " + toJsonArray(EVENT_KINDS, true) + ";\nvar core = " + STUB_CORE +
-                                        ";\nvar prelude = {datTables: " + datTables + ", nameCallback: function (callName) { return callName; }};\n" +
-                                        PRELUDE_AREAS);
+            machine.defineFunction("readDatTables", 0, call -> datTables);
+            machine.run("core.js", "var KINDS = " + toJsonArray(EVENT_KINDS, true) + ";\nvar core = " + STUB_CORE +
+                                   ";\nvar prelude = {datTables: readDatTables(), nameCallback: function (callName) { return callName; }};\n" +
+                                   PRELUDE_AREAS);
 
             for (String fileName : PRELUDE_FILES) {
-                machine.evaluate(fileName, readPreludeFile(fileName));
+                machine.run(fileName, readPreludeFile(fileName));
             }
 
-            machine.evaluate("values.js", EVENT_VALUES);
+            machine.run("values.js", EVENT_VALUES);
             names.put(HOOK_NAMES, new TreeSet<>(List.of(((String) machine.evaluate("hooks", "prelude.hookNames.join(',')")).split(","))));
 
             for (Map.Entry<String, String> expression : expressions.entrySet()) {
