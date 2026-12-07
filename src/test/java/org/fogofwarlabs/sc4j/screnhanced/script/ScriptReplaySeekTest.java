@@ -85,7 +85,7 @@ final class ScriptReplaySeekTest {
 
     @Test
     void a_replay_without_a_script_seeks_back_by_a_restore_of_the_game_plugin_state(@NotNull InstallationTestResources resources,
-                                                                                     @TempDir @NotNull Path folder) throws IOException {
+                                                                                    @TempDir @NotNull Path folder) throws IOException {
         GamePlayback playback = playLive(resources, ScriptMapGameScenario.startMelee(resources.getGameData(), folder, null));
         ReplayPlayer straight = playback.createPlayer(Game.FACTORY, ReplayPlayer.FORWARD_ONLY);
         ReplayPlayer player = playback.createPlayer(Game.FACTORY, ReplayPlayer.DEFAULT_SNAPSHOT_INTERVAL);
