@@ -755,8 +755,10 @@ definePreludeArea(function (core, prelude) {
             return previous;
         }
 
-        return freeze({frame: frame, localFrame: localFrame, render: render, decide: decide, localInput: localInput, updateModules: getModules,
-                       setLocal: setLocal});
+        return freeze({
+                          frame: frame, localFrame: localFrame, render: render, decide: decide, localInput: localInput, updateModules: getModules,
+                          setLocal: setLocal
+                      });
     }
 
     return {

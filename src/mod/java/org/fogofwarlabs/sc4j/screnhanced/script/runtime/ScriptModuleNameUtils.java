@@ -4,12 +4,7 @@ import org.fogofwarlabs.sc4j.screnhanced.script.syntax.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Finds the names of a module's top level ({@link ScriptModule}).

@@ -12,11 +12,7 @@ import org.fogofwarlabs.sc4j.screnhanced.script.sync.ScriptValueUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Defines {@code core.command}: the script commands, mod commands that carry one value from a peer to the scripts of every peer.

@@ -554,7 +554,7 @@ type ConstructorParameters<T extends abstract new (...args: any) => any> = T ext
 type InstanceType<T extends abstract new (...args: any) => any> = T extends abstract new (...args: any) => infer R ? R : any;
 
 type Awaited<T> = T extends null | undefined ? T : T extends object & { then(onfulfilled: infer F, ...args: infer _): any } ?
-    F extends ((value: infer V, ...args: infer _) => any) ? Awaited<V> : never : T;
+                                                   F extends ((value: infer V, ...args: infer _) => any) ? Awaited<V> : never : T;
 
 interface TemplateStringsArray extends ReadonlyArray<string> {
     readonly raw: readonly string[];

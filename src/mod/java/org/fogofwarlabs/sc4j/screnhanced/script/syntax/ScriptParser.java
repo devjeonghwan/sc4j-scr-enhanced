@@ -3,14 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.syntax;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Parses the text of a script as an ES2023 Script, as the script runtime's engine compiles it, into a syntax tree with its tokens, comments,
@@ -833,7 +826,7 @@ public final class ScriptParser {
      * @param forHead {@code true} in the head of a {@code for} loop, where the parser checks the initializers once it knows the kind of the loop
      */
     private @NotNull VariableNode parseVariableDeclarations(@NotNull ScriptToken start, @NotNull VariableNode.Kind kind, boolean noIn,
-                                                           boolean forHead) throws ScriptSyntaxException {
+                                                            boolean forHead) throws ScriptSyntaxException {
         List<DeclaratorNode> declarators = new ArrayList<>();
         boolean lexical = kind != VariableNode.Kind.VAR;
 

@@ -133,8 +133,10 @@ definePreludeArea(function (core, prelude) {
             }
         }
 
-        return {handler: handlers[channel], usageName: handlerNames[channel], player: getPlayer(command.player), value: envelope[VALUE_KEY],
-                units: units};
+        return {
+            handler: handlers[channel], usageName: handlerNames[channel], player: getPlayer(command.player), value: envelope[VALUE_KEY],
+            units: units
+        };
     }
 
     freeze(channelPrototype);

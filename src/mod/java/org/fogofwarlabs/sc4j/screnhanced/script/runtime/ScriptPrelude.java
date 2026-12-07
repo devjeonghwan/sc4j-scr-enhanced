@@ -1,12 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
-import org.fogofwarlabs.sc4j.engine.script.ScriptDebugResult;
-import org.fogofwarlabs.sc4j.engine.script.ScriptDebugValue;
-import org.fogofwarlabs.sc4j.engine.script.ScriptDebugger;
-import org.fogofwarlabs.sc4j.engine.script.ScriptErrorType;
-import org.fogofwarlabs.sc4j.engine.script.ScriptException;
-import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
+import org.fogofwarlabs.sc4j.engine.script.*;
 import org.fogofwarlabs.sc4j.screnhanced.script.core.ScriptDatTables;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

@@ -2001,8 +2001,10 @@ definePreludeArea(function (core, prelude) {
             throw new RangeError('The timer interval ' + frames + ' is not positive.');
         }
 
-        var timer = {id: nextTimerId++, interval: frames, callback: callback, usageName: nameCallback(TIMER_CALL, TIMER_USAGE_PREFIX, callback),
-                     dueFrame: core.game.getFrame() + frames, once: once};
+        var timer = {
+            id: nextTimerId++, interval: frames, callback: callback, usageName: nameCallback(TIMER_CALL, TIMER_USAGE_PREFIX, callback),
+            dueFrame: core.game.getFrame() + frames, once: once
+        };
 
         timers.push(timer);
 

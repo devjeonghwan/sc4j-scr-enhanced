@@ -211,10 +211,10 @@ final class ScriptCheckUtilsTest {
                                                                           log.info(total, first, rest, inner());
                                                                       }
                                                                       """, "other.js", """
-                                                                      function onStart() {
-                                                                          __sc4jCount = 1;
-                                                                      }
-                                                                      """)));
+                                                                                       function onStart() {
+                                                                                           __sc4jCount = 1;
+                                                                                       }
+                                                                                       """)));
     }
 
     @Test

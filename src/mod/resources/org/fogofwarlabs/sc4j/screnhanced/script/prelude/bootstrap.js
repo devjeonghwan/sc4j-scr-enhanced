@@ -278,9 +278,12 @@
     }
 
     defineFunctionMember(global, 'Function', disableConstructor(Function));
-    disableConstructor(getPrototypeOf(function* () {}).constructor);
-    disableConstructor(getPrototypeOf(async function () {}).constructor);
-    disableConstructor(getPrototypeOf(async function* () {}).constructor);
+    disableConstructor(getPrototypeOf(function* () {
+    }).constructor);
+    disableConstructor(getPrototypeOf(async function () {
+    }).constructor);
+    disableConstructor(getPrototypeOf(async function* () {
+    }).constructor);
 
     // Converts a thrown value to its text without letting a failing conversion through.
     function describeError(error) {
@@ -602,8 +605,10 @@
 
         const exports = {};
         const moduleObject = {};
-        const record = {name: name, module: moduleObject, scope: createObject(global), definedHooks: {}, topLevelHooks: {}, loaded: false,
-                        scopeDefined: false};
+        const record = {
+            name: name, module: moduleObject, scope: createObject(global), definedHooks: {}, topLevelHooks: {}, loaded: false,
+            scopeDefined: false
+        };
 
         defineProperty(moduleObject, 'id', {value: name, writable: false, enumerable: true, configurable: false});
         moduleObject.exports = exports;
@@ -666,23 +671,23 @@
 
     // The host of the prelude's entry points (hooks.js).
     const preludeHost = freeze({
-        getModules: function () {
-            return loadedModules;
-        },
-        findModule: findModule,
-        call: function (callName, target, argumentList, module, usageName) {
-            return callHook(callName, target, argumentList, module === undefined ? null : module, usageName);
-        },
-        setDecisionHooks: function (hooked) {
-            setDecisionHooks(hooked);
-        },
-        reportDecision: function (record) {
-            reportRecord(reportDecision, record);
-        },
-        reportInput: function (record) {
-            reportRecord(reportInput, record);
-        }
-    });
+                                   getModules: function () {
+                                       return loadedModules;
+                                   },
+                                   findModule: findModule,
+                                   call: function (callName, target, argumentList, module, usageName) {
+                                       return callHook(callName, target, argumentList, module === undefined ? null : module, usageName);
+                                   },
+                                   setDecisionHooks: function (hooked) {
+                                       setDecisionHooks(hooked);
+                                   },
+                                   reportDecision: function (record) {
+                                       reportRecord(reportDecision, record);
+                                   },
+                                   reportInput: function (record) {
+                                       reportRecord(reportInput, record);
+                                   }
+                               });
 
     function refuseLocalChange(name) {
         throw new TypeErrorType('Local code cannot change the variable ' + toText(name) + ' of the script.');

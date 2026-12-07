@@ -3,13 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.syntax;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Represents a scope of a script: the node that opens it, its parent and children, and the names it binds in declaration order.

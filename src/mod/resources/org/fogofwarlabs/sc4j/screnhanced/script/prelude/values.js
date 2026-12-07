@@ -60,33 +60,33 @@ definePreludeArea(function (core, prelude) {
         var localObjects = [];
 
         return freeze({
-            // Returns the cached object of an id and a generation, undefined if there is none.
-            find: function (id, generation) {
-                var object = sharedObjects[id];
+                          // Returns the cached object of an id and a generation, undefined if there is none.
+                          find: function (id, generation) {
+                              var object = sharedObjects[id];
 
-                if (object !== undefined && object.generation === generation) {
-                    return object;
-                }
+                              if (object !== undefined && object.generation === generation) {
+                                  return object;
+                              }
 
-                if (!execution.local) {
-                    return undefined;
-                }
+                              if (!execution.local) {
+                                  return undefined;
+                              }
 
-                object = localObjects[id];
+                              object = localObjects[id];
 
-                return object !== undefined && object.generation === generation ? object : undefined;
-            },
-            // Keeps the object of an id and returns it.
-            add: function (id, object) {
-                if (execution.local) {
-                    localObjects[id] = object;
-                } else {
-                    sharedObjects[id] = object;
-                }
+                              return object !== undefined && object.generation === generation ? object : undefined;
+                          },
+                          // Keeps the object of an id and returns it.
+                          add: function (id, object) {
+                              if (execution.local) {
+                                  localObjects[id] = object;
+                              } else {
+                                  sharedObjects[id] = object;
+                              }
 
-                return object;
-            }
-        });
+                              return object;
+                          }
+                      });
     }
 
     // Defines a group of an object's methods under a name of its prototype: a read-only, enumerable property whose group object, of the

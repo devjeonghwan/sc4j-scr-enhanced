@@ -1200,13 +1200,13 @@ final class ScriptRuntimeTest {
                                                  // Counts in a module and logs the shapes of another one.
                                                  var counter = require('./lib/counter.js');
                                                  var shapes = require('./lib/shapes.js');
-
+                                                 
                                                  defineHooks({
                                                      onStart() {
                                                          var total = shapes.describe([new shapes.Square(2), new shapes.Circle(3)]);
                                                          log.info('start', total, counter.next(5));
                                                      },
-
+                                                 
                                                      onFrame(frame) {
                                                          var values = [];
                                                          for (let index = 0; index <= frame; index++) {
@@ -1268,11 +1268,11 @@ final class ScriptRuntimeTest {
     @Test
     void the_debug_build_runs_a_runtime_that_has_not_started_as_the_release_build_does() throws IOException {
         ScriptPackage scriptPackage = ScriptRuntimeScenario.createPackage(ScriptRuntimeScenario.MAIN_NAME, """
-                log.info(random.next(), Math.random());
-                function onFrame(frame) {
-                    log.info(frame, random.nextInt(100));
-                }
-                """);
+                                                                                                           log.info(random.next(), Math.random());
+                                                                                                           function onFrame(frame) {
+                                                                                                               log.info(frame, random.nextInt(100));
+                                                                                                           }
+                                                                                                           """);
         List<String> release = ScriptRuntimeScenario.run(scriptPackage, ScriptRuntimeScenario.SEED, 3);
 
         try (ScriptRuntimeScenario scenario = new ScriptRuntimeScenario(scriptPackage, ScriptRuntimeScenario.SEED, ScriptRuntime.STEP_LIMIT)) {

@@ -1071,7 +1071,7 @@ final class ScriptSimulationPluginTest {
 
     @Test
     void a_single_player_game_runs_the_debug_build_while_the_devtools_console_runs(@NotNull InstallationTestResources resources,
-                                                                                    @TempDir @NotNull Path folder) throws IOException {
+                                                                                   @TempDir @NotNull Path folder) throws IOException {
         ScriptInspector inspector = ScriptGameInspector.getShared().getInspector();
         boolean running = inspector.isRunning();
 

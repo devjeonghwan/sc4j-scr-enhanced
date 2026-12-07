@@ -3,15 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.syntax;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Builds the scopes of a parsed script, binds its declared names and resolves the names that refer to them, and reports the declarations

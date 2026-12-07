@@ -1,10 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.syntax;
 
-import org.fogofwarlabs.sc4j.engine.script.ScriptException;
-import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
-import org.fogofwarlabs.sc4j.engine.script.ScriptMachineSettings;
-import org.fogofwarlabs.sc4j.engine.script.ScriptRuntime;
-import org.fogofwarlabs.sc4j.engine.script.ScriptSyntaxProblem;
+import org.fogofwarlabs.sc4j.engine.script.*;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptProjectUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -493,7 +489,7 @@ final class ScriptParserTest {
         Assertions.assertEquals("Function(f Block(ExpressionStatement(Await(/x/))))", describeProgram("async function f() { await /x/ }"));
 
         LiteralNode regExp = (LiteralNode) ((AssignmentNode) ((ExpressionStatementNode) ScriptParser.parse("x = /a\\/b/dgimsuy").getProgram().getBody()
-                                                                                                         .getFirst()).getExpression()).getValue();
+                                                                                                    .getFirst()).getExpression()).getValue();
 
         Assertions.assertEquals(LiteralNode.Kind.REGEXP, regExp.getKind());
         Assertions.assertEquals("a\\/b", regExp.getValue());
