@@ -80,7 +80,9 @@ final class ScriptInspectorGameTest {
             Assertions.assertEquals("number", client.evaluateValue("random.next()").get("type"));
             Assertions.assertTrue(readExceptionDescription(client.evaluate("local.getPlayer()")).startsWith("TypeError: "));
 
-            Assertions.assertTrue(readExceptionDescription(evaluateIn(client, local, "game.players.get(0).addMinerals(25)")).startsWith("TypeError: "));
+            Map<String, Object> addMinerals = evaluateIn(client, local, "game.players.get(0).addMinerals(25)");
+
+            Assertions.assertTrue(readExceptionDescription(addMinerals).startsWith("TypeError: "));
             Assertions.assertTrue(readExceptionDescription(evaluateIn(client, local, "random.next()")).startsWith("TypeError: "));
             Assertions.assertTrue(readExceptionDescription(evaluateIn(client, local, "counter = 9")).startsWith("TypeError: "));
             Assertions.assertEquals(0L, DevToolsClientScenario.asObject(evaluateIn(client, local, "local.getPlayer().getId()").get("result"))

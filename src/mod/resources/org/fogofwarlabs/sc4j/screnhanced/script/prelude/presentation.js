@@ -2,11 +2,12 @@
 // and display.commandCard of command-card.js), ConsoleControl, ConsoleImage, ConsoleAnchor and ConsoleChild, and the console control objects
 // they return.
 // Shared code changes the presentation on every peer, local code only on the local machine.
-(function (core, prelude) {
+definePreludeArea(function (core, prelude) {
     'use strict';
 
     var NONE = prelude.NONE;
     var createObject = prelude.createObject;
+    var createObjectCache = prelude.createObjectCache;
     var isObjectOf = prelude.isObjectOf;
     var requireObject = prelude.requireObject;
     var positionPrototype = prelude.positionPrototype;
@@ -153,7 +154,7 @@
     });
 
     var ConsoleChild = freeze(consoleChildren);
-    var consoleControlObjects = [];
+    var consoleControlObjects = createObjectCache();
 
     // The rectangle {x, y, width, height} of the lower layer's [x, y, width, height], null for none.
     function toRectangle(values) {
@@ -236,14 +237,11 @@
                                  },
                                  getControl: function (control) {
                                      var id = requireObject(control, consoleControlPrototype, 'A console control').id;
-                                     var object = consoleControlObjects[id];
+                                     var object = consoleControlObjects.find(id);
 
-                                     if (object === undefined) {
-                                         object = freeze(createObject(consoleControlObjectPrototype, {control: control}));
-                                         consoleControlObjects[id] = object;
-                                     }
-
-                                     return object;
+                                     return object !== undefined
+                                            ? object
+                                            : consoleControlObjects.add(id, freeze(createObject(consoleControlObjectPrototype, {control: control})));
                                  },
                                  // Draws an image instead of a console image, null for the installed one.
                                  replaceImage: function (consoleImage, image) {

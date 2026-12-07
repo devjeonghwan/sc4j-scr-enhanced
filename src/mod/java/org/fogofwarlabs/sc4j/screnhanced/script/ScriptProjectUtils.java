@@ -223,8 +223,8 @@ public final class ScriptProjectUtils {
     }
 
     /**
-     * Creates the editor settings: the declarations as the only library, checked scripts, every file its own module as in the runtime, and
-     * {@code require} ids that start without {@code ./} relative to the folder.
+     * Creates the editor settings: the declarations as the only library, checked scripts of the language level ES2023, every file its own
+     * module as in the runtime, and {@code require} ids that start without {@code ./} relative to the folder.
      */
     private static @NotNull Map<String, Object> createJsconfig() {
         Map<String, Object> options = new LinkedHashMap<>();
@@ -235,7 +235,7 @@ public final class ScriptProjectUtils {
 
         options.put("noLib", true);
         options.put("checkJs", true);
-        options.put("target", "ES2015");
+        options.put("target", "ES2023");
         options.put("module", "commonjs");
         options.put("moduleDetection", "force");
         options.put("paths", paths);
@@ -248,8 +248,8 @@ public final class ScriptProjectUtils {
     }
 
     /**
-     * Creates the tsc settings: target ES5 and module commonjs, which Rhino runs, every file its own module as in the runtime, the declarations
-     * as the only library, strict checks, a source map next to each compiled script, and the sources compiled into the script folder.
+     * Creates the tsc settings: target ES5 and module commonjs, every file its own module as in the runtime, the declarations as the only
+     * library, strict checks, a source map next to each compiled script, and the sources compiled into the script folder.
      */
     private static @NotNull Map<String, Object> createTsconfig() {
         Map<String, Object> options = new LinkedHashMap<>();

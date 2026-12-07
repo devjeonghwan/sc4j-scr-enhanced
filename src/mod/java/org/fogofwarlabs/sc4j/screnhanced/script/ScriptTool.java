@@ -22,20 +22,19 @@ import java.util.concurrent.TimeUnit;
  * <p>
  * Commands: {@code init <folder> [--ts]} writes a new script folder, with {@code --ts} a TypeScript project ({@link ScriptProjectUtils});
  * {@code check <folder>} prints one line per finding of a script folder ({@link ScriptCheckUtils}); {@code pack <map> --script <folder> -o
- * <output> [--protect] [--compatibility <mark>]} writes the map with the package of the script folder to the output file, the bytes of the map followed by the script
- * trailer ({@link ScriptStorageUtils}), which replaces an old one; a script keeps the source map file that tsc wrote for it inside
- * ({@link ScriptPackage#readFolder}), shrunk to its lines ({@link ScriptCompiledMapUtils#shrinkMap}), while {@code run} keeps the whole map.
- * With {@code --protect} the map is protected: its scripts are packed in protected form without their source maps ({@link ScriptProtector})
- * and the source map of the protected scripts and their sources is written next to the output file ({@link ScriptSourceMap#resolveFile}), not
- * into the map. {@code unpack <map> -o <folder>} writes the package of the map to the folder, which
- * must be absent or hold only hidden entries, and refuses a protected map; {@code trace <source map> --at <script>:<line>} prints the original location of a
- * location of a protected script, and {@code trace <source map> --log <file>} prints the file, such as a player's log, with the original
- * locations; {@code run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]]
- * [--install <folder>]} packs the script folder into a copy of the map and runs SC:R Enhanced of an SC4J install on it until the game ends
- * ({@link ScriptRunner}), as a melee game with {@code --melee}, else as a Use Map Settings game, hosted as a LAN game with {@code --lan},
- * packing again on every change of the folder with {@code --watch}, with the DevTools console on the port, by default
- * {@value ScriptInspector#DEFAULT_PORT}, with {@code --inspect}. The install is the one {@code --install} names, else
- * {@link ScriptRunner#findInstall()}.
+ * <output> [--protect] [--compatibility <mark>]} writes the map with the package of the script folder to the output file, the bytes of the
+ * map followed by the script trailer ({@link ScriptStorageUtils}), which replaces an old one; a script keeps the source map file that tsc
+ * wrote for it inside ({@link ScriptPackage#readFolder}), shrunk to its lines ({@link ScriptCompiledMapUtils#shrinkMap}), while {@code run}
+ * keeps the whole map. With {@code --protect} the map is protected: its scripts are packed in protected form without their source maps
+ * ({@link ScriptProtector}) and the source map of the protected scripts and their sources is written next to the output file
+ * ({@link ScriptSourceMap#resolveFile}), not into the map. {@code unpack <map> -o <folder>} writes the package of the map to the folder,
+ * which must be absent or hold only hidden entries, and refuses a protected map; {@code trace <source map> --at <script>:<line>} prints the
+ * original location of a location of a protected script, and {@code trace <source map> --log <file>} prints the file, such as a player's
+ * log, with the original locations; {@code run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]] [--install <folder>]}
+ * packs the script folder into a copy of the map and runs SC:R Enhanced of an SC4J install on it until the game ends ({@link ScriptRunner}),
+ * as a melee game with {@code --melee}, else as a Use Map Settings game, hosted as a LAN game with {@code --lan}, packing again on every
+ * change of the folder with {@code --watch}, with the DevTools console on the port, by default {@value ScriptInspector#DEFAULT_PORT}, with
+ * {@code --inspect}, which {@code --lan} refuses. The install is the one {@code --install} names, else {@link ScriptRunner#findInstall()}.
  * <p>
  * The compatibility mark of {@code pack} ({@link ScriptCompatibility}) is the one of {@code --compatibility}, else that of the manifest;
  * with {@code auto} the scan of the scripts picks it ({@link ScriptCompatibilityScan}). The mark decides the extension of the output file: an
@@ -111,7 +110,7 @@ public final class ScriptTool {
     public static final @NotNull String WATCH_OPTION = "--watch";
     /**
      * The option of {@value #RUN_COMMAND} that switches the DevTools console on, at the default port or, as {@code --inspect=<port>}, at a
-     * port.
+     * port; a LAN run refuses it.
      */
     public static final @NotNull String INSPECT_OPTION = "--inspect";
     /**

@@ -1,5 +1,11 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
+import org.fogofwarlabs.sc4j.scr.game.player.PlayerRelations;
+import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
+import org.fogofwarlabs.sc4j.scr.game.state.Game;
+import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
+import org.fogofwarlabs.sc4j.scr.game.test.PlayerProgressTestUtils;
+import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -12,7 +18,8 @@ import java.util.Map;
 /**
  * Tests the Chrome DevTools Protocol of {@link ScriptInspector} with a scripted DevTools client against a script on a game without game data,
  * whose console runs local code: evaluation, remote objects with previews, properties, completion, exceptions, console and exception events,
- * the last result and the modules, the refusals of local code, of side effects and of incomplete text, and the instruction budget.
+ * the last result and the modules, the refusals of local code, of side effects and of incomplete text, the step limit, and breakpoints that
+ * sit on the next line with code; and which games are inspectable and run the debug build.
  */
 final class ScriptInspectorTest {
     private static final @NotNull String MAIN_SCRIPT = """
@@ -38,7 +45,27 @@ final class ScriptInspectorTest {
                                                            return value * 2;
                                                        };
                                                        """;
-    private static final int SMALL_BUDGET = 200_000;
+
+    private static final long SMALL_STEP_LIMIT = 200_000L;
+    private static final int MAP_TILE_SIZE = 4;
+
+    /**
+     * The longest wait for the game thread of a held frame to end, in milliseconds.
+     */
+    private static final long FRAME_END_MILLISECONDS = 10_000;
+
+    /**
+     * A function that lists the property names of an object and its prototypes in groups, as the completion function of DevTools does.
+     */
+    private static final @NotNull String GET_COMPLETIONS = """
+                                                           function getCompletions(type) {
+                                                               const result = [];
+                                                               for (let object = this; object !== null && object !== undefined; object = Object.getPrototypeOf(object)) {
+                                                                   result.push({items: Object.getOwnPropertyNames(object)});
+                                                               }
+                                                               return result;
+                                                           }
+                                                           """;
     /**
      * The function of DevTools that groups the indices of a long array into ranges, as DevTools sends it.
      */
@@ -106,6 +133,33 @@ final class ScriptInspectorTest {
 
     private static @NotNull InspectedRuntimeScenario start() throws IOException {
         return InspectedRuntimeScenario.start(MAIN_SCRIPT, UTIL_NAME, UTIL_SCRIPT);
+    }
+
+    /**
+     * Creates a game without game data, with a trigger context of a single-player or a multiplayer game, or without one.
+     */
+    private static @NotNull Game createGame(@NotNull String type) {
+        Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
+
+        if (type.equals("unknown")) {
+            return game;
+        }
+
+        ScrTriggerContext triggers = new ScrTriggerContext();
+        int[] controls = new int[ScrTriggerContext.CONTROL_COUNT];
+
+        controls[ScrTriggerContext.CONTROL_MULTIPLAYER_SESSION] = type.equals("single") ? 0 : 1;
+
+        triggers.initializeEvaluation(PlayerProgressTestUtils.createUnitAccounting(),
+                                      new PlayerRelations(new int[PlayerTable.PLAYER_SLOTS], false, false, false), controls);
+        game.setTriggerContext(triggers);
+        game.setReplayPlayback(type.equals("replay"));
+
+        return game;
+    }
+
+    private static int readLineNumber(@NotNull Object location) {
+        return ((Number) DevToolsClientScenario.asObject(location).get("lineNumber")).intValue();
     }
 
     private static @NotNull List<String> readPropertyNames(@NotNull Map<String, Object> properties, @NotNull String key) {
@@ -229,7 +283,7 @@ final class ScriptInspectorTest {
                                                                                "throwOnSideEffect", true));
             String scopeId = (String) DevToolsClientScenario.asObject(scope.get("result")).get("objectId");
             Map<String, Object> result = client.call("Runtime.callFunctionOn", Map.of(
-                    "functionDeclaration", "function getCompletions(type) { const result = []; return result; }",
+                    "functionDeclaration", GET_COMPLETIONS,
                     "objectId", scopeId,
                     "arguments", List.of(Map.of("value", "object")),
                     "returnByValue", true
@@ -252,8 +306,8 @@ final class ScriptInspectorTest {
         try (InspectedRuntimeScenario scenario = start();
              DevToolsClientScenario client = scenario.connect()) {
             Map<String, Object> global = client.call("Runtime.evaluate", Map.of("expression", "globalThis", "objectGroup", "completion",
-                                                                                "includeCommandLineAPI", true, "silent", true, "throwOnSideEffect", true,
-                                                                                "timeout", 500, "replMode", true));
+                                                                                "includeCommandLineAPI", true, "silent", true,
+                                                                                "throwOnSideEffect", true, "timeout", 500, "replMode", true));
             String globalId = (String) DevToolsClientScenario.asObject(global.get("result")).get("objectId");
 
             Assertions.assertNotNull(globalId, global::toString);
@@ -268,7 +322,7 @@ final class ScriptInspectorTest {
     }
 
     @Test
-    void array_ranges_of_devtools_run_with_their_const_declarations_as_let() throws Exception {
+    void array_ranges_of_devtools_group_the_indices_of_a_long_array() throws Exception {
         try (InspectedRuntimeScenario scenario = start();
              DevToolsClientScenario client = scenario.connect()) {
             String arrayId = (String) client.evaluateValue("var long = []; for (var index = 0; index < 250; index++) { long.push(index); } long")
@@ -390,10 +444,10 @@ final class ScriptInspectorTest {
     }
 
     @Test
-    void console_code_over_the_budget_ends_without_stopping_the_script() throws Exception {
-        try (InspectedRuntimeScenario scenario = InspectedRuntimeScenario.start(SMALL_BUDGET, MAIN_SCRIPT, UTIL_NAME, UTIL_SCRIPT);
+    void console_code_over_the_step_limit_ends_without_stopping_the_script() throws Exception {
+        try (InspectedRuntimeScenario scenario = InspectedRuntimeScenario.start(SMALL_STEP_LIMIT, MAIN_SCRIPT, UTIL_NAME, UTIL_SCRIPT);
              DevToolsClientScenario client = scenario.connect()) {
-            Assertions.assertTrue(readExceptionDescription(client.evaluate("while (true) {}")).contains("ran more than the budget of instructions"));
+            Assertions.assertTrue(readExceptionDescription(client.evaluate("while (true) {}")).contains("step limit"));
             Assertions.assertFalse(scenario.getRuntime().isStopped());
             Assertions.assertEquals(3L, client.evaluateValue("counter").get("value"));
         }
@@ -476,9 +530,75 @@ final class ScriptInspectorTest {
             client.call("Debugger.removeBreakpoint", Map.of("breakpointId", breakpoint.get("breakpointId")));
             client.call("Debugger.resume", Map.of());
             client.awaitEvent("Debugger.resumed");
-            gameThread.join(10_000);
+            gameThread.join(FRAME_END_MILLISECONDS);
 
             Assertions.assertFalse(gameThread.isAlive(), "the frame ends after the resume");
+        }
+    }
+
+    @Test
+    void a_false_condition_never_pauses_and_console_code_runs_within_a_pause() throws Exception {
+        String main = """
+                      var total = 0;
+                      function add(value) {
+                          var doubled = value * 2;
+                          total += doubled;
+                          return total;
+                      }
+                      function onFrame(frame) {
+                          add(frame);
+                      }
+                      """;
+
+        try (InspectedRuntimeScenario scenario = InspectedRuntimeScenario.start(main);
+             DevToolsClientScenario client = DevToolsClientScenario.connect(scenario.getPort(), () -> {
+             })) {
+            client.call("Debugger.enable", Map.of());
+            client.call("Debugger.setBreakpointByUrl", Map.of("urlRegex", "^main\\.js$", "lineNumber", 3, "condition", "value === 2"));
+
+            scenario.getRuntime().runFrame(1);
+
+            Thread gameThread = Thread.ofPlatform().start(() -> scenario.getRuntime().runFrame(2));
+            Map<String, Object> paused = client.awaitEvent("Debugger.paused");
+
+            Assertions.assertEquals(1, DevToolsClientScenario.asList(paused.get("hitBreakpoints")).size());
+            Assertions.assertEquals(2L, client.evaluateValue("total").get("value"));
+
+            client.call("Debugger.resume", Map.of());
+            client.awaitEvent("Debugger.resumed");
+            gameThread.join(FRAME_END_MILLISECONDS);
+
+            Assertions.assertFalse(gameThread.isAlive(), "the frame ends after the resume");
+        }
+    }
+
+    @Test
+    void a_thrown_error_pauses_until_the_session_closes() throws Exception {
+        String main = """
+                      function onFrame(frame) {
+                          null.x;
+                      }
+                      """;
+
+        try (InspectedRuntimeScenario scenario = InspectedRuntimeScenario.start(main)) {
+            Thread gameThread;
+
+            try (DevToolsClientScenario client = DevToolsClientScenario.connect(scenario.getPort(), () -> {
+            })) {
+                client.call("Debugger.enable", Map.of());
+                client.call("Debugger.setPauseOnExceptions", Map.of("state", "all"));
+
+                gameThread = Thread.ofPlatform().start(() -> scenario.getRuntime().runFrame(1));
+
+                Map<String, Object> paused = client.awaitEvent("Debugger.paused");
+
+                Assertions.assertEquals("exception", paused.get("reason"));
+                Assertions.assertEquals("error", DevToolsClientScenario.asObject(paused.get("data")).get("subtype"));
+            }
+
+            gameThread.join(FRAME_END_MILLISECONDS);
+
+            Assertions.assertFalse(gameThread.isAlive(), "the frame ends after the session closed");
         }
     }
 
@@ -491,6 +611,67 @@ final class ScriptInspectorTest {
         })) {
             Assertions.assertEquals("Error: No game with a map script runs.", readExceptionDescription(client.call("Runtime.evaluate", Map.of(
                     "expression", "1"))));
+        } finally {
+            inspector.stop();
+        }
+    }
+
+    @Test
+    void a_breakpoint_on_a_line_without_code_sits_on_the_next_line_with_code() throws Exception {
+        String main = """
+                      var total = 0;
+                      function add(value) {
+
+                          total += value;
+                          return total;
+                      }
+                      function onFrame(frame) {
+                          add(frame);
+                      }
+                      """;
+
+        try (InspectedRuntimeScenario scenario = InspectedRuntimeScenario.start(main);
+             DevToolsClientScenario client = DevToolsClientScenario.connect(scenario.getPort(), () -> {
+             })) {
+            client.call("Debugger.enable", Map.of());
+
+            Map<String, Object> byUrl = client.call("Debugger.setBreakpointByUrl", Map.of("url", InspectedRuntimeScenario.MAIN_NAME,
+                                                                                          "lineNumber", 2));
+            Map<String, Object> byPattern = client.call("Debugger.setBreakpointByUrl", Map.of("urlRegex", "^main\\.js$", "lineNumber", 3));
+            Map<String, Object> past = client.call("Debugger.setBreakpointByUrl", Map.of("url", InspectedRuntimeScenario.MAIN_NAME,
+                                                                                         "lineNumber", 40));
+
+            Assertions.assertEquals(3, readLineNumber(DevToolsClientScenario.asList(byUrl.get("locations")).getFirst()));
+            Assertions.assertEquals(3, readLineNumber(DevToolsClientScenario.asList(byPattern.get("locations")).getFirst()));
+            Assertions.assertEquals(List.of(), past.get("locations"));
+
+            Thread gameThread = Thread.ofPlatform().start(() -> scenario.getRuntime().runFrame(1));
+            Map<String, Object> paused = client.awaitEvent("Debugger.paused");
+            Map<String, Object> top = DevToolsClientScenario.asObject(DevToolsClientScenario.asList(paused.get("callFrames")).getFirst());
+
+            Assertions.assertEquals(List.of(byUrl.get("breakpointId"), byPattern.get("breakpointId")), paused.get("hitBreakpoints"));
+            Assertions.assertEquals(3, readLineNumber(top.get("location")));
+
+            client.call("Debugger.resume", Map.of());
+            client.awaitEvent("Debugger.resumed");
+            gameThread.join(FRAME_END_MILLISECONDS);
+
+            Assertions.assertFalse(gameThread.isAlive(), "the frame ends after the resume");
+        }
+    }
+
+    @Test
+    void only_replays_and_single_player_games_are_inspectable_and_run_the_debug_build() throws IOException {
+        List<Game> games = List.of(createGame("unknown"), createGame("single"), createGame("multiplayer"), createGame("replay"));
+        ScriptInspector inspector = new ScriptInspector();
+
+        Assertions.assertEquals(List.of(false, true, false, true), games.stream().map(ScriptInspector::isInspectable).toList());
+        Assertions.assertEquals(List.of(false, false, false, false), games.stream().map(inspector::isDebuggable).toList());
+
+        inspector.start(0);
+
+        try {
+            Assertions.assertEquals(List.of(false, true, false, true), games.stream().map(inspector::isDebuggable).toList());
         } finally {
             inspector.stop();
         }

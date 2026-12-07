@@ -3,13 +3,20 @@ package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.json.JsonReader;
 import org.fogofwarlabs.sc4j.base.json.JsonWriterUtils;
+import org.fogofwarlabs.sc4j.engine.script.ScriptBreakpoint;
+import org.fogofwarlabs.sc4j.engine.script.ScriptDebugFrame;
+import org.fogofwarlabs.sc4j.engine.script.ScriptDebugResult;
+import org.fogofwarlabs.sc4j.engine.script.ScriptDebugScope;
+import org.fogofwarlabs.sc4j.engine.script.ScriptDebugValue;
+import org.fogofwarlabs.sc4j.engine.script.ScriptDebugger;
+import org.fogofwarlabs.sc4j.engine.script.ScriptException;
+import org.fogofwarlabs.sc4j.engine.script.ScriptFunction;
+import org.fogofwarlabs.sc4j.engine.script.ScriptSyntaxError;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptConsole;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.mozilla.javascript.*;
 
 import java.io.IOException;
-import java.math.BigInteger;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -23,20 +30,18 @@ import java.util.regex.Pattern;
  * Serves one DevTools connection: reads its Chrome DevTools Protocol requests, answers them, and sends it the events of the inspector.
  * <p>
  * The session answers the {@code Runtime} domain: {@code enable} and {@code disable}, {@code evaluate}, {@code callFunctionOn},
- * {@code getProperties}, {@code releaseObject} and {@code releaseObjectGroup}, which run on the game thread at the next frame start
- * ({@link #runTask}), and {@code compileScript}, {@code globalLexicalScopeNames}, {@code getIsolateId} and {@code getHeapUsage}, which it answers
- * at once. Of the {@code Debugger} domain it answers {@code enable}, which sends a {@code Debugger.scriptParsed} event for each script of the
- * script package, {@code getScriptSource}, the breakpoints by URL with their conditions, the pause on exceptions and the pause request at
- * once, and {@code resume}, the steps and {@code evaluateOnCallFrame} on the game thread ({@link ScriptDebugger}). Any other method, of any
- * domain, gets an empty result, so that DevTools works without a profiler or pages.
+ * {@code getProperties}, {@code releaseObject} and {@code releaseObjectGroup}, which run on the game thread at the next frame start or within
+ * a pause of the debugger ({@link #runTask}), and {@code compileScript}, {@code globalLexicalScopeNames}, {@code getIsolateId} and
+ * {@code getHeapUsage}, which it answers at once. Of the {@code Debugger} domain it answers {@code enable}, which sends a
+ * {@code Debugger.scriptParsed} event for each script of the script package, {@code getScriptSource}, the breakpoints by URL with their
+ * conditions, the pause on exceptions, the pause request, {@code resume} and the steps at once, and {@code evaluateOnCallFrame} within the
+ * pause ({@link InspectorDebugger}). Any other method, of any domain, gets an empty result, so that DevTools works without a profiler or pages.
  * <p>
  * An evaluation with {@code throwOnSideEffect}, which DevTools sends while the console's text is typed, runs only a name or a chain of property
- * reads, as local code; any other text is refused. The {@code getCompletions} function of DevTools runs as Java code, since Rhino keeps the
- * first value of a {@code const} declared in a loop body; for the same reason the {@code const} declarations of any other function of
- * {@code callFunctionOn} run as {@code let}. A request that waits longer than the timeout, while the game runs no frame, is
- * answered with an error.
+ * reads, as local code; any other text is refused. A request that waits longer than the timeout, while the game runs no frame and the
+ * debugger does not pause, is answered with an error.
  * <p>
- * One thread reads the connection and one writes it; the game thread runs the tasks and owns the session's objects.
+ * One thread reads the connection and one writes it; the game thread or the pause runs the tasks.
  */
 final class InspectorSession {
     /**
@@ -46,10 +51,9 @@ final class InspectorSession {
 
     private static final int OUTGOING_LIMIT = 10_000;
     private static final long WRITER_POLL_MILLISECONDS = 250;
-    private static final int SERVER_ERROR = -32000;
     private static final @NotNull String WRITER_THREAD_NAME = "sc4j-devtools-writer";
-    private static final @NotNull String SIDE_EFFECT_DESCRIPTION = "EvalError: Possible side-effect in debug-evaluate";
-    private static final @NotNull String INCOMPLETE_DESCRIPTION = "SyntaxError: Unexpected end of input";
+
+    private static final int SERVER_ERROR = -32000;
     private static final @NotNull String NO_GAME_MESSAGE = "No game with a map script runs.";
     private static final @NotNull String NO_FRAME_MESSAGE = "The game ran no frame: it is paused or has ended.";
     private static final @NotNull String NO_OBJECT_MESSAGE = "Could not find object with given id";
@@ -57,8 +61,17 @@ final class InspectorSession {
     private static final @NotNull String NO_SCRIPT_MESSAGE = "No script for id: {0}";
     private static final @NotNull String NO_BREAKPOINTS_MESSAGE = "Only breakpoints by URL are supported.";
     private static final @NotNull String NO_CALL_FRAME_MESSAGE = "Could not find call frame with given id";
+
     private static final @NotNull String BACKTRACE_GROUP = "backtrace";
-    private static final @NotNull String NO_EXCEPTIONS_STATE = "none";
+    private static final @NotNull Map<String, ScriptDebugger.ExceptionPause> EXCEPTION_PAUSES = Map.of(
+            "none", ScriptDebugger.ExceptionPause.NONE, "uncaught", ScriptDebugger.ExceptionPause.UNCAUGHT,
+            "caught", ScriptDebugger.ExceptionPause.ALL, "all", ScriptDebugger.ExceptionPause.ALL
+    );
+
+    private static final @NotNull String COMPILE_SOURCE_NAME = "<console>";
+    private static final @NotNull String END_OF_INPUT_MESSAGE = "end of input";
+    private static final @NotNull String INCOMPLETE_DESCRIPTION = "SyntaxError: Unexpected end of input";
+    private static final @NotNull String SIDE_EFFECT_DESCRIPTION = "EvalError: Possible side-effect in debug-evaluate";
     /**
      * A name or a chain of property reads with names, numbers and string literals: the text that an evaluation with
      * {@code throwOnSideEffect} runs.
@@ -66,20 +79,14 @@ final class InspectorSession {
     private static final @NotNull Pattern PROPERTY_READS = Pattern.compile(
             "\\s*(this|[A-Za-z_$][\\w$]*)(\\s*(\\.\\s*[A-Za-z_$][\\w$]*|\\[\\s*(\\d+|'[^'\\\\]*'|\"[^\"\\\\]*\")\\s*]))*\\s*"
     );
+
     /**
-     * The function of DevTools that lists the property names for completion.
+     * Represents a call that the console runs and that answers a request.
      */
-    private static final @NotNull Pattern COMPLETIONS_FUNCTION = Pattern.compile("\\s*function\\s+getCompletions\\s*\\(");
-    /**
-     * The {@code const} declarations of the functions of DevTools, which run as {@code let}: Rhino has no {@code for (const ...)} and keeps the
-     * first value of a {@code const} declared in a loop body.
-     */
-    private static final @NotNull Pattern CONST_DECLARATION = Pattern.compile("\\bconst(?=\\s)");
-    private static final @NotNull ContextFactory COMPILE_CONTEXT_FACTORY = new ContextFactory();
-    /**
-     * The reviver of {@code JSON.parse} that keeps every value.
-     */
-    private static final @NotNull Callable KEEPING_REVIVER = (context, scope, thisObject, arguments) -> arguments[1];
+    @FunctionalInterface
+    private interface ConsoleRequest {
+        @NotNull Map<String, Object> run(@NotNull ScriptDebugger debugger, @NotNull ScriptDebugValue scope) throws ScriptException;
+    }
 
     private static @NotNull Map<String, Object> createResponse(long requestId, @NotNull String key, @NotNull Map<String, Object> value) {
         Map<String, Object> response = new LinkedHashMap<>();
@@ -130,6 +137,25 @@ final class InspectorSession {
         details.put("exception", thrown);
 
         return createExceptionResult(details);
+    }
+
+    /**
+     * Tells whether a syntax error is one of an incomplete text: the compiler reached the end of the input, or found the error after the
+     * text's last character that is no white space.
+     */
+    private static boolean isIncomplete(@NotNull String source, @NotNull ScriptSyntaxError error) {
+        if (error.getMessage().toLowerCase(Locale.ROOT).contains(END_OF_INPUT_MESSAGE)) {
+            return true;
+        }
+
+        int offset = 0;
+
+        for (int line = 1; line < error.getLine() && offset >= 0; line++) {
+            offset = source.indexOf('\n', offset);
+            offset = offset < 0 ? -1 : offset + 1;
+        }
+
+        return offset >= 0 && offset + Math.max(error.getColumn() - 1, 0) > source.stripTrailing().length() - 1;
     }
 
     private static @Nullable String findString(@NotNull Map<String, Object> parameters, @NotNull String key) {
@@ -215,19 +241,19 @@ final class InspectorSession {
     }
 
     /**
+     * @return {@code true} if the session receives the {@code Debugger} events, {@code false} otherwise
+     */
+    boolean isDebuggerEnabled() {
+        return this.debuggerEnabled && !this.closed;
+    }
+
+    /**
      * Sets whether the session receives the {@code Debugger} events.
      *
      * @param debuggerEnabled {@code true} after {@code Debugger.enable}
      */
     void setDebuggerEnabled(boolean debuggerEnabled) {
         this.debuggerEnabled = debuggerEnabled;
-    }
-
-    /**
-     * @return {@code true} if the session receives the {@code Debugger} events, {@code false} otherwise
-     */
-    boolean isDebuggerEnabled() {
-        return this.debuggerEnabled && !this.closed;
     }
 
 
@@ -268,7 +294,7 @@ final class InspectorSession {
     }
 
     /**
-     * Answers with an error the tasks that waited longer than the timeout for a frame.
+     * Answers with an error the tasks that waited longer than the timeout for a frame or a pause.
      */
     private void expireTasks() {
         long now = System.nanoTime();
@@ -309,6 +335,8 @@ final class InspectorSession {
     }
 
     private void dispatch(long requestId, @NotNull String method, @NotNull Map<String, Object> parameters) {
+        InspectorDebugger debugger = this.inspector.getDebugger();
+
         switch (method) {
             case "Runtime.enable" -> {
                 this.inspector.enableRuntime(this);
@@ -322,7 +350,8 @@ final class InspectorSession {
                  "Runtime.callFunctionOn",
                  "Runtime.getProperties",
                  "Runtime.releaseObject",
-                 "Runtime.releaseObjectGroup" -> this.queueTask(requestId, method, parameters);
+                 "Runtime.releaseObjectGroup",
+                 "Debugger.evaluateOnCallFrame" -> this.queueTask(requestId, method, parameters);
             case "Runtime.compileScript" -> this.reply(requestId, this.compileScript(parameters));
             case "Runtime.globalLexicalScopeNames" -> this.reply(requestId, Map.of("names", List.of()));
             case "Runtime.getIsolateId" -> this.reply(requestId, Map.of("id", this.targetId));
@@ -334,31 +363,47 @@ final class InspectorSession {
             case "Debugger.disable" -> {
                 this.debuggerEnabled = false;
                 this.reply(requestId, Map.of());
+                debugger.updateEnabled();
             }
-            case "Debugger.getScriptSource" -> this.reply(requestId, Map.of("scriptSource", this.findScriptSource(requireString(parameters, "scriptId"))));
+            case "Debugger.getScriptSource" -> {
+                String source = this.findScriptSource(requireString(parameters, "scriptId"));
+
+                this.reply(requestId, Map.of("scriptSource", source));
+            }
             case "Debugger.getPossibleBreakpoints" -> this.reply(requestId, Map.of("locations", List.of()));
             case "Debugger.setBreakpointByUrl" -> this.reply(requestId, this.setBreakpointByUrl(parameters));
             case "Debugger.removeBreakpoint" -> {
-                this.inspector.getDebugger().removeBreakpoint(requireString(parameters, "breakpointId"));
+                debugger.removeBreakpoint(requireString(parameters, "breakpointId"));
                 this.reply(requestId, Map.of());
             }
             case "Debugger.setBreakpointsActive" -> {
-                this.inspector.getDebugger().setActive(isSet(parameters, "active"));
+                debugger.setActive(isSet(parameters, "active"));
                 this.reply(requestId, Map.of());
             }
             case "Debugger.setPauseOnExceptions" -> {
-                this.inspector.getDebugger().setPauseOnExceptions(!NO_EXCEPTIONS_STATE.equals(findString(parameters, "state")));
+                debugger.setExceptionPause(EXCEPTION_PAUSES.getOrDefault(findString(parameters, "state"), ScriptDebugger.ExceptionPause.NONE));
                 this.reply(requestId, Map.of());
             }
             case "Debugger.pause" -> {
-                this.inspector.getDebugger().requestPause();
+                debugger.requestPause();
                 this.reply(requestId, Map.of());
             }
-            case "Debugger.resume",
-                 "Debugger.stepOver",
-                 "Debugger.stepInto",
-                 "Debugger.stepOut",
-                 "Debugger.evaluateOnCallFrame" -> this.queueTask(requestId, method, parameters);
+            case "Debugger.resume" -> {
+                debugger.resume(InspectorDebugger.Step.NONE);
+                this.reply(requestId, Map.of());
+            }
+            case "Debugger.stepOver" -> {
+                debugger.resume(InspectorDebugger.Step.OVER);
+                this.reply(requestId, Map.of());
+            }
+            case "Debugger.stepInto" -> {
+                debugger.resume(InspectorDebugger.Step.INTO);
+                this.reply(requestId, Map.of());
+            }
+            case "Debugger.stepOut" -> {
+                debugger.resume(InspectorDebugger.Step.OUT);
+                this.reply(requestId, Map.of());
+            }
             case "Debugger.setBreakpoint",
                  "Debugger.setBreakpointOnFunctionCall" -> this.send(createResponse(requestId, "error", createError(NO_BREAKPOINTS_MESSAGE)));
             default -> this.reply(requestId, Map.of());
@@ -393,35 +438,45 @@ final class InspectorSession {
 
     /**
      * Checks whether a text compiles as console code, as DevTools asks before it evaluates a line: an incomplete text gives the error that
-     * makes DevTools wait for more lines.
+     * makes DevTools wait for more lines. The check compiles the text without running it, at once on the session's thread: within a pause as a
+     * task of the pause, else as one machine call between the calls of the game thread.
      */
     private @NotNull Map<String, Object> compileScript(@NotNull Map<String, Object> parameters) {
         String expression = requireString(parameters, "expression");
+        InspectedGame game = this.inspector.getInspected();
 
-        try (Context context = COMPILE_CONTEXT_FACTORY.enterContext()) {
-            context.setInterpretedMode(true);
-            context.setLanguageVersion(Context.VERSION_ECMASCRIPT);
-
-            if (!context.stringIsCompilableUnit(expression)) {
-                return createRefusalResult(INCOMPLETE_DESCRIPTION);
-            }
-
-            context.compileString(expression, ScriptConsole.SOURCE_NAME, 1, null);
-
+        if (game == null) {
             return Map.of();
-        } catch (RhinoException exception) {
-            Map<String, Object> details = new InspectorObjects().createExceptionDetails(exception);
-            Map<String, Object> result = new LinkedHashMap<>();
-
-            result.put("exceptionDetails", details);
-
-            return result;
         }
+
+        ScriptSyntaxError error;
+
+        try {
+            error = game.getDebugger().checkSyntax(COMPILE_SOURCE_NAME, expression);
+        } catch (ScriptException exception) {
+            return Map.of("exceptionDetails", this.objects.createExceptionDetails(exception));
+        }
+
+        if (error == null) {
+            return Map.of();
+        }
+
+        if (isIncomplete(expression, error)) {
+            return createRefusalResult(INCOMPLETE_DESCRIPTION);
+        }
+
+        Map<String, Object> details = this.objects.createErrorDetails(error.getErrorName(), error.getErrorName() + ": " + error.getMessage());
+
+        details.put("lineNumber", Math.max(error.getLine() - 1, 0));
+        details.put("columnNumber", Math.max(error.getColumn() - 1, 0));
+
+        return Map.of("exceptionDetails", details);
     }
 
     /**
-     * Adds a breakpoint by {@code url} or {@code urlRegex} at {@code lineNumber}, with an optional {@code condition}; its location is the
-     * script of the attached game with the URL as its name.
+     * Adds a breakpoint by {@code url} or {@code urlRegex} at {@code lineNumber}, with an optional {@code condition}; its locations are the
+     * first lines with code from that line on, in each script of the attached game that it matches and whose code at that line the game holds
+     * ({@link InspectorDebugger#findLocations}).
      */
     private @NotNull Map<String, Object> setBreakpointByUrl(@NotNull Map<String, Object> parameters) {
         String url = findString(parameters, "url");
@@ -438,8 +493,10 @@ final class InspectorSession {
         List<Object> locations = new ArrayList<>();
         Map<String, Object> result = new LinkedHashMap<>();
 
-        if (game != null && url != null && game.findScriptSource(game.getScriptId(url)) != null) {
-            locations.add(Map.of("scriptId", game.getScriptId(url), "lineNumber", line, "columnNumber", 0));
+        if (game != null) {
+            for (ScriptBreakpoint location : this.inspector.getDebugger().findLocations(id)) {
+                locations.add(Map.of("scriptId", game.getScriptId(location.getFileName()), "lineNumber", location.getLine() - 1, "columnNumber", 0));
+            }
         }
 
         result.put("breakpointId", id);
@@ -463,8 +520,8 @@ final class InspectorSession {
     }
 
     /**
-     * Called on the game thread when the inspector attached to another game: forgets the objects of the previous game and, with the
-     * {@code Runtime} events enabled, replaces the execution contexts; with the {@code Debugger} events enabled, sends the scripts.
+     * Called when the inspector attached to another game: forgets the objects of the previous game and, with the {@code Runtime} events
+     * enabled, replaces the execution contexts; with the {@code Debugger} events enabled, sends the scripts.
      *
      * @param game the attached game
      */
@@ -482,38 +539,51 @@ final class InspectorSession {
     }
 
     /**
-     * Sends the {@code Debugger.paused} event, on the game thread, with the frames of the held call, their scopes and {@code this} as remote
+     * Sends the {@code Debugger.paused} event within the pause, with the frames of the paused call, their scopes and {@code this} as remote
      * objects of the group {@value #BACKTRACE_GROUP}.
      *
-     * @param context the current context
-     * @param game    the attached game
-     * @param frames  the frames, the innermost first
-     * @param reason  the reason
-     * @param data    the thrown value, or {@code null} for none
-     * @param hits    the ids of the breakpoints that hold
+     * @param game     the attached game
+     * @param frames   the frames, the innermost first
+     * @param frameIds the ids of the frames
+     * @param reason   the reason
+     * @param data     the thrown value, or {@code null} for none
+     * @param hits     the ids of the breakpoints that pause
+     * @throws ScriptException if the memory or the budget runs out
      */
-    void sendPaused(@NotNull Context context, @NotNull InspectedGame game, @NotNull List<ScriptDebugger.Frame> frames, @NotNull String reason,
-                    @Nullable Object data, @NotNull List<String> hits) {
+    void sendPaused(@NotNull InspectedGame game, @NotNull List<ScriptDebugFrame> frames, @NotNull List<String> frameIds, @NotNull String reason,
+                    @Nullable ScriptDebugValue data, @NotNull List<String> hits) throws ScriptException {
         if (!this.isDebuggerEnabled()) {
             return;
         }
 
+        ScriptDebugger debugger = game.getDebugger();
         InspectedGame.ExecutionContext executionContext = game.getContexts().getFirst();
         InspectorObjects.Origin origin = new InspectorObjects.Origin(BACKTRACE_GROUP, executionContext.getId(), executionContext.isLocal());
         List<Object> callFrames = new ArrayList<>();
         Map<String, Object> parameters = new LinkedHashMap<>();
 
         for (int index = 0; index < frames.size(); index++) {
-            ScriptDebugger.Frame frame = frames.get(index);
+            ScriptDebugFrame frame = frames.get(index);
             Map<String, Object> callFrame = new LinkedHashMap<>();
+            List<Object> scopeChain = new ArrayList<>();
 
-            callFrame.put("callFrameId", this.inspector.getDebugger().createFrameId(index));
+            for (ScriptDebugScope scope : debugger.getScopes(frame)) {
+                String type = switch (scope.getType()) {
+                    case LOCAL -> "local";
+                    case CLOSURE -> "closure";
+                    case GLOBAL -> "global";
+                };
+
+                scopeChain.add(Map.of("type", type, "object", this.objects.createRemoteObject(debugger, scope.getObject(), origin, false)));
+            }
+
+            callFrame.put("callFrameId", frameIds.get(index));
             callFrame.put("functionName", frame.getFunctionName());
-            callFrame.put("location", Map.of("scriptId", game.getScriptId(frame.getScriptName()), "lineNumber", Math.max(frame.getLine() - 1, 0),
-                                             "columnNumber", 0));
-            callFrame.put("url", frame.getScriptName());
-            callFrame.put("scopeChain", this.createScopeChain(context, frame.getActivation(), origin));
-            callFrame.put("this", this.objects.createRemoteObject(context, frame.getThis(), origin, false));
+            callFrame.put("location", Map.of("scriptId", game.getScriptId(frame.getFileName()), "lineNumber", Math.max(frame.getLine() - 1, 0),
+                                             "columnNumber", Math.max(frame.getColumn() - 1, 0)));
+            callFrame.put("url", frame.getFileName());
+            callFrame.put("scopeChain", scopeChain);
+            callFrame.put("this", this.objects.createRemoteObject(debugger, debugger.getThis(frame), origin, false));
 
             callFrames.add(callFrame);
         }
@@ -523,66 +593,23 @@ final class InspectorSession {
         parameters.put("hitBreakpoints", hits);
 
         if (data != null) {
-            parameters.put("data", this.objects.createRemoteObject(context, data, origin, true));
+            parameters.put("data", this.objects.createRemoteObject(debugger, data, origin, true));
         }
 
         this.send(Map.of("method", "Debugger.paused", "params", parameters));
     }
 
     /**
-     * Creates the scope chain of a frame: its variables ({@code local}), the variables of the functions around it ({@code closure}), the top
-     * level of its module ({@code module}) and the global scope ({@code global}).
+     * Sends the {@code Debugger.resumed} event and releases the remote objects of the paused call, within the pause.
+     *
+     * @param debugger the debugger of the attached game
      */
-    private @NotNull List<Object> createScopeChain(@NotNull Context context, @Nullable Scriptable activation, @NotNull InspectorObjects.Origin origin) {
-        List<Object> scopes = new ArrayList<>();
-
-        for (Scriptable scope = activation; scope != null; scope = scope.getParentScope()) {
-            String type = scope.getParentScope() == null ? "global"
-                                                         : scope instanceof NativeCall ? (scope == activation ? "local" : "closure")
-                                                                                       : "module";
-
-            scopes.add(Map.of("type", type, "object", this.objects.createRemoteObject(context, scope, origin, false)));
-        }
-
-        return scopes;
-    }
-
-    /**
-     * Sends the {@code Debugger.resumed} event and releases the remote objects of the held call, on the game thread.
-     */
-    void sendResumed() {
-        this.objects.releaseGroup(BACKTRACE_GROUP);
+    void sendResumed(@NotNull ScriptDebugger debugger) {
+        this.objects.releaseGroup(debugger, BACKTRACE_GROUP);
 
         if (this.isDebuggerEnabled()) {
             this.send(Map.of("method", "Debugger.resumed", "params", Map.of()));
         }
-    }
-
-    /**
-     * Runs {@code Debugger.evaluateOnCallFrame}: the expression in the scope of a frame of the held call, with the rules of the default
-     * context.
-     */
-    private @NotNull Map<String, Object> evaluateOnCallFrame(@NotNull Map<String, Object> parameters, @NotNull InspectedGame game) {
-        ScriptDebugger debugger = this.inspector.getDebugger();
-        ScriptDebugger.Frame frame = debugger.findHeldFrame(requireString(parameters, "callFrameId"));
-        String expression = requireString(parameters, "expression");
-
-        if (frame == null || frame.getActivation() == null) {
-            throw Exceptions.newIllegalArgumentException(NO_CALL_FRAME_MESSAGE);
-        }
-
-        if (isSet(parameters, "throwOnSideEffect") && !PROPERTY_READS.matcher(expression).matches()) {
-            return createRefusalResult(SIDE_EFFECT_DESCRIPTION);
-        }
-
-        InspectedGame.ExecutionContext context = game.getContexts().getFirst();
-        InspectorObjects.Origin origin = new InspectorObjects.Origin(Objects.requireNonNullElse(findString(parameters, "objectGroup"), ""),
-                                                                     context.getId(), context.isLocal());
-        ScriptConsole console = game.getConsole();
-
-        return this.runConsole(console, origin, scriptContext -> this.createResult(scriptContext, console,
-                                                                                   debugger.evaluate(scriptContext, frame, expression), origin,
-                                                                                   parameters));
     }
 
     /**
@@ -608,7 +635,7 @@ final class InspectorSession {
     }
 
     /**
-     * Runs a task on the game thread, between frames, and answers it.
+     * Runs a task on the game thread between frames or within a pause, and answers it.
      *
      * @param task the task, claimed by the caller
      * @param game the attached game
@@ -624,17 +651,13 @@ final class InspectorSession {
                 case "Runtime.callFunctionOn" -> this.callFunctionOn(parameters, game);
                 case "Runtime.getProperties" -> this.getProperties(parameters, game);
                 case "Debugger.evaluateOnCallFrame" -> this.evaluateOnCallFrame(parameters, game);
-                case "Debugger.resume" -> this.resume(ScriptDebugger.Step.NONE);
-                case "Debugger.stepOver" -> this.resume(ScriptDebugger.Step.OVER);
-                case "Debugger.stepInto" -> this.resume(ScriptDebugger.Step.INTO);
-                case "Debugger.stepOut" -> this.resume(ScriptDebugger.Step.OUT);
                 case "Runtime.releaseObject" -> {
-                    this.objects.release(requireString(parameters, "objectId"));
+                    this.objects.release(game.getDebugger(), requireString(parameters, "objectId"));
 
                     yield Map.of();
                 }
                 case "Runtime.releaseObjectGroup" -> {
-                    this.objects.releaseGroup(requireString(parameters, "objectGroup"));
+                    this.objects.releaseGroup(game.getDebugger(), requireString(parameters, "objectGroup"));
 
                     yield Map.of();
                 }
@@ -645,12 +668,6 @@ final class InspectorSession {
         } catch (RuntimeException exception) {
             this.send(createResponse(task.getRequestId(), "error", createError(String.valueOf(exception.getMessage()))));
         }
-    }
-
-    private @NotNull Map<String, Object> resume(@NotNull ScriptDebugger.Step step) {
-        this.inspector.getDebugger().resume(step);
-
-        return Map.of();
     }
 
     /**
@@ -668,16 +685,12 @@ final class InspectorSession {
         String group = Objects.requireNonNullElse(findString(parameters, "objectGroup"), "");
         boolean local = context.isLocal() || throwOnSideEffect;
         InspectorObjects.Origin origin = new InspectorObjects.Origin(group, context.getId(), local);
-        ScriptConsole console = game.getConsole();
+        boolean lastResult = isSet(parameters, "includeCommandLineAPI") && !throwOnSideEffect;
 
-        return this.runConsole(console, origin, scriptContext -> {
-            Object value = console.evaluate(scriptContext, expression);
+        return this.runConsole(game.getConsole(), origin, (debugger, scope) -> {
+            ScriptDebugResult result = game.getConsole().evaluate(scope, expression, lastResult);
 
-            if (isSet(parameters, "includeCommandLineAPI") && !throwOnSideEffect) {
-                console.setLastResult(value);
-            }
-
-            return this.createResult(scriptContext, console, value, origin, parameters);
+            return this.createResult(debugger, result, origin, parameters);
         });
     }
 
@@ -685,51 +698,45 @@ final class InspectorSession {
      * Runs {@code Runtime.callFunctionOn}: a function declaration called on an object by id, or on the console's scope.
      */
     private @NotNull Map<String, Object> callFunctionOn(@NotNull Map<String, Object> parameters, @NotNull InspectedGame game) {
-        String declaration = CONST_DECLARATION.matcher(requireString(parameters, "functionDeclaration")).replaceAll("let");
+        String declaration = requireString(parameters, "functionDeclaration");
         String objectId = findString(parameters, "objectId");
         InspectorObjects.Entry target = objectId == null ? null : this.requireEntry(objectId);
+        String group = Objects.requireNonNullElse(findString(parameters, "objectGroup"), "");
         InspectorObjects.Origin origin;
 
         if (target != null) {
-            InspectorObjects.Origin targetOrigin = target.getOrigin();
-
-            origin = new InspectorObjects.Origin(Objects.requireNonNullElse(findString(parameters, "objectGroup"), ""), targetOrigin.getContextId(),
-                                                 targetOrigin.isLocal());
+            origin = new InspectorObjects.Origin(group, target.getOrigin().getContextId(), target.getOrigin().isLocal());
         } else {
             String idKey = parameters.containsKey("executionContextId") ? "executionContextId" : "contextId";
             InspectedGame.ExecutionContext context = this.findContext(parameters, game, idKey);
 
-            origin = new InspectorObjects.Origin(Objects.requireNonNullElse(findString(parameters, "objectGroup"), ""), context.getId(),
-                                                 context.isLocal());
+            origin = new InspectorObjects.Origin(group, context.getId(), context.isLocal());
         }
 
         if (isSet(parameters, "throwOnSideEffect")) {
             return createRefusalResult(SIDE_EFFECT_DESCRIPTION);
         }
 
-        ScriptConsole console = game.getConsole();
         List<?> arguments = parameters.get("arguments") instanceof List<?> list ? list : List.of();
-        Object thisObject = target == null ? console.getScope() : target.getValue();
 
-        if (COMPLETIONS_FUNCTION.matcher(declaration).lookingAt()) {
-            String type = arguments.isEmpty() ? "" : String.valueOf(findObject(arguments.getFirst()).get("value"));
+        return this.runConsole(game.getConsole(), origin, (debugger, scope) -> {
+            List<ScriptDebugValue> temporaries = new ArrayList<>();
 
-            return console.run(true, scriptContext -> Map.of("result", Map.of("type", "object", "value",
-                                                                              this.objects.findCompletions(console.getScope(), thisObject, type))));
-        }
+            try {
+                List<Object> values = new ArrayList<>();
 
-        return this.runConsole(console, origin, scriptContext -> {
-            Function function = console.compileFunction(scriptContext, declaration);
-            Object[] values = new Object[arguments.size()];
+                for (Object argument : arguments) {
+                    values.add(this.toArgument(debugger, findObject(argument), temporaries));
+                }
 
-            for (int index = 0; index < values.length; index++) {
-                values[index] = this.toScriptValue(scriptContext, console.getScope(), findObject(arguments.get(index)));
+                ScriptDebugValue thisValue = target == null ? scope : target.getValue();
+
+                return this.createResult(debugger, debugger.callFunction(declaration, thisValue, values), origin, parameters);
+            } finally {
+                for (ScriptDebugValue temporary : temporaries) {
+                    debugger.release(temporary);
+                }
             }
-
-            Scriptable callThis = thisObject instanceof Scriptable scriptable ? scriptable : console.getScope();
-            Object value = function.call(scriptContext, console.getScope(), callThis, values);
-
-            return this.createResult(scriptContext, console, value, origin, parameters);
         });
     }
 
@@ -744,19 +751,10 @@ final class InspectorSession {
         boolean preview = isSet(parameters, "generatePreview");
 
         try {
-            return game.getConsole().run(entry.getOrigin().isLocal(), scriptContext -> {
-                try {
-                    return this.objects.getProperties(scriptContext, entry, ownProperties, accessorPropertiesOnly, nonIndexedOnly, preview);
-                } catch (RhinoException exception) {
-                    Map<String, Object> result = new LinkedHashMap<>();
-
-                    result.put("result", List.of());
-                    result.put("exceptionDetails", this.objects.createExceptionDetails(scriptContext, exception, entry.getOrigin()));
-
-                    return result;
-                }
-            });
-        } catch (RhinoException exception) {
+            return Objects.requireNonNull(game.getConsole().run(entry.getOrigin().isLocal(), scope -> {
+                return this.objects.getProperties(game.getDebugger(), entry, ownProperties, accessorPropertiesOnly, nonIndexedOnly, preview);
+            }));
+        } catch (ScriptException exception) {
             Map<String, Object> result = new LinkedHashMap<>();
 
             result.put("result", List.of());
@@ -767,40 +765,69 @@ final class InspectorSession {
     }
 
     /**
-     * Runs a call of console code in the origin's execution context; a script error becomes the result's exception details.
+     * Runs {@code Debugger.evaluateOnCallFrame}: the expression in the scopes of a frame of the paused call, with the rules of the default
+     * context.
+     */
+    private @NotNull Map<String, Object> evaluateOnCallFrame(@NotNull Map<String, Object> parameters, @NotNull InspectedGame game) {
+        ScriptDebugFrame frame = this.inspector.getDebugger().findPausedFrame(requireString(parameters, "callFrameId"));
+        String expression = requireString(parameters, "expression");
+
+        if (frame == null) {
+            throw Exceptions.newIllegalArgumentException(NO_CALL_FRAME_MESSAGE);
+        }
+
+        if (isSet(parameters, "throwOnSideEffect") && !PROPERTY_READS.matcher(expression).matches()) {
+            return createRefusalResult(SIDE_EFFECT_DESCRIPTION);
+        }
+
+        InspectedGame.ExecutionContext context = game.getContexts().getFirst();
+        String group = Objects.requireNonNullElse(findString(parameters, "objectGroup"), "");
+        InspectorObjects.Origin origin = new InspectorObjects.Origin(group, context.getId(), context.isLocal());
+
+        return this.runConsole(game.getConsole(), origin, (debugger, scope) -> {
+            return this.createResult(debugger, debugger.evaluate(frame, expression), origin, parameters);
+        });
+    }
+
+    /**
+     * Runs a call of console code in the origin's execution context; an error that ends the call, such as the step limit, becomes the result's
+     * exception details.
      */
     private @NotNull Map<String, Object> runConsole(@NotNull ScriptConsole console, @NotNull InspectorObjects.Origin origin,
-                                                    ScriptConsole.@NotNull Call<Map<String, Object>> call) {
+                                                    @NotNull ConsoleRequest request) {
         try {
-            return console.run(origin.isLocal(), scriptContext -> {
-                try {
-                    return call.run(scriptContext);
-                } catch (RhinoException exception) {
-                    return createExceptionResult(this.objects.createExceptionDetails(scriptContext, exception, origin));
-                }
-            });
-        } catch (RhinoException exception) {
+            return Objects.requireNonNull(console.run(origin.isLocal(), scope -> request.run(console.getDebugger(), scope)));
+        } catch (ScriptException exception) {
             return createExceptionResult(this.objects.createExceptionDetails(exception));
         }
     }
 
     /**
-     * Creates the result of a call: the value by reference, or as JSON when the request asks for it.
+     * Creates the result of a call: the value by reference, or as JSON when the request asks for it, or the thrown value with the exception
+     * details.
      */
-    private @NotNull Map<String, Object> createResult(@NotNull Context context, @NotNull ScriptConsole console, @Nullable Object value,
-                                                      @NotNull InspectorObjects.Origin origin, @NotNull Map<String, Object> parameters) {
-        Map<String, Object> result = new LinkedHashMap<>();
+    private @NotNull Map<String, Object> createResult(@NotNull ScriptDebugger debugger, @NotNull ScriptDebugResult result,
+                                                      @NotNull InspectorObjects.Origin origin,
+                                                      @NotNull Map<String, Object> parameters) throws ScriptException {
+        if (result.isThrown()) {
+            return createExceptionResult(this.objects.createExceptionDetails(debugger, result.getValue(), origin));
+        }
 
-        result.put("result", isSet(parameters, "returnByValue") ? this.objects.createValueObject(context, console.getScope(), value)
-                                                                : this.objects.createRemoteObject(context, value, origin, isSet(parameters, "generatePreview")));
+        Map<String, Object> created = new LinkedHashMap<>();
 
-        return result;
+        created.put("result", isSet(parameters, "returnByValue") ? this.objects.createValueObject(debugger, result.getValue())
+                                                                 : this.objects.createRemoteObject(debugger, result.getValue(), origin,
+                                                                                                   isSet(parameters, "generatePreview")));
+
+        return created;
     }
 
     /**
-     * Converts a {@code CallArgument} of the Chrome DevTools Protocol to a script value.
+     * Converts a {@code CallArgument} of the Chrome DevTools Protocol to an argument of {@link ScriptDebugger#callFunction}; a value that the
+     * conversion creates is added to the temporaries.
      */
-    private @Nullable Object toScriptValue(@NotNull Context context, @NotNull Scriptable scope, @NotNull Map<String, Object> argument) {
+    private @Nullable Object toArgument(@NotNull ScriptDebugger debugger, @NotNull Map<String, Object> argument,
+                                        @NotNull List<ScriptDebugValue> temporaries) throws ScriptException {
         if (argument.get("objectId") instanceof String objectId) {
             return this.requireEntry(objectId).getValue();
         }
@@ -812,28 +839,26 @@ final class InspectorSession {
                 case "-Infinity" -> Double.NEGATIVE_INFINITY;
                 case "-0" -> -0.0;
                 default -> {
-                    if (!text.endsWith("n")) {
+                    if (!text.matches("-?\\d+n")) {
                         throw Exceptions.newIllegalArgumentException("Invalid unserializable value: {0}", text);
                     }
 
-                    yield new BigInteger(text.substring(0, text.length() - 1));
+                    ScriptDebugValue bigInt = debugger.evaluate(text).getValue();
+
+                    temporaries.add(bigInt);
+
+                    yield bigInt;
                 }
             };
         }
 
         if (!argument.containsKey("value")) {
-            return Undefined.instance;
+            return null;
         }
 
         Object value = argument.get("value");
 
-        return switch (value) {
-            case null -> null;
-            case Number number -> number.doubleValue();
-            case String text -> text;
-            case Boolean flag -> flag;
-            default -> NativeJSON.parse(context, scope, JsonWriterUtils.write(value), KEEPING_REVIVER);
-        };
+        return value == null ? ScriptFunction.NULL : value;
     }
 
     private @NotNull InspectorObjects.Entry requireEntry(@NotNull String objectId) {

@@ -21,25 +21,27 @@ import java.util.List;
  * Starts a live game on an installed map, runs it a few frames and runs a script with the game API on it: the script starts and runs its frames
  * inside a command dispatch of the game, after each game frame, and the map tile changes it queued apply after each of its frames, as at the
  * end of a frame start. A melee game has a human Terran and a computer Zerg with their start units;
- * a Use Map Settings game has the human alone and the map's locations.
+ * a Use Map Settings game has the human alone and the map's locations. Closing the scenario closes the script runtime.
  */
-final class LiveScriptGameScenario {
+final class LiveScriptGameScenario implements AutoCloseable {
     /**
      * The installed two-player map, relative to the installation.
      */
     private static final @NotNull String MAP_PATH = "Maps/(2)Bottleneck.scm";
+
     private static final @NotNull String PLAYER_NAME = "tester";
     private static final @NotNull String HUMAN_RACE = "terran";
     private static final @NotNull String COMPUTER_RACE = "zerg";
     private static final int HUMAN_SLOT = 0;
+
     private static final int GAME_SEED = 0x2F6A11;
     /**
      * The frames the game runs before the script starts, so that the start units are in place.
      */
     private static final int START_FRAMES = 8;
 
-    private final @NotNull ReplayRuntime gameRuntime;
     private final @NotNull LiveGame live;
+    private final @NotNull ReplayRuntime gameRuntime;
     private final @NotNull ScriptGameScenario script;
 
     /**
@@ -112,9 +114,34 @@ final class LiveScriptGameScenario {
         });
     }
 
+    /**
+     * @return the game of the scenario
+     */
     @NotNull Game getGame() {
         return this.gameRuntime.getGame();
     }
+
+    /**
+     * @return the script runtime
+     */
+    @NotNull ScriptRuntime getRuntime() {
+        return this.script.getRuntime();
+    }
+
+    /**
+     * @return the log lines of the script so far
+     */
+    @NotNull List<@NotNull String> getLines() {
+        return this.script.getLines();
+    }
+
+    /**
+     * @return the messages of the script's info lines so far
+     */
+    @NotNull List<@NotNull String> getInfoMessages() {
+        return this.script.getInfoMessages();
+    }
+
 
     /**
      * Runs one game frame, then the script's frame and the map tile changes it queued.
@@ -128,13 +155,6 @@ final class LiveScriptGameScenario {
             this.script.getRuntime().runFrame(frame);
             this.script.getRuntime().applyTerrainChanges();
         });
-    }
-
-    /**
-     * @return the script runtime
-     */
-    @NotNull ScriptRuntime getRuntime() {
-        return this.script.getRuntime();
     }
 
     /**
@@ -154,17 +174,9 @@ final class LiveScriptGameScenario {
         this.script.getRuntime().callLocalFrame(this.getGame().getCurrentFrame());
     }
 
-    /**
-     * @return the log lines of the script so far
-     */
-    @NotNull List<@NotNull String> getLines() {
-        return this.script.getLines();
-    }
 
-    /**
-     * @return the messages of the script's info lines so far
-     */
-    @NotNull List<@NotNull String> getInfoMessages() {
-        return this.script.getInfoMessages();
+    @Override
+    public void close() {
+        this.script.close();
     }
 }

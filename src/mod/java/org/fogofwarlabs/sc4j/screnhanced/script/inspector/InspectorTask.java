@@ -6,8 +6,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Represents a request of a DevTools session that runs on the game thread between frames. The game thread and the session's timeout each claim
- * the task before they answer it, so that exactly one of them does.
+ * Represents a request of a DevTools session that runs on the game thread between frames or within a pause of the debugger. The thread that
+ * runs it and the session's timeout each claim the task before they answer it, so that exactly one of them does.
  */
 final class InspectorTask {
     private final @NotNull InspectorSession session;

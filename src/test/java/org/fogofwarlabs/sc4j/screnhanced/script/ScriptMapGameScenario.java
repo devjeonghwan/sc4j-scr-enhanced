@@ -23,9 +23,9 @@ import java.util.*;
 /**
  * Packs a main script into an installed two-player map, starts a live melee game of a human Terran and a computer Zerg on the packed map and
  * advances it frame by frame; the game's {@link ScriptSimulationPlugin} runs the script. After each frame the scenario collects the texts
- * the script printed that start with {@value #PRINT_PREFIX}, once each.
+ * the script printed that start with {@value #PRINT_PREFIX}, once each. Closing the scenario closes the game's simulation plugins.
  */
-final class ScriptMapGameScenario {
+final class ScriptMapGameScenario implements AutoCloseable {
     /**
      * The prefix of the printed texts the scenario collects.
      */
@@ -36,8 +36,10 @@ final class ScriptMapGameScenario {
      */
     private static final @NotNull String MAP_PATH = "Maps/(2)Bottleneck.scm";
     private static final @NotNull String PACKED_MAP_NAME = "script-bottleneck.scm";
+
     private static final @NotNull String MAIN_NAME = "main.js";
     private static final @NotNull String MANIFEST = "{\"name\": \"Test\", \"main\": \"" + MAIN_NAME + "\", \"api\": \"1\"}";
+
     private static final @NotNull String PLAYER_NAME = "tester";
     private static final @NotNull String HUMAN_RACE = "terran";
     private static final @NotNull String COMPUTER_RACE = "zerg";
@@ -96,8 +98,7 @@ final class ScriptMapGameScenario {
      * @param protectedMap whether the packed map is protected, with the main script in protected form
      * @return the packed map
      */
-    static @NotNull Path packMap(@NotNull Path folder, @NotNull String mainSource, @NotNull Map<String, byte[]> resources,
-                                 boolean protectedMap) throws IOException {
+    static @NotNull Path packMap(@NotNull Path folder, @NotNull String mainSource, @NotNull Map<String, byte[]> resources, boolean protectedMap) throws IOException {
         Path map = ExternalInput.INSTALLATION.getPath().resolve(MAP_PATH);
         ScriptPackage scriptPackage = ScriptPackage.create(ScriptManifest.parse(MANIFEST.getBytes(StandardCharsets.UTF_8)),
                                                            Map.of(MAIN_NAME, mainSource.getBytes(StandardCharsets.UTF_8)), resources);
@@ -150,6 +151,15 @@ final class ScriptMapGameScenario {
                 prints.add(text.substring(start + PRINT_PREFIX.length()));
             }
         }
+    }
+
+    /**
+     * Closes the simulation plugins of a game, which close their script runtimes.
+     *
+     * @param game the game
+     */
+    static void closePlugins(@NotNull Game game) {
+        game.closeSimulationPlugins();
     }
 
 
@@ -229,5 +239,13 @@ final class ScriptMapGameScenario {
     private void stepFrame() {
         LiveMapGameScenario.stepFrame(this.gameRuntime, this.live);
         collectPrints(this.getGame(), this.prints);
+    }
+
+    /**
+     * Closes the simulation plugins of the game.
+     */
+    @Override
+    public void close() {
+        closePlugins(this.getGame());
     }
 }

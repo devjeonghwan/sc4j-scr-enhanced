@@ -118,7 +118,8 @@ final class WebSocketConnectionTest {
         Assertions.assertEquals(WebSocketConnection.CLOSE_UNSUPPORTED_DATA,
                                 readCloseCode(readAndCollect(createClientFrame(true, WebSocketConnection.OPCODE_BINARY, text("a")), null)));
         Assertions.assertEquals(WebSocketConnection.CLOSE_INVALID_DATA,
-                                readCloseCode(readAndCollect(createClientFrame(true, WebSocketConnection.OPCODE_TEXT, new byte[]{(byte) 0xC3}), null)));
+                                readCloseCode(readAndCollect(createClientFrame(true, WebSocketConnection.OPCODE_TEXT, new byte[]{(byte) 0xC3}),
+                                                             null)));
         Assertions.assertEquals(WebSocketConnection.CLOSE_TOO_BIG,
                                 readCloseCode(readAndCollect(createClientFrame(true, WebSocketConnection.OPCODE_TEXT, new byte[LIMIT + 1]), null)));
     }

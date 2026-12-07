@@ -19,35 +19,44 @@ import java.util.*;
  * <p>
  * The server refuses, with status 403, a request whose {@code Host} header names no loopback host ({@code localhost}, {@code 127.0.0.1} or
  * {@code [::1]}), so that a web page cannot reach it through a DNS name bound to this machine, and a request with an {@code Origin} header other
- * than that of DevTools ({@code devtools://}), so that a web page cannot open a session. The target id is random, so that a client must read it
- * from the discovery first.
+ * than that of DevTools ({@code devtools://}) or of a page on this machine ({@code http://127.0.0.1} or {@code http://localhost}, any port),
+ * so that a web page from elsewhere cannot open a session. The target id is random, so that a client must read it from the discovery first.
  * <p>
  * One thread accepts connections; each connection runs on a thread of its own.
  */
 final class InspectorServer implements Closeable {
     private static final @NotNull String ACCEPT_THREAD_NAME = "sc4j-devtools-server";
     private static final @NotNull String CONNECTION_THREAD_NAME = "sc4j-devtools-connection";
+
     private static final int BACKLOG = 16;
     private static final int REQUEST_TIMEOUT_MILLISECONDS = 10_000;
+
     private static final int MAXIMUM_HEADER_LENGTH = 16 * 1024;
-    private static final int WEB_SOCKET_KEY_LENGTH = 16;
     private static final @NotNull String LINE_END = "\r\n";
     private static final @NotNull String HEADER_END = "\r\n\r\n";
     private static final @NotNull String GET_METHOD = "GET";
     private static final @NotNull String HTTP_VERSION_PREFIX = "HTTP/1.";
-    private static final @NotNull String VERSION_PATH = "/json/version";
-    private static final @NotNull List<@NotNull String> LIST_PATHS = List.of("/json", "/json/list");
+    private static final @NotNull String JSON_TYPE = "application/json; charset=UTF-8";
+    private static final @NotNull String TEXT_TYPE = "text/plain; charset=UTF-8";
+
     private static final @NotNull List<@NotNull String> LOOPBACK_HOSTS = List.of("localhost", ScriptInspector.HOST, "[::1]");
     private static final @NotNull String DEVTOOLS_ORIGIN_PREFIX = "devtools://";
+    private static final @NotNull String HTTP_ORIGIN_PREFIX = "http://";
+    private static final @NotNull List<@NotNull String> LOOPBACK_ORIGIN_HOSTS = List.of(ScriptInspector.HOST, "localhost");
+    private static final int LARGEST_PORT = 0xFFFF;
+    private static final int LARGEST_PORT_DIGITS = 5;
+
+    private static final int WEB_SOCKET_KEY_LENGTH = 16;
     private static final @NotNull String WEB_SOCKET_UPGRADE = "websocket";
     private static final @NotNull String UPGRADE_TOKEN = "upgrade";
+
+    private static final @NotNull String VERSION_PATH = "/json/version";
+    private static final @NotNull List<@NotNull String> LIST_PATHS = List.of("/json", "/json/list");
     private static final @NotNull String BROWSER_NAME = "SC:R Enhanced";
     private static final @NotNull String PROTOCOL_VERSION = "1.3";
     private static final @NotNull String TARGET_TITLE = "SC:R Enhanced script";
     private static final @NotNull String TARGET_DESCRIPTION = "The console of the map script of SC:R Enhanced";
     private static final @NotNull String COMPATIBLE_FRONTEND_URL = "devtools://devtools/bundled/inspector.html?experiments=true&v8only=true&ws=";
-    private static final @NotNull String JSON_TYPE = "application/json; charset=UTF-8";
-    private static final @NotNull String TEXT_TYPE = "text/plain; charset=UTF-8";
 
     /**
      * An HTTP request line and its headers.
@@ -66,6 +75,7 @@ final class InspectorServer implements Closeable {
         /**
          * Finds a header by name, in any case.
          *
+         * @param name the name of the header
          * @return the value, the values of a repeated header joined with commas, or {@code null} if the request has no such header
          */
         private @Nullable String findHeader(@NotNull String name) {
@@ -104,7 +114,9 @@ final class InspectorServer implements Closeable {
     /**
      * Reads the request line and headers of an HTTP request.
      *
+     * @param input the stream of the connection
      * @return the request, or {@code null} if it is not an HTTP/1.x request or its header is too long
+     * @throws IOException if the stream cannot be read
      */
     private static @Nullable HttpRequest readRequest(@NotNull InputStream input) throws IOException {
         ByteArrayOutputStream header = new ByteArrayOutputStream();
@@ -177,16 +189,46 @@ final class InspectorServer implements Closeable {
 
     /**
      * Tells whether an {@code Origin} header lets a request in: none, as from {@code chrome://inspect} and other clients that are no web page,
-     * or that of DevTools.
+     * that of DevTools ({@code devtools://...}), or that of a page on this machine: exactly {@code http://127.0.0.1} or
+     * {@code http://localhost}, with any port from 1 to {@value #LARGEST_PORT} written without a leading zero; no user name, no other host,
+     * no path.
      *
      * @param origin the value of the header, or {@code null} if the request has none
      * @return {@code true} if the request may reach the server, {@code false} otherwise
      */
     static boolean isAllowedOrigin(@Nullable String origin) {
-        return origin == null || origin.startsWith(DEVTOOLS_ORIGIN_PREFIX);
+        if (origin == null || origin.startsWith(DEVTOOLS_ORIGIN_PREFIX)) {
+            return true;
+        }
+
+        if (!origin.startsWith(HTTP_ORIGIN_PREFIX)) {
+            return false;
+        }
+
+        String authority = origin.substring(HTTP_ORIGIN_PREFIX.length());
+        int portSeparator = authority.indexOf(':');
+        String host = portSeparator < 0 ? authority : authority.substring(0, portSeparator);
+
+        return LOOPBACK_ORIGIN_HOSTS.contains(host) && (portSeparator < 0 || isPort(authority.substring(portSeparator + 1)));
     }
 
-    private static void writeResponse(@NotNull OutputStream output, @NotNull String status, @NotNull String type, @NotNull String body) throws IOException {
+    /**
+     * Tells whether a text is the port of an origin: digits without a leading zero, from 1 to {@value #LARGEST_PORT}.
+     */
+    private static boolean isPort(@NotNull String text) {
+        if (text.isEmpty() || text.length() > LARGEST_PORT_DIGITS || text.charAt(0) == '0') {
+            return false;
+        }
+
+        if (!text.chars().allMatch(character -> character >= '0' && character <= '9')) {
+            return false;
+        }
+
+        return Integer.parseInt(text) <= LARGEST_PORT;
+    }
+
+    private static void writeResponse(@NotNull OutputStream output, @NotNull String status, @NotNull String type,
+                                      @NotNull String body) throws IOException {
         byte[] content = body.getBytes(StandardCharsets.UTF_8);
         String header = "HTTP/1.1 " + status + LINE_END +
                         "Content-Type: " + type + LINE_END +
@@ -272,7 +314,9 @@ final class InspectorServer implements Closeable {
             }
 
             if (request.path.equals(VERSION_PATH)) {
-                writeResponse(output, "200 OK", JSON_TYPE, JsonWriterUtils.write(Map.of("Browser", BROWSER_NAME, "Protocol-Version", PROTOCOL_VERSION)));
+                Map<String, Object> version = Map.of("Browser", BROWSER_NAME, "Protocol-Version", PROTOCOL_VERSION);
+
+                writeResponse(output, "200 OK", JSON_TYPE, JsonWriterUtils.write(version));
             } else if (LIST_PATHS.contains(request.path)) {
                 writeResponse(output, "200 OK", JSON_TYPE, JsonWriterUtils.write(List.of(this.createTarget())));
             } else if (request.path.equals("/" + this.targetId) && WEB_SOCKET_UPGRADE.equalsIgnoreCase(request.findHeader("Upgrade"))) {
@@ -309,9 +353,8 @@ final class InspectorServer implements Closeable {
         output.flush();
         socket.setSoTimeout(0);
 
-        InspectorSession session = new InspectorSession(this.inspector, socket, new WebSocketConnection(input, output,
-                                                                                                        InspectorSession.MAXIMUM_MESSAGE_LENGTH),
-                                                        this.targetId);
+        WebSocketConnection connection = new WebSocketConnection(input, output, InspectorSession.MAXIMUM_MESSAGE_LENGTH);
+        InspectorSession session = new InspectorSession(this.inspector, socket, connection, this.targetId);
 
         this.inspector.addSession(session);
         session.run();

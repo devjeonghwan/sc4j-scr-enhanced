@@ -28,6 +28,19 @@ def modResources = file('src/mod/resources')
 def overlayLock = file('overlay.lock')
 def overlayBase = file('overlay-base')
 def cloneRoot = layout.buildDirectory.dir('clone')
+// The script runtime runs on the engine's script host, which loads the full wasmtime library of this platform from <folder>/lib, the folder of
+// an extracted wasmtime C API release archive named by the Gradle property sc4j.wasmtime.dir or the environment variable SC4J_WASMTIME_DIR.
+// The tests and the script tool hand it to their JVM and fail without it.
+def wasmtimeFolder = providers.gradleProperty('sc4j.wasmtime.dir').orElse(providers.environmentVariable('SC4J_WASMTIME_DIR'))
+def wasmtimeLibraryArguments = { String taskPath ->
+    {
+        if (!wasmtimeFolder.isPresent()) {
+            throw new GradleException(taskPath + ' needs the wasmtime C API folder: set the Gradle property sc4j.wasmtime.dir or the environment ' +
+                                      'variable SC4J_WASMTIME_DIR.')
+        }
+        ['-Dorg.fogofwarlabs.sc4j.wasmtime.librarypath=' + new File(wasmtimeFolder.get(), 'lib').absolutePath]
+    } as CommandLineArgumentProvider
+}
 
 sourceSets {
     // The clone tool (src/clone/java): ScrModClone, the overlay and its lock (CloneOverlay). It runs at build time only.
@@ -51,8 +64,6 @@ sourceSets {
 sc4jMod {
     id = 'scr-enhanced'
     sourceSets = [project.sourceSets.mod]
-    // The licence of the bundled Rhino joins LICENSE and NOTICE in META-INF/.
-    licenses.setFrom(files('LICENSE', 'NOTICE', 'licenses/MPL-2.0.txt'))
 }
 
 // The third-party libraries of the SC:R mod modules (LWJGL, FFmpeg/JavaCPP, ...), resolved from the modules themselves so that the clone
@@ -79,24 +90,6 @@ def scrModJarFiles = configurations.resolvable('scrModJarFiles') {
     attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, 'sc4j-mod-jar'))
 }
 
-// The libraries that scr-enhanced.jar carries (Rhino, the script engine of SC:R Enhanced Script): a mod's class loader holds only the mod jar,
-// so their classes go into the jar. The mod and the tests compile against them.
-def bundledLibraryDependencies = configurations.dependencyScope('bundledLibraries')
-def bundledLibraryFiles = configurations.resolvable('bundledLibraryFiles') {
-    extendsFrom bundledLibraryDependencies.get()
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
-        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
-        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
-    }
-}
-configurations.named('modImplementation') {
-    extendsFrom bundledLibraryDependencies.get()
-}
-configurations.named('testImplementation') {
-    extendsFrom bundledLibraryDependencies.get()
-}
-
 // The mod's own classes (package org.fogofwarlabs.sc4j.screnhanced) without the clone, for the unit tests of those classes.
 def enhancedClasses = tasks.register('enhancedClasses', Sync) {
     description = "Copies the mod's own compiled classes, without the clone of the SC:R mod, for the tests."
@@ -108,13 +101,16 @@ def enhancedClasses = tasks.register('enhancedClasses', Sync) {
 dependencies {
     cloneImplementation engineModule('sc4j-base')
 
-    // The mod API and the base: at run time the runtime provides them, scr-enhanced.jar does not hold them (like scr.jar).
+    // The mod API, the base and the script host: at run time the runtime provides them, scr-enhanced.jar does not hold them (like scr.jar).
     modImplementation engineModule('sc4j-base')
+    modImplementation engineModule('sc4j-engine-script')
     modImplementation scrLibraries
 
     testImplementation sourceSets.clone.output
     testImplementation files(enhancedClasses)
     testImplementation engineModule('sc4j-runtime')
+    // The script host of the script runtime.
+    testImplementation engineModule('sc4j-engine-script')
     // The runtime's command line and exit codes, which the runs of the install tests use.
     testImplementation engineModule('sc4j-runtime-link')
     // The SC:R mod's entry, the mod the patch is compared with.
@@ -139,8 +135,6 @@ dependencies {
 
     scrModuleNames.each { name -> scrModules scrModule(name) }
     scrModJar scrModule('scr')
-
-    bundledLibraries 'org.mozilla:rhino:1.8.1'
 }
 
 // The clone tool's tasks. A failure of the tool (a changed SC:R mod file under an overlay file, an overlay file the lock does not record)
@@ -209,7 +203,7 @@ tasks.named('processModResources') {
 // The script tool (ScriptTool) with the mod's classes and libraries, relative paths from the repository root: --args="init <folder>",
 // "check <folder>", "pack <map> --script <folder> -o <output> [--protect]", "unpack <map> -o <folder>",
 // "trace <source map> --at <script>:<line>", "trace <source map> --log <file>" or
-// "run <map> --script <folder> [--melee] [--watch] [--inspect[=<port>]] [--install <folder>]". run starts SC:R Enhanced of the install that
+// "run <map> --script <folder> [--melee] [--watch] [--install <folder>]". run starts SC:R Enhanced of the install that
 // installMod uses (sc4jMod.install) unless --install names another; run installMod first.
 tasks.register('runScriptTool', JavaExec) {
     description = 'Runs the script tool: init, check, pack, unpack, trace or run (--args passes the command).'
@@ -222,14 +216,10 @@ tasks.register('runScriptTool', JavaExec) {
             install.isPresent() ? ['-Dsc4j.install=' + install.get().asFile.absolutePath] : []
         } as CommandLineArgumentProvider
     )
+    jvmArgumentProviders.add(wasmtimeLibraryArguments(path))
 }
 
-def modJar = tasks.named('jar') {
-    // The classes of the bundled libraries, without their jar metadata; the licence texts come from licenses/ (sc4jMod.licenses).
-    from({ bundledLibraryFiles.get().collect { file -> zipTree(file) } }) {
-        exclude 'META-INF/**', 'module-info.class'
-    }
-}
+def modJar = tasks.named('jar')
 
 // The tests read scr-enhanced.jar and scr.jar as a user's mods/ folder has them.
 tasks.withType(Test).configureEach {
@@ -244,5 +234,6 @@ tasks.withType(Test).configureEach {
     // The local image map check: the folder of raw test maps (-Psc4j.screnhanced.imageMaps=<folder>), outside the repository.
     systemProperty 'sc4j.screnhanced.imageMaps', providers.gradleProperty('sc4j.screnhanced.imageMaps').getOrElse('')
     jvmArgs '--enable-native-access=ALL-UNNAMED'
+    jvmArgumentProviders.add(wasmtimeLibraryArguments(path))
     maxHeapSize = '4g'
 }

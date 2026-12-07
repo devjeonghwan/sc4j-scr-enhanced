@@ -194,6 +194,15 @@ final class ScriptRunnerTest {
     }
 
     @Test
+    void a_lan_run_refuses_the_devtools_console(@TempDir @NotNull Path folder) throws IOException {
+        Path install = writeInstall(folder);
+        Path map = writeMap(folder);
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                                () -> new ScriptRunner(install, map, folder.resolve("script"), false, true, 9340, new RecordingStarter(0)));
+    }
+
+    @Test
     void create_command_should_host_a_lan_run_as_a_lan_game(@TempDir @NotNull Path folder) throws IOException {
         Path install = writeInstall(folder);
         Path map = writeMap(folder);

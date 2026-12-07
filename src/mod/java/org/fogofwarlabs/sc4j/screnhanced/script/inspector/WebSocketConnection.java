@@ -329,7 +329,8 @@ final class WebSocketConnection {
         if (payload.length <= LARGEST_SHORT_LENGTH) {
             header = new byte[]{(byte) (FINAL_BIT | opcode), (byte) payload.length};
         } else if (payload.length <= LARGEST_MEDIUM_LENGTH) {
-            header = new byte[]{(byte) (FINAL_BIT | opcode), (byte) MEDIUM_LENGTH_MARKER, (byte) (payload.length >>> BYTE_BITS), (byte) payload.length};
+            header = new byte[]{(byte) (FINAL_BIT | opcode), (byte) MEDIUM_LENGTH_MARKER,
+                                (byte) (payload.length >>> BYTE_BITS), (byte) payload.length};
         } else {
             header    = new byte[LONG_HEADER_LENGTH];
             header[0] = (byte) (FINAL_BIT | opcode);

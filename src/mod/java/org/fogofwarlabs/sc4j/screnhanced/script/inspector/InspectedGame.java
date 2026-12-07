@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
+import org.fogofwarlabs.sc4j.engine.script.ScriptDebugger;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptCompiledMapUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptConsole;
@@ -12,11 +13,13 @@ import java.util.*;
 
 /**
  * Represents the game that the inspector is attached to: its script runtime, the console on it and the execution contexts that DevTools
- * evaluates in. A single-player game has a shared context, the default one, and a local context; any other game has the local context only.
+ * evaluates in. A single-player game has a shared context, the default one, and a local context; any other game, such as a replay, has the
+ * local context only.
  */
 final class InspectedGame {
     private static final @NotNull String SHARED_NAME = "Shared code";
     private static final @NotNull String LOCAL_NAME = "Local code";
+
     private static final @NotNull String SCRIPT_ID_SEPARATOR = "/";
 
     /**
@@ -52,7 +55,7 @@ final class InspectedGame {
         }
 
         /**
-         * @return {@code true} if console code runs as local code in the context, {@code false} if it runs as shared code
+         * @return {@code true} if console code runs as local code in the context, {@code false} otherwise
          */
         boolean isLocal() {
             return this.local;
@@ -131,6 +134,13 @@ final class InspectedGame {
      */
     @NotNull ScriptConsole getConsole() {
         return this.console;
+    }
+
+    /**
+     * @return the debugger of the runtime's machine
+     */
+    @NotNull ScriptDebugger getDebugger() {
+        return this.console.getDebugger();
     }
 
     /**

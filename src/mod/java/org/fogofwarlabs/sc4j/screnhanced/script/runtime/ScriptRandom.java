@@ -1,7 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
-import org.mozilla.javascript.EcmaError;
-import org.mozilla.javascript.ScriptRuntime;
+import org.fogofwarlabs.sc4j.engine.script.ScriptErrorType;
+import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 
 /**
  * Generates the random numbers of a script runtime with SplitMix64: the state advances by a fixed odd constant and each output is the mixed
@@ -45,11 +45,11 @@ final class ScriptRandom {
      * Generates the next 64 random bits.
      *
      * @return the next random {@code long}
-     * @throws EcmaError if the generator is locked
+     * @throws ScriptException if the generator is locked
      */
-    long nextLong() {
+    long nextLong() throws ScriptException {
         if (this.locked) {
-            throw ScriptRuntime.typeError("Local code cannot draw random numbers.");
+            throw new ScriptException(ScriptErrorType.TYPE_ERROR, "Local code cannot draw random numbers.");
         }
 
         this.state += STATE_INCREMENT;
@@ -66,8 +66,9 @@ final class ScriptRandom {
      * Generates a random number from the upper 53 bits of {@link #nextLong()}.
      *
      * @return a random number at least {@code 0} and less than {@code 1}
+     * @throws ScriptException if the generator is locked
      */
-    double nextDouble() {
+    double nextDouble() throws ScriptException {
         return (this.nextLong() >>> DOUBLE_SHIFT) * DOUBLE_UNIT;
     }
 
@@ -77,8 +78,9 @@ final class ScriptRandom {
      *
      * @param bound the bound, positive
      * @return a random integer at least {@code 0} and less than {@code bound}
+     * @throws ScriptException if the generator is locked
      */
-    long nextLong(long bound) {
+    long nextLong(long bound) throws ScriptException {
         long bits = this.nextLong() >>> 1;
         long value = bits % bound;
 

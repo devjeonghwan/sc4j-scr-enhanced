@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -71,11 +72,18 @@ final class InspectorServerTest {
     }
 
     @Test
-    void is_allowed_origin_should_accept_no_origin_and_devtools_only() {
-        Assertions.assertTrue(InspectorServer.isAllowedOrigin(null));
-        Assertions.assertTrue(InspectorServer.isAllowedOrigin("devtools://devtools"));
+    void is_allowed_origin_should_accept_no_origin_devtools_and_the_loopback_pages_only() {
+        for (String origin : Arrays.asList(null, "devtools://devtools", "http://127.0.0.1", "http://127.0.0.1:9339", "http://localhost",
+                                           "http://localhost:65535")) {
+            Assertions.assertTrue(InspectorServer.isAllowedOrigin(origin), origin);
+        }
 
-        for (String origin : List.of("https://evil.example", "http://127.0.0.1:9339", "null", "chrome-extension://abc")) {
+        for (String origin : List.of("https://evil.example", "null", "chrome-extension://abc", "http://localhost.evil.com",
+                                     "http://localhost.evil.com:9339", "http://127.0.0.1.evil", "http://127.0.0.1.evil:9339",
+                                     "http://user@127.0.0.1:9339", "http://127.0.0.1@evil.example", "http://localhost:9339/path",
+                                     "http://127.0.0.1:", "http://127.0.0.1:65536", "http://127.0.0.1:123456", "http://127.0.0.1:-1",
+                                     "https://127.0.0.1:9339", "http://127.0.0.2:9339", "http://[::1]:9339", "HTTP://LOCALHOST:9339",
+                                     "http://127.0.0.1:0", "http://localhost:00080", "http://127.0.0.1:09339", "http://localhost:99999")) {
             Assertions.assertFalse(InspectorServer.isAllowedOrigin(origin), origin);
         }
     }

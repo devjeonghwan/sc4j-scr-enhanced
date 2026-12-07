@@ -9,9 +9,6 @@ import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.ClassicDatRegion;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.mozilla.javascript.Context;
-import org.mozilla.javascript.Scriptable;
-import org.mozilla.javascript.ScriptableObject;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -452,57 +449,55 @@ public final class ScriptDatTables {
     }
 
     /**
-     * Creates the tables the prelude makes the methods of the type objects from: an array with one object per table, {@code name} (its name under
-     * {@code core.dat}), {@code type} (the name of its type objects' table) and {@code columns}, one object per column with {@code name},
+     * Creates the tables the prelude makes the methods of the type objects from: a list with one record per table, {@code name} (its name under
+     * {@code core.dat}), {@code type} (the name of its type objects' table) and {@code columns}, one record per column with {@code name},
      * {@code reference} (the name of the referred type table, or {@code null}), {@code none} (the id of no object, {@code -1} for a reference
-     * that always names one), {@code writable} and {@code flags} (an array of {@code name} and {@code mask}, {@code null} for a column that is no
-     * flag column).
+     * that always names one), {@code writable} and {@code flags} (a list of records of {@code name} and {@code mask}, {@code null} for a column
+     * that is no flag column).
      *
-     * @param context the current context
-     * @param scope   the scope of the created objects
-     * @return the created array
+     * @return the created list
      */
-    public static @NotNull Scriptable createPreludeTables(@NotNull Context context, @NotNull Scriptable scope) {
-        List<Object> tables = new ArrayList<>();
+    public static @NotNull List<Map<String, Object>> createPreludeTables() {
+        List<Map<String, Object>> tables = new ArrayList<>();
 
         for (Table table : TABLES) {
-            List<Object> columns = new ArrayList<>();
+            List<Map<String, Object>> columns = new ArrayList<>();
 
             for (Column column : table.getColumns()) {
-                Scriptable values = context.newObject(scope);
+                Map<String, Object> values = new LinkedHashMap<>();
                 Reference reference = column.getReference();
 
-                ScriptableObject.putProperty(values, "name", column.getName());
-                ScriptableObject.putProperty(values, "reference", reference == null ? null : reference.getTypeName());
-                ScriptableObject.putProperty(values, "none", (double) (reference == null ? NOT_NULLABLE : reference.getNoneId()));
-                ScriptableObject.putProperty(values, "writable", column.isWritable());
-                ScriptableObject.putProperty(values, "flags", column.getFlags().isEmpty() ? null : createFlags(context, scope, column));
+                values.put("name", column.getName());
+                values.put("reference", reference == null ? null : reference.getTypeName());
+                values.put("none", reference == null ? NOT_NULLABLE : reference.getNoneId());
+                values.put("writable", column.isWritable());
+                values.put("flags", column.getFlags().isEmpty() ? null : createFlags(column));
                 columns.add(values);
             }
 
-            Scriptable values = context.newObject(scope);
+            Map<String, Object> values = new LinkedHashMap<>();
 
-            ScriptableObject.putProperty(values, "name", table.getName());
-            ScriptableObject.putProperty(values, "type", table.getType().getTypeName());
-            ScriptableObject.putProperty(values, "columns", context.newArray(scope, columns.toArray()));
+            values.put("name", table.getName());
+            values.put("type", table.getType().getTypeName());
+            values.put("columns", columns);
             tables.add(values);
         }
 
-        return context.newArray(scope, tables.toArray());
+        return tables;
     }
 
-    private static @NotNull Scriptable createFlags(@NotNull Context context, @NotNull Scriptable scope, @NotNull Column column) {
-        List<Object> flags = new ArrayList<>();
+    private static @NotNull List<Map<String, Object>> createFlags(@NotNull Column column) {
+        List<Map<String, Object>> flags = new ArrayList<>();
 
         for (Flag flag : column.getFlags()) {
-            Scriptable values = context.newObject(scope);
+            Map<String, Object> values = new LinkedHashMap<>();
 
-            ScriptableObject.putProperty(values, "name", flag.getName());
-            ScriptableObject.putProperty(values, "mask", (double) Integer.toUnsignedLong(flag.getMask()));
+            values.put("name", flag.getName());
+            values.put("mask", Integer.toUnsignedLong(flag.getMask()));
             flags.add(values);
         }
 
-        return context.newArray(scope, flags.toArray());
+        return flags;
     }
 
     /**

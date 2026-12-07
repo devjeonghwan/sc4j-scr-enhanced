@@ -1,6 +1,8 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
+import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.sprite.*;
@@ -9,10 +11,6 @@ import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.visibility.SpriteVisibility;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.mozilla.javascript.Context;
-import org.mozilla.javascript.EcmaError;
-import org.mozilla.javascript.ScriptRuntime;
-import org.mozilla.javascript.Scriptable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,68 +67,65 @@ final class ScriptSpriteCore {
     /**
      * Defines the functions of {@code core.sprite}.
      *
-     * @param namespace the namespace object
-     * @param global    the global scope
+     * @param namespace the namespace
      */
-    void defineSprites(@NotNull Scriptable namespace, @NotNull Scriptable global) {
-        ScriptCoreUtils.defineFunction(global, namespace, "getCapacity", 0,
-                                       (context, scope, thisObject, arguments) -> (double) this.getSpritePool().getCapacity());
-        ScriptCoreUtils.defineFunction(global, namespace, "getIds", 0, (context, scope, thisObject, arguments) -> {
+    void defineSprites(@NotNull ScriptCoreNamespace namespace) {
+        namespace.define("getCapacity", 0, call -> (double) this.getSpritePool().getCapacity());
+        namespace.define("getIds", 0, call -> {
             SpritePool pool = this.getSpritePool();
-            List<Object> ids = new ArrayList<>();
+            List<Integer> ids = new ArrayList<>();
 
             for (int id = 0; id < pool.getCapacity(); id++) {
                 if (pool.isAllocated(id)) {
-                    ids.add((double) id);
+                    ids.add(id);
                 }
             }
 
-            return context.newArray(global, ids.toArray());
+            return ids;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "exists", 1, (context, scope, thisObject, arguments) -> {
-            int id = ScriptCoreUtils.readInteger(arguments, 0);
+        namespace.define("exists", 1, call -> {
+            int id = call.getInt(0);
             SpritePool pool = this.getSpritePool();
 
             return id >= 0 && id < pool.getCapacity() && pool.isAllocated(id);
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getGeneration", 1, (context, scope, thisObject, arguments) -> {
+        namespace.define("getGeneration", 1, call -> {
             SpritePool pool = this.getSpritePool();
-            int id = ScriptCoreUtils.requireId("sprite slot", ScriptCoreUtils.readInteger(arguments, 0), pool.getCapacity());
+            int id = ScriptCoreUtils.requireId("sprite slot", call.getInt(0), pool.getCapacity());
 
             return (double) pool.getGeneration(id);
         });
 
-        this.defineSpriteRead(namespace, global, "getType", Sprite::getSpriteTypeId);
-        this.defineSpriteRead(namespace, global, "getX", Sprite::getX);
-        this.defineSpriteRead(namespace, global, "getY", Sprite::getY);
-        this.defineSpriteRead(namespace, global, "getOwner", Sprite::getOwner);
-        this.defineSpriteRead(namespace, global, "getElevation", Sprite::getElevationLevel);
-        this.defineSpriteRead(namespace, global, "getFlags", Sprite::getFlags);
-        this.defineSpriteRead(namespace, global, "getVisibilityFlags", Sprite::getVisibilityFlags);
-        this.defineSpriteRead(namespace, global, "getMainImage", sprite -> this.toImageId(sprite.getMainImage()));
-        ScriptCoreUtils.defineFunction(global, namespace, "getImages", 1, (context, scope, thisObject, arguments) -> {
-            Sprite sprite = this.readSprite(arguments, 0);
+        this.defineSpriteRead(namespace, "getType", Sprite::getSpriteTypeId);
+        this.defineSpriteRead(namespace, "getX", Sprite::getX);
+        this.defineSpriteRead(namespace, "getY", Sprite::getY);
+        this.defineSpriteRead(namespace, "getOwner", Sprite::getOwner);
+        this.defineSpriteRead(namespace, "getElevation", Sprite::getElevationLevel);
+        this.defineSpriteRead(namespace, "getFlags", Sprite::getFlags);
+        this.defineSpriteRead(namespace, "getVisibilityFlags", Sprite::getVisibilityFlags);
+        this.defineSpriteRead(namespace, "getMainImage", sprite -> this.toImageId(sprite.getMainImage()));
+        namespace.define("getImages", 1, call -> {
+            Sprite sprite = this.readSprite(call, 0);
             SpriteImagePool pool = this.getImagePool();
-            List<Object> ids = new ArrayList<>();
+            List<Integer> ids = new ArrayList<>();
 
             for (SpriteImage image : sprite.getImages()) {
                 if (image.getPool() == pool) {
-                    ids.add((double) image.getIndex());
+                    ids.add(image.getIndex());
                 }
             }
 
-            return context.newArray(global, ids.toArray());
+            return ids;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "createEffect", 5, (context, scope, thisObject, arguments) -> {
+        namespace.define("createEffect", 5, call -> {
             this.scriptGame.checkWritable();
 
             Game game = this.scriptGame.getGame();
-            int spriteType = ScriptCoreUtils.requireId("sprite type", ScriptCoreUtils.readInteger(arguments, 0),
-                                                       this.scriptGame.getContentCore().getSpriteTypeCount());
-            int x = ScriptCoreUtils.requireId("x", ScriptCoreUtils.readInteger(arguments, 1), game.getMap().getWidth() * TerrainTileset.TILE_SIZE);
-            int y = ScriptCoreUtils.requireId("y", ScriptCoreUtils.readInteger(arguments, 2), game.getMap().getHeight() * TerrainTileset.TILE_SIZE);
-            int owner = ScriptCoreUtils.requireId("player", ScriptCoreUtils.readInteger(arguments, 3), PlayerTable.PLAYER_SLOTS);
-            int elevation = ScriptCoreUtils.requireId("elevation", ScriptCoreUtils.readInteger(arguments, 4), MAXIMUM_ELEVATION + 1);
+            int spriteType = ScriptCoreUtils.requireId("sprite type", call.getInt(0), this.scriptGame.getContentCore().getSpriteTypeCount());
+            int x = ScriptCoreUtils.requireId("x", call.getInt(1), game.getMap().getWidth() * TerrainTileset.TILE_SIZE);
+            int y = ScriptCoreUtils.requireId("y", call.getInt(2), game.getMap().getHeight() * TerrainTileset.TILE_SIZE);
+            int owner = ScriptCoreUtils.requireId("player", call.getInt(3), PlayerTable.PLAYER_SLOTS);
+            int elevation = ScriptCoreUtils.requireId("elevation", call.getInt(4), MAXIMUM_ELEVATION + 1);
             SpriteEffect effect = game.getIscriptExecutor().createSpriteEffect(spriteType, x, y, owner, this.scriptGame.getInstructionLimit());
 
             if (effect == null) {
@@ -144,31 +139,31 @@ final class ScriptSpriteCore {
 
             return (double) sprite.getPoolIndex();
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "remove", 1, (context, scope, thisObject, arguments) -> {
+        namespace.define("remove", 1, call -> {
             this.scriptGame.checkWritable();
 
-            return this.removeEffect(this.readSprite(arguments, 0));
+            return this.removeEffect(this.readSprite(call, 0));
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "playAnimation", 2, (context, scope, thisObject, arguments) -> {
+        namespace.define("playAnimation", 2, call -> {
             this.scriptGame.checkWritable();
 
-            Sprite sprite = this.readSprite(arguments, 0);
-            int animation = ScriptCoreUtils.requireId("animation", ScriptCoreUtils.readInteger(arguments, 1), ANIMATION_COUNT);
+            Sprite sprite = this.readSprite(call, 0);
+            int animation = ScriptCoreUtils.requireId("animation", call.getInt(1), ANIMATION_COUNT);
 
             if (animation == IscriptExecutor.ANIMATION_INIT) {
-                throw ScriptRuntime.rangeError("A sprite plays Init only when it is created.");
+                throw ScriptCoreException.newRangeError("A sprite plays Init only when it is created.");
             }
 
             if (this.findEffect(sprite) == null) {
-                throw ScriptRuntime.typeError(Exceptions.format("The sprite {0} belongs to no effect: a unit or a bullet plays its own animations.",
-                                                                sprite.getPoolIndex()));
+                throw ScriptCoreException.newTypeError("The sprite {0} belongs to no effect: a unit or a bullet plays its own animations.",
+                                                       sprite.getPoolIndex());
             }
 
             Game game = this.scriptGame.getGame();
 
             game.getIscriptExecutor().runSpriteAnimation(sprite, null, animation, 0, this.scriptGame.getInstructionLimit());
 
-            return Context.getUndefinedValue();
+            return null;
         });
     }
 
@@ -232,53 +227,52 @@ final class ScriptSpriteCore {
     /**
      * Defines the functions of {@code core.image}.
      *
-     * @param namespace the namespace object
-     * @param global    the global scope
+     * @param namespace the namespace
      */
-    void defineImages(@NotNull Scriptable namespace, @NotNull Scriptable global) {
-        ScriptCoreUtils.defineFunction(global, namespace, "getCapacity", 0,
-                                       (context, scope, thisObject, arguments) -> (double) this.getImagePool().getCapacity());
-        ScriptCoreUtils.defineFunction(global, namespace, "exists", 1, (context, scope, thisObject, arguments) -> {
-            int id = ScriptCoreUtils.readInteger(arguments, 0);
+    void defineImages(@NotNull ScriptCoreNamespace namespace) {
+        namespace.define("getCapacity", 0, call -> (double) this.getImagePool().getCapacity());
+        namespace.define("exists", 1, call -> {
+            int id = call.getInt(0);
             SpriteImagePool pool = this.getImagePool();
 
             return id >= 0 && id < pool.getCapacity() && pool.isAllocated(id);
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getGeneration", 1, (context, scope, thisObject, arguments) -> {
+        namespace.define("getGeneration", 1, call -> {
             SpriteImagePool pool = this.getImagePool();
-            int id = ScriptCoreUtils.requireId("image slot", ScriptCoreUtils.readInteger(arguments, 0), pool.getCapacity());
+            int id = ScriptCoreUtils.requireId("image slot", call.getInt(0), pool.getCapacity());
 
             return (double) pool.getGeneration(id);
         });
 
-        this.defineImageRead(namespace, global, "getType", SpriteImage::getImageTypeId);
-        this.defineImageRead(namespace, global, "getSprite", image -> {
+        this.defineImageRead(namespace, "getType", SpriteImage::getImageTypeId);
+        this.defineImageRead(namespace, "getSprite", image -> {
             Sprite sprite = image.getSprite();
 
             return sprite == null ? ScriptCoreUtils.NO_ID : sprite.getPoolIndex();
         });
-        this.defineImageRead(namespace, global, "getFrame", SpriteImage::getDrawnFrameIndex);
-        this.defineImageRead(namespace, global, "getDirection", SpriteImage::getFrameIndexOffset);
-        this.defineImageRead(namespace, global, "getDrawFunction", SpriteImage::getModifier);
-        this.defineImageRead(namespace, global, "getFlags", SpriteImage::getFlags);
-        this.defineImageRead(namespace, global, "getOffsetX", SpriteImage::getOffsetX);
-        this.defineImageRead(namespace, global, "getOffsetY", SpriteImage::getOffsetY);
+        this.defineImageRead(namespace, "getFrame", SpriteImage::getDrawnFrameIndex);
+        this.defineImageRead(namespace, "getDirection", SpriteImage::getFrameIndexOffset);
+        this.defineImageRead(namespace, "getDrawFunction", SpriteImage::getModifier);
+        this.defineImageRead(namespace, "getFlags", SpriteImage::getFlags);
+        this.defineImageRead(namespace, "getOffsetX", SpriteImage::getOffsetX);
+        this.defineImageRead(namespace, "getOffsetY", SpriteImage::getOffsetY);
     }
 
     /**
      * Reads a sprite argument.
      *
-     * @param arguments the call arguments
-     * @param index     the argument index
+     * @param call  the call
+     * @param index the argument index
      * @return the allocated sprite the argument names
-     * @throws EcmaError if the argument is not an integer or names no allocated sprite
+     * @throws ScriptException     if the argument is not an integer
+     * @throws ScriptCoreException if the argument names no allocated sprite
      */
-    @NotNull Sprite readSprite(@NotNull Object @NotNull [] arguments, int index) {
-        int id = ScriptCoreUtils.readInteger(arguments, index);
+    @NotNull Sprite readSprite(@NotNull ScriptCall call, int index) throws ScriptException {
+        int id = call.getInt(index);
         SpritePool pool = this.getSpritePool();
 
         if (id < 0 || id >= pool.getCapacity() || !pool.isAllocated(id)) {
-            throw ScriptRuntime.rangeError(Exceptions.format("The sprite {0} does not exist.", id));
+            throw ScriptCoreException.newRangeError("The sprite {0} does not exist.", id);
         }
 
         return pool.getSprite(id);
@@ -287,17 +281,18 @@ final class ScriptSpriteCore {
     /**
      * Reads an image argument.
      *
-     * @param arguments the call arguments
-     * @param index     the argument index
+     * @param call  the call
+     * @param index the argument index
      * @return the allocated image of the image pool the argument names
-     * @throws EcmaError if the argument is not an integer or names no allocated image
+     * @throws ScriptException     if the argument is not an integer
+     * @throws ScriptCoreException if the argument names no allocated image
      */
-    @NotNull SpriteImage readImage(@NotNull Object @NotNull [] arguments, int index) {
-        int id = ScriptCoreUtils.readInteger(arguments, index);
+    @NotNull SpriteImage readImage(@NotNull ScriptCall call, int index) throws ScriptException {
+        int id = call.getInt(index);
         SpriteImagePool pool = this.getImagePool();
 
         if (id < 0 || id >= pool.getCapacity() || !pool.isAllocated(id)) {
-            throw ScriptRuntime.rangeError(Exceptions.format("The image {0} does not exist.", id));
+            throw ScriptCoreException.newRangeError("The image {0} does not exist.", id);
         }
 
         return pool.getImage(id);
@@ -322,16 +317,12 @@ final class ScriptSpriteCore {
         return image == null || image.getPool() != this.getImagePool() ? ScriptCoreUtils.NO_ID : image.getIndex();
     }
 
-    private void defineSpriteRead(@NotNull Scriptable namespace, @NotNull Scriptable global, @NotNull String name,
-                                  @NotNull ToIntFunction<Sprite> read) {
-        ScriptCoreUtils.defineFunction(global, namespace, name, 1,
-                                       (context, scope, thisObject, arguments) -> (double) read.applyAsInt(this.readSprite(arguments, 0)));
+    private void defineSpriteRead(@NotNull ScriptCoreNamespace namespace, @NotNull String name, @NotNull ToIntFunction<Sprite> read) {
+        namespace.define(name, 1, call -> (double) read.applyAsInt(this.readSprite(call, 0)));
     }
 
-    private void defineImageRead(@NotNull Scriptable namespace, @NotNull Scriptable global, @NotNull String name,
-                                 @NotNull ToIntFunction<SpriteImage> read) {
-        ScriptCoreUtils.defineFunction(global, namespace, name, 1,
-                                       (context, scope, thisObject, arguments) -> (double) read.applyAsInt(this.readImage(arguments, 0)));
+    private void defineImageRead(@NotNull ScriptCoreNamespace namespace, @NotNull String name, @NotNull ToIntFunction<SpriteImage> read) {
+        namespace.define(name, 1, call -> (double) read.applyAsInt(this.readImage(call, 0)));
     }
 
     private @NotNull SpritePool getSpritePool() {

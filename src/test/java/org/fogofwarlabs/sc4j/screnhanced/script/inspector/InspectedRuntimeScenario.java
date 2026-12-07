@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
+import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptManifest;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
@@ -14,35 +15,37 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Runs a script on a game without game data, a game of no player, with an inspector on a free port whose log output the runtime writes to;
- * the runtime has started and run its first frame, and the inspector has attached to it. The pump runs the requests that wait, as the frame
- * start of a game does.
+ * Runs a script on a replay of a game without game data, a game of no player with an empty trigger context, with an inspector on a free port
+ * whose log output the runtime writes to; the runtime runs on the debug build, has started and run its first frame, and the inspector has
+ * attached to it, with only the context of local code, as for a replay. The pump runs the requests that wait, as the frame start of a game
+ * does.
  */
 final class InspectedRuntimeScenario implements AutoCloseable {
     static final @NotNull String MAIN_NAME = "main.js";
 
     private static final @NotNull String MANIFEST = "{\"name\": \"Test\", \"main\": \"" + MAIN_NAME + "\", \"api\": \"1\"}";
+
     private static final int MAP_TILE_SIZE = 4;
     private static final long SEED = 0x5C4E5L;
 
     /**
-     * Starts a script of a main script and other scripts with the default instruction budget.
+     * Starts a script of a main script and other scripts with the default step limit.
      *
      * @param namesAndSources the main script's text, then other script names and texts, alternating
      * @return the started scenario
      */
     static @NotNull InspectedRuntimeScenario start(@NotNull String @NotNull ... namesAndSources) throws IOException {
-        return start(ScriptRuntime.INSTRUCTION_BUDGET, namesAndSources);
+        return start(ScriptRuntime.STEP_LIMIT, namesAndSources);
     }
 
     /**
      * Starts a script of a main script and other scripts.
      *
-     * @param instructionBudget the instruction budget of one call
-     * @param namesAndSources   the main script's text, then other script names and texts, alternating
+     * @param stepLimit       the step limit of one call
+     * @param namesAndSources the main script's text, then other script names and texts, alternating
      * @return the started scenario
      */
-    static @NotNull InspectedRuntimeScenario start(int instructionBudget, @NotNull String @NotNull ... namesAndSources) throws IOException {
+    static @NotNull InspectedRuntimeScenario start(long stepLimit, @NotNull String @NotNull ... namesAndSources) throws IOException {
         Map<String, byte[]> scripts = new LinkedHashMap<>();
 
         scripts.put(MAIN_NAME, namesAndSources[0].getBytes(StandardCharsets.UTF_8));
@@ -53,7 +56,7 @@ final class InspectedRuntimeScenario implements AutoCloseable {
 
         ScriptPackage scriptPackage = ScriptPackage.create(ScriptManifest.parse(MANIFEST.getBytes(StandardCharsets.UTF_8)), scripts, Map.of());
 
-        return new InspectedRuntimeScenario(scriptPackage, instructionBudget);
+        return new InspectedRuntimeScenario(scriptPackage, stepLimit);
     }
 
 
@@ -62,12 +65,16 @@ final class InspectedRuntimeScenario implements AutoCloseable {
     private final @NotNull ScriptRuntime runtime;
     private final int port;
 
-    private InspectedRuntimeScenario(@NotNull ScriptPackage scriptPackage, int instructionBudget) throws IOException {
+    private InspectedRuntimeScenario(@NotNull ScriptPackage scriptPackage, long stepLimit) throws IOException {
         this.game      = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
         this.inspector = new ScriptInspector();
-        this.runtime   = ScriptRuntime.create(scriptPackage, this.game, ScriptResources.EMPTY, SEED, instructionBudget,
-                                              this.inspector.createLogOutput(this.game));
-        this.port      = this.inspector.start(0);
+
+        this.game.setTriggerContext(new ScrTriggerContext());
+        this.game.setReplayPlayback(true);
+
+        this.runtime = ScriptRuntime.create(scriptPackage, this.game, ScriptResources.EMPTY, SEED, stepLimit,
+                                            this.inspector.createLogOutput(this.game), true);
+        this.port    = this.inspector.start(0);
 
         this.runtime.start();
         this.runtime.runFrame(0);
@@ -90,6 +97,7 @@ final class InspectedRuntimeScenario implements AutoCloseable {
         return this.port;
     }
 
+
     /**
      * Runs the game thread's part of a frame start: attaches the inspector and runs the requests that wait.
      */
@@ -106,9 +114,12 @@ final class InspectedRuntimeScenario implements AutoCloseable {
         return DevToolsClientScenario.connect(this.port, this::pump);
     }
 
+    /**
+     * Stops the inspector and closes the runtime.
+     */
     @Override
     public void close() {
         this.inspector.stop();
-        this.runtime.dispose();
+        this.runtime.close();
     }
 }
