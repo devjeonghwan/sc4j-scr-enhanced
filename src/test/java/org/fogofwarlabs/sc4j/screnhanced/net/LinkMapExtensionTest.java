@@ -227,7 +227,7 @@ final class LinkMapExtensionTest {
         ByteBuffer dimensions = ByteBuffer.allocate(Short.BYTES * 2).order(ByteOrder.LITTLE_ENDIAN);
 
         for (int slot = 0; slot < openSlots; slot++) {
-            owners[slot] = (byte) LanLobby.TYPE_OPEN;
+            owners[slot] = (byte) LobbyTable.TYPE_OPEN;
             races[slot]  = (byte) SELECTABLE_RACE;
         }
 
