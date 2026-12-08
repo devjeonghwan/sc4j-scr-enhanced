@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.state.StateHash;
+import org.fogofwarlabs.sc4j.engine.state.StateHashContributor;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
@@ -19,6 +20,8 @@ import org.fogofwarlabs.sc4j.screnhanced.graphics.*;
 import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
+
+import java.io.IOException;
 
 /**
  * Runs the script package of one game's scenario in the game's simulation.
@@ -43,11 +46,14 @@ import org.jetbrains.annotations.NotNull;
  * adjustments of the simulation answer with the stats the script gives single units ({@link ScriptRuntime#getUnitStats()}). A game the plugin
  * runs cannot be saved: a saved game would lose the script's state.
  * <p>
- * The script's state has no snapshot form ({@link #canSnapshot()}), so the game takes no snapshot: it runs forward only, and its replays seek
- * back by a restart. The runtime closes with the plugin ({@link #close()}).
+ * The plugin's state is part of the game's state snapshot ({@link #writeSnapshot}): the runtime writes the machine's memory, which holds the
+ * state of shared and of local code, and the state of the game binding, whose graphics it writes as numbers valid in this process, so the
+ * snapshot serves a restore of the game in the same process, as a rollback or a replay seek does. The game's state hash covers the shared
+ * state of the runtime outside the machine ({@link #contributeStateHash}); the machine's memory is left out, since local code changes its
+ * layout. The runtime closes with the plugin ({@link #close()}).
  */
-public final class ScriptSimulationPlugin implements ScrSimulationPlugin, SnapshotContributor, ImageReplacementSource, TerrainReplacementSource,
-                                                     ConsoleSettingsSource {
+public final class ScriptSimulationPlugin implements ScrSimulationPlugin, SnapshotContributor, StateHashContributor, ImageReplacementSource,
+                                                     TerrainReplacementSource, ConsoleSettingsSource {
     private final @NotNull Game game;
     private final @NotNull ScriptRuntime runtime;
 
@@ -274,35 +280,57 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     }
 
     /**
-     * Tests whether this part can write and read its state in its game: never, since the script's state has no snapshot form.
+     * Tests whether this part can write and read its state in its game: while the runtime is open.
      *
-     * @return {@code false}
+     * @return {@code true} if the runtime is open, {@code false} once it is closed
      */
     @Override
     public boolean canSnapshot() {
-        return false;
+        return !this.runtime.isClosed();
     }
 
     /**
-     * Writes this part of the simulation state: never, since the game takes no snapshot while the plugin runs it ({@link #canSnapshot()}).
+     * Writes this part of the simulation state.
+     * <p>
+     * Writes whether the script started and the frame number of the last frame start that ran the script's frame, then the state of the runtime
+     * ({@link ScriptRuntime#writeSnapshot}).
      *
      * @param writer the writer of the snapshot
-     * @throws IllegalStateException always
      */
     @Override
     public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
-        throw Exceptions.newIllegalStateException("The state of the script runtime has no snapshot form.");
+        writer.writeBoolean(this.started);
+        writer.writeInt(this.lastFrame);
+
+        this.runtime.writeSnapshot(writer);
     }
 
     /**
-     * Reads this part of the simulation state back: never, since the game takes no snapshot while the plugin runs it ({@link #canSnapshot()}).
+     * Reads this part of the simulation state back, replacing the current values.
      *
      * @param reader the reader of the snapshot
-     * @throws IllegalStateException always
+     * @throws IOException if the snapshot ends early or the state of the runtime does not fit it
      */
     @Override
-    public void readSnapshot(@NotNull StateSnapshotReader reader) {
-        throw Exceptions.newIllegalStateException("The state of the script runtime has no snapshot form.");
+    public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        this.started   = reader.readBoolean();
+        this.lastFrame = reader.readInt();
+
+        this.runtime.readSnapshot(reader);
+    }
+
+    /**
+     * Mixes this part of the simulation state into the hash: whether the script started, then the shared state of the runtime that the game's
+     * own state leaves out ({@link ScriptRuntime#contributeStateHash}), without the machine's memory, whose layout local code changes.
+     *
+     * @param hash the hash being computed
+     */
+    @Override
+    public void contributeStateHash(@NotNull StateHash hash) {
+        hash.mixBoolean(this.started);
+        hash.mix(this.lastFrame);
+
+        this.runtime.contributeStateHash(hash);
     }
 
     /**

@@ -1,8 +1,12 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
+import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.content.table.GameContent;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
+import org.fogofwarlabs.sc4j.engine.state.StateHash;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.content.table.ScrDatBindingUtils;
 import org.fogofwarlabs.sc4j.scr.content.table.ScrDatKind;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.FlingyDat;
@@ -18,6 +22,8 @@ import org.fogofwarlabs.sc4j.screnhanced.script.ScriptContentExtension;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -106,6 +112,39 @@ final class ScriptContentCore {
         while (names.size() < firstReserved) {
             names.add(prefix + names.size());
         }
+    }
+
+    /**
+     * Writes the names of the last registered types of a list: their count and the UTF-8 bytes of each.
+     */
+    private static void writeNames(@NotNull StateSnapshotWriter writer, @NotNull List<String> names, int count) {
+        writer.writeInt(count);
+
+        for (String name : names.subList(names.size() - count, names.size())) {
+            writer.writeBytes(name.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /**
+     * Replaces the names of the last registered types of a list with those {@link #writeNames} wrote.
+     *
+     * @return the number of registered types read
+     */
+    private static int readNames(@NotNull StateSnapshotReader reader, @NotNull List<String> names, int count, int maximumCount) throws IOException {
+        int readCount = reader.readCount(Integer.BYTES);
+
+        if (readCount > maximumCount) {
+            throw Exceptions.newIOException("The state snapshot holds {0} registered types, more than the {1} reserved entries.", readCount,
+                                            maximumCount);
+        }
+
+        names.subList(names.size() - count, names.size()).clear();
+
+        for (int index = 0; index < readCount; index++) {
+            names.add(new String(reader.readByteArray(), StandardCharsets.UTF_8));
+        }
+
+        return readCount;
     }
 
     private static @Nullable String readName(@NotNull ScriptCall call, int index) throws ScriptException {
@@ -218,6 +257,42 @@ final class ScriptContentCore {
      */
     void writeValue(@NotNull ScrDatKind kind, @NotNull String field, int id, int value) {
         this.findAddedColumns(kind).apply(field).set(id - kind.getTypeCount(), value);
+    }
+
+    /**
+     * Writes the registered types into a state snapshot: the names of the registered image, sprite and flingy types, in the order they were
+     * registered.
+     *
+     * @param writer the writer of the snapshot
+     */
+    void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        writeNames(writer, this.imageNames, this.imageCount);
+        writeNames(writer, this.spriteNames, this.spriteCount);
+        writeNames(writer, this.flingyNames, this.flingyCount);
+    }
+
+    /**
+     * Reads the registered types back from a state snapshot, replacing the current ones; their DAT values and graphics are the game's and the
+     * replacements' own state.
+     *
+     * @param reader the reader of the snapshot
+     * @throws IOException if the snapshot ends early or holds more types than the reserved entries take
+     */
+    void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        this.imageCount  = readNames(reader, this.imageNames, this.imageCount, ScriptContentExtension.IMAGE_COUNT);
+        this.spriteCount = readNames(reader, this.spriteNames, this.spriteCount, ScriptContentExtension.SPRITE_COUNT);
+        this.flingyCount = readNames(reader, this.flingyNames, this.flingyCount, ScriptContentExtension.FLINGY_COUNT);
+    }
+
+    /**
+     * Mixes the number of registered image, sprite and flingy types into a state hash.
+     *
+     * @param hash the hash being computed
+     */
+    void contributeStateHash(@NotNull StateHash hash) {
+        hash.mix(this.imageCount);
+        hash.mix(this.spriteCount);
+        hash.mix(this.flingyCount);
     }
 
     /**

@@ -1,6 +1,8 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.content.ScrOrderIds;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.data.type.ScrUnitTypeView;
@@ -205,6 +207,39 @@ final class ScriptTerrainChanges {
 
         for (int index = 0; index < tileIds.length; index++) {
             this.setTile(left + index % width, top + index / width, tileIds[index]);
+        }
+    }
+
+    /**
+     * Writes the queued tile changes into a state snapshot: whether any tile is queued, then the queued tile of every map tile and their count.
+     *
+     * @param writer the writer of the snapshot
+     */
+    void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        int[] pending = this.pendingTiles;
+
+        if (writer.writePresence(this.pendingCount > 0 ? pending : null)) {
+            writer.writeInts(pending);
+            writer.writeInt(this.pendingCount);
+        }
+    }
+
+    /**
+     * Reads the queued tile changes back from a state snapshot, replacing the current ones.
+     *
+     * @param reader the reader of the snapshot
+     * @throws IOException if the snapshot ends early
+     */
+    void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        if (reader.readBoolean()) {
+            this.pendingTiles = reader.readIntArray();
+            this.pendingCount = reader.readInt();
+        } else {
+            if (this.pendingTiles != null) {
+                Arrays.fill(this.pendingTiles, NO_CHANGE);
+            }
+
+            this.pendingCount = 0;
         }
     }
 
