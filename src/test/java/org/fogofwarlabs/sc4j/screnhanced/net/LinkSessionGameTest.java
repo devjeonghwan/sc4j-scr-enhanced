@@ -56,8 +56,8 @@ import java.util.concurrent.TimeUnit;
  * the same frames with the same shared state hashes and no desync, a chat line reaches the other machines, and a player that leaves is recorded
  * as Leave Game. A player the others wait for is awaited by the engine's standard waiting times ({@link WaitingTimes#STANDARD}), with its
  * connection state in the waiting dialog: a silent player whose connection stays may be dropped by a person after the connected drop request
- * time and is never dropped by itself, and a reconnecting player may be dropped at once and is dropped by itself after the reconnecting drop
- * time. A player whose program ends reads as reconnecting, as the Beacon.Link overlay reopens its channel at once.
+ * time and is never dropped by itself, a reconnecting player may be dropped at once, and a player whose program ended reads as reconnecting
+ * until the reopen of its channel fails, then as disconnected, and is dropped by itself after the disconnected drop time.
  */
 @RequiresInstallation
 final class LinkSessionGameTest {
@@ -460,25 +460,26 @@ final class LinkSessionGameTest {
     }
 
     @Test
-    void a_player_whose_program_ends_may_be_dropped_at_once_and_is_dropped_by_itself_after_the_reconnecting_drop_time(@TempDir @NotNull Path folder)
+    void a_player_whose_program_ends_may_be_dropped_at_once_and_is_dropped_by_itself_after_the_disconnected_drop_time(@TempDir @NotNull Path folder)
             throws Exception {
         this.openRoom(folder, NatType.FULL_CONE, NatType.PORT_RESTRICTED, NatType.ADDRESS_RESTRICTED);
         this.startGames();
 
         Machine gone = this.machines.getLast();
         String reconnecting = NetworkText.RECONNECTING.format(Locale.ENGLISH, gone.name);
+        String noConnection = NetworkText.NO_CONNECTION.format(Locale.ENGLISH, gone.name);
 
         this.play(null, Outage.GONE);
 
-        long dropMillis = WaitingTimes.STANDARD_CONNECTING_DROP_MILLIS - WaitingTimes.STANDARD_OVERDUE_MILLIS;
+        long dropMillis = WaitingTimes.STANDARD_DISCONNECTED_DROP_MILLIS - WaitingTimes.STANDARD_OVERDUE_MILLIS;
 
         for (Machine machine : this.machines.subList(0, this.machines.size() - 1)) {
             long waitMillis = machine.getWaitMillis(machine.waitEnd);
 
-            Assertions.assertEquals(Set.of(reconnecting), machine.droppableLines, "Drop Players at once while the overlay reconnects");
-            Assertions.assertEquals(Set.of(), machine.undroppableLines, "Drop Players at once while the overlay reconnects");
+            Assertions.assertEquals(Set.of(reconnecting, noConnection), machine.droppableLines, "Drop Players at once, reconnecting, then lost");
+            Assertions.assertEquals(Set.of(), machine.undroppableLines, "Drop Players at once, reconnecting, then lost");
             Assertions.assertTrue(waitMillis >= dropMillis - TIME_MARGIN_MILLISECONDS && waitMillis <= dropMillis + TIME_MARGIN_MILLISECONDS,
-                                  () -> machine.name + " drops the player by itself after the reconnecting drop time: " + waitMillis + " ms");
+                                  () -> machine.name + " drops the player by itself after the disconnected drop time: " + waitMillis + " ms");
             this.assertLeaveGame(machine, gone, DROP_REASON_BYTE);
         }
 
@@ -786,15 +787,14 @@ final class LinkSessionGameTest {
     }
 
     /**
-     * Leaves every started game of a machine that is not gone and runs the network until each of those network games closed, at most the
-     * departure time and one second more.
+     * Leaves every started game and runs the network until each network game closed, at most the departure time and one second more.
      */
     private void leaveGames() throws IOException {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(NetworkGame.DEPARTURE_MILLIS + TimeUnit.SECONDS.toMillis(1L));
         LinkRoomScenario link = this.scenario;
 
         List<ClientSession> sessions = this.machines.stream()
-                                               .filter(machine -> machine.session != null && !machine.stopped)
+                                               .filter(machine -> machine.session != null)
                                                .map(Machine::requireSession)
                                                .toList();
 
