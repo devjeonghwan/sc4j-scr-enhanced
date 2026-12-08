@@ -7,6 +7,7 @@ import org.fogofwarlabs.sc4j.beaconlink.api.LinkRoomJoin;
 import org.fogofwarlabs.sc4j.beaconlink.test.client.ClientScenario;
 import org.fogofwarlabs.sc4j.engine.lockstep.WaitingTimes;
 import org.fogofwarlabs.sc4j.engine.map.storage.MapFolders;
+import org.fogofwarlabs.sc4j.engine.net.lobby.FolderLobbyMaps;
 import org.fogofwarlabs.sc4j.engine.session.InputMode;
 import org.fogofwarlabs.sc4j.engine.session.SessionKind;
 import org.fogofwarlabs.sc4j.engine.session.SessionRules;
@@ -44,8 +45,9 @@ import java.util.Set;
 
 /**
  * Checks the switch of SC:R Enhanced's network play ({@link OwnProtocolExtension}): a Beacon.Link network plays on the engine lobby and network
- * protocol with tick-stamped inputs in delay mode and the engine's standard waiting times, and its rooms refuse a plain SC:R joiner, while a
- * network without a Beacon.Link session keeps the native lobby with SC:R Enhanced's own LAN join version and the native map transfer.
+ * protocol with tick-stamped inputs in delay mode and the engine's standard waiting times, its rooms send maps up to 2 GiB and refuse a plain
+ * SC:R joiner, while a network without a Beacon.Link session keeps the native lobby with SC:R Enhanced's own LAN join version and the native
+ * map transfer.
  */
 final class OwnProtocolExtensionTest {
     private static final int ENHANCED_JOIN_VERSION = 0xE005;
@@ -133,7 +135,7 @@ final class OwnProtocolExtensionTest {
     }
 
     @Test
-    void create_session_rules_and_waiting_times_should_give_delay_rules_and_standard_times_for_a_beacon_link_network() throws Exception {
+    void answers_should_switch_a_beacon_link_network_to_delay_rules_standard_waiting_times_and_large_maps() throws Exception {
         try (LinkRoomScenario scenario = new LinkRoomScenario();
              BeaconLinkProvider provider = scenario.openProvider(LinkRoomScenario.createIdentity(LinkRoomScenario.ENHANCED_MOD_ID),
                                                                  UdpDatagramEndpoint.open(new InetSocketAddress(ClientScenario.LOOPBACK, 0)))) {
@@ -148,11 +150,13 @@ final class OwnProtocolExtensionTest {
             Assertions.assertSame(rules, ScrNetworkExtensionUtils.createSessionRules(provider), "the mod's services name the extension");
             Assertions.assertSame(WaitingTimes.STANDARD, extension.createWaitingTimes(provider));
             Assertions.assertSame(WaitingTimes.STANDARD, ScrNetworkExtensionUtils.createWaitingTimes(provider));
+            Assertions.assertEquals(OwnProtocolExtension.MAXIMUM_MAP_LENGTH, extension.getMaximumMapLength(provider));
+            Assertions.assertEquals(OwnProtocolExtension.MAXIMUM_MAP_LENGTH, ScrNetworkExtensionUtils.getMaximumMapLength(provider));
         }
     }
 
     @Test
-    void create_session_rules_and_waiting_times_should_keep_the_native_session_on_a_network_without_beacon_link() {
+    void answers_should_keep_the_native_session_and_the_default_map_length_on_a_network_without_beacon_link() {
         SilentNetwork network = new SilentNetwork();
         OwnProtocolExtension extension = new OwnProtocolExtension();
 
@@ -160,6 +164,8 @@ final class OwnProtocolExtensionTest {
         Assertions.assertNull(ScrNetworkExtensionUtils.createSessionRules(network));
         Assertions.assertNull(extension.createWaitingTimes(network));
         Assertions.assertNull(ScrNetworkExtensionUtils.createWaitingTimes(network));
+        Assertions.assertEquals(FolderLobbyMaps.DEFAULT_MAXIMUM_MAP_LENGTH, extension.getMaximumMapLength(network));
+        Assertions.assertEquals(FolderLobbyMaps.DEFAULT_MAXIMUM_MAP_LENGTH, ScrNetworkExtensionUtils.getMaximumMapLength(network));
     }
 
     @Test
@@ -172,6 +178,7 @@ final class OwnProtocolExtensionTest {
                                                              folder);
 
             Assertions.assertInstanceOf(BeaconLinkProvider.class, client.getNetwork());
+            Assertions.assertEquals(OwnProtocolExtension.MAXIMUM_MAP_LENGTH, client.getMaps().getMaximumMapLength(), "the room receives large maps");
         }
 
         try (ScrRoomClient client = ScrRoomClients.open("lan", new SilentNetwork(), maps)) {

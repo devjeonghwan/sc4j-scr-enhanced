@@ -32,7 +32,7 @@ Beacon.Link 방과 게임은 SC4J 엔진의 로비와 네트워크 프로토콜�
 
 스타크래프트는 `scenario.chk`가 256 MiB보다 큰 맵을 거부하지만, SC:R Enhanced는 2 GiB까지 읽으므로 EUD GRP와 anim을 많이 담은 맵도 플레이할 수 있습니다.
 
-Beacon.Link 방은 256 MiB까지의 맵을 보냅니다. 더 큰 맵은 모든 플레이어의 맵 폴더에 있어야 합니다.
+Beacon.Link 방은 이런 맵도 2 GiB까지 보냅니다.
 
 ### 3. EUD GRP
 

@@ -11,10 +11,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 
 /**
- * Plays the games of a Beacon.Link network on the SC4J engine's network protocol: the rooms run on the engine lobby, which also transfers the
- * map, and the games on the engine's network game with tick-stamped inputs in delay mode ({@link #RULES}), which waits for a silent player
- * by the engine's standard waiting times ({@link WaitingTimes#STANDARD}). Every member of such a room runs SC:R Enhanced, as the room refuses
- * a joiner of another session identity. A network without a Beacon.Link session keeps the native lobby and session.
+ * Plays the games of a Beacon.Link network on the SC4J engine's network protocol: the rooms run on the engine lobby, which also transfers maps
+ * up to {@link #MAXIMUM_MAP_LENGTH}, and the games on the engine's network game with tick-stamped inputs in delay mode ({@link #RULES}), which
+ * waits for a silent player by the engine's standard waiting times ({@link WaitingTimes#STANDARD}). Every member of such a room runs SC:R
+ * Enhanced, as the room refuses a joiner of another session identity. A network without a Beacon.Link session keeps the native lobby and
+ * session.
  */
 public final class OwnProtocolExtension implements ScrNetworkExtension {
     /**
@@ -24,6 +25,11 @@ public final class OwnProtocolExtension implements ScrNetworkExtension {
     public static final @NotNull SessionRules RULES = SessionRules.tickStamped(SessionRules.DEFAULT_MAXIMUM_DELAY, EnumSet.of(InputMode.DELAY),
                                                                                SessionRules.DEFAULT_MAXIMUM_ROLLBACK_TICKS,
                                                                                SessionRules.DEFAULT_HASH_INTERVAL);
+
+    /**
+     * The longest map a joiner of a room on a Beacon.Link network receives, in bytes: 2 GiB, the largest map SC:R Enhanced reads.
+     */
+    public static final long MAXIMUM_MAP_LENGTH = 2L << 30;
 
     /**
      * Creates an {@link OwnProtocolExtension} instance.
@@ -55,5 +61,16 @@ public final class OwnProtocolExtension implements ScrNetworkExtension {
     @Override
     public @Nullable WaitingTimes createWaitingTimes(@NotNull NetworkProvider provider) {
         return provider.getBeaconLinkSession() == null ? null : WaitingTimes.STANDARD;
+    }
+
+    /**
+     * Returns the longest map a joiner of an engine room of a network receives.
+     *
+     * @param provider the network the client lists, hosts and joins its games on
+     * @return {@link #MAXIMUM_MAP_LENGTH} for a network with a Beacon.Link session, the default length otherwise
+     */
+    @Override
+    public long getMaximumMapLength(@NotNull NetworkProvider provider) {
+        return provider.getBeaconLinkSession() == null ? ScrNetworkExtension.super.getMaximumMapLength(provider) : MAXIMUM_MAP_LENGTH;
     }
 }

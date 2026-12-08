@@ -32,7 +32,7 @@ Beacon.Link rooms and games run on the SC4J engine's lobby and network protocol,
 
 StarCraft refuses a map whose `scenario.chk` is larger than 256 MiB; SC:R Enhanced reads it up to 2 GiB, so maps that carry many EUD GRPs and anims play.
 
-A Beacon.Link room sends maps up to 256 MiB; a larger map must be in every player's map folder.
+A Beacon.Link room sends these maps too, up to 2 GiB.
 
 ### 3. EUD GRP
 
