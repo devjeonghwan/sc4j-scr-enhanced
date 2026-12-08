@@ -15,7 +15,7 @@ How to write map scripts for SC:R Enhanced. The full API reference is the declar
 
 ## 1. What it is
 
-A map script is JavaScript stored inside the map file. SC:R Enhanced runs it with [Rhino](https://github.com/mozilla/rhino) 1.8.1 in interpreted mode, at the newest ECMAScript level Rhino supports; chapter 7 lists the limits.
+A map script is JavaScript stored inside the map file. SC:R Enhanced runs it with [QuickJS-ng](https://github.com/quickjs-ng/quickjs), compiled to WebAssembly, at the ECMAScript 2023 level; chapter 7 lists the limits.
 
 - The map file keeps its own data as it is; the script package (the manifest, the scripts and the files of `resources/`) is stored after it.
 - The script runs on every player's game in lockstep: the same code, at the same frame, with the same results. Every player of a game runs SC:R Enhanced.
@@ -50,7 +50,7 @@ The examples below use `SC4J.bat` and `.\gradlew.bat`; on Linux and macOS write 
 | `trace <source map> --at <script>:<line>` | prints the original line of a line of a protected script |
 | `trace <source map> --log <file>` | prints a file, such as a log, with the original lines |
 
-`run` starts a Use Map Settings game, or with `--melee` a melee game against one computer of a random race. With `--lan` the game is hosted as a LAN game on UDP port 6118 and starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving). The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; the source map stays as it is. With `--watch` a change of the folder is packed again and loads when the map starts again. With `--inspect` DevTools can debug the script (section 2.7). `--install` names another SC4J install. The command ends when the game ends.
+`run` starts a Use Map Settings game, or with `--melee` a melee game against one computer of a random race. With `--lan` the game is hosted as a LAN game on UDP port 6118 and starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving). The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; the source map stays as it is. With `--watch` a change of the folder is packed again and loads when the map starts again. With `--inspect` DevTools can debug the script (section 2.7); `run` refuses `--inspect` together with `--lan`. `--install` names another SC4J install. The client stays open after the game, and the command ends when it closes; with `--inspect` DevTools also debugs the other single-player games and the replays it plays, such as the replay of the game just played.
 
 In a clone of this repository the same commands run with Gradle, paths relative to the repository root:
 
@@ -61,6 +61,8 @@ In a clone of this repository the same commands run with Gradle, paths relative 
 ```sh
 ./gradlew runScriptTool --args="init my-map"
 ```
+
+`runScriptTool` needs the wasmtime 50.0.3 C API release of this platform, extracted: name its folder with `-Psc4j.wasmtime.dir=<folder>` or the environment variable `SC4J_WASMTIME_DIR`.
 
 ### 2.2 A script folder
 
@@ -205,9 +207,10 @@ What works with target ES5 (tsc writes its helpers into each file):
 
 What does not:
 
-- Targets ES2015 and later keep forms Rhino lacks: `class`, spread, rest elements in destructuring and `for (const ...)` from ES2015, `async` functions from ES2017, object spread from ES2018. `let` and `const` in loops then follow Rhino's loop rules (chapter 7). `check` reports these.
 - `noEmitHelpers` leaves the helpers out, and the scripts fail with a `ReferenceError`. `importHelpers` loads them from a module `tslib`: copy `tslib.js` of the npm package `tslib` into the script folder.
 - `module` other than `commonjs`, `import()`, and the libraries of browsers and Node.js.
+
+The runtime runs ECMAScript 2023, so the output of a higher target, up to ES2023, keeps more of the source as it is and runs as well. It also takes fewer steps (chapter 7) than the helpers that tsc writes for ES5. A new project uses ES5.
 
 Errors in the log name the TypeScript file and line, relative to the project, such as `onFrame failed: Error: x (src/main.ts:12)`. This needs `"sourceMap": true` or `"inlineSourceMap": true`; without a source map an error names the compiled line (`main.js:72`). A line that tsc adds on its own, such as a helper, has no TypeScript line: its error names the compiled line too. `check` reports a source map file that a `.js` file names but that is missing or broken, and `pack` refuses it.
 
@@ -230,7 +233,11 @@ SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
 | `run ... --inspect` | 9339 |
 | `run ... --inspect=9340` | 9340 |
 
-When it attaches to a game, the message area shows `DevTools console: 127.0.0.1:9339, shared code`.
+`run` refuses `--inspect` together with `--lan`.
+
+With `--inspect` the scripts of a single-player game or a replay run on a debug build of QuickJS, which has the debugger. Otherwise they run on the normal build; a multiplayer game always does. The debug build runs the same script with the same steps, a little slower; near the fuel and memory limits (chapter 7) it can stop at another point.
+
+When it attaches to a game, the message area shows `DevTools console: 127.0.0.1:9339, shared code` (`local code` in a replay).
 
 Open `chrome://inspect` (Edge: `edge://inspect`), choose Configure, add `127.0.0.1:9339`, and click inspect under the target `SC:R Enhanced script`. The log `<install>/userdata/logs/scr-enhanced/sc4j.log` also has the address of the DevTools window (`devtools://devtools/bundled/js_app.html?...`); paste it into the address bar to open it directly.
 
@@ -239,7 +246,8 @@ Console code runs between frames, at the frame start after `onFrame`. Its contex
 | Game | Contexts |
 |---|---|
 | single player, also `run` without `--lan` | `Shared code` (the default): may change the game and the script's variables; `Local code` |
-| multiplayer, also `run --lan`, replay | `Local code` only: the shared-only functions throw, so the console cannot make the games differ |
+| replay | `Local code` only: the shared-only functions throw |
+| multiplayer | none: DevTools does not attach to the game, so a debugger can never make the games of the players differ |
 
 What the console has:
 
@@ -248,24 +256,29 @@ What the console has:
 - `modules`: the top level of each loaded module by file name, such as `modules['bonus.js'].count`.
 - Assigning a top-level name of the script, such as `score = 10`, changes it in shared code and throws a `TypeError` in local code.
 - Objects expand. A unit, player, type or position shows its name (`Unit 12`, `Player 0`) and the values of its `get`, `is` and `has` methods.
-- `log.info`, `log.warn`, `log.error` and the script's errors appear in the console, an error with its file and line.
-- A line has the instruction budget of one call (chapter 7). A line over the budget ends with an error; the script runs on.
+- `log.info`, `log.warn`, `log.error` and the script's errors appear in the console, an error with its file and line. The error texts are those of QuickJS.
+- A line has the step limit of one call (chapter 7). A line over the limit ends with an error; the script runs on.
 
 The debugger:
 
 - The Sources panel lists the scripts of the map by file name, read only. With TypeScript it shows the compiled `.js` files, and DevTools gets the source map of each one (section 2.6). With `"inlineSources": true` in `tsconfig.json` the source maps of `run` also hold the TypeScript sources; `pack` leaves them out.
-- Breakpoints on a line, also with a condition; `debugger` statements; Pause on exceptions, which also pauses at an error that the script catches.
-- At a pause: the call stack, the variables of each frame and the functions around it, the module and the globals; Step over, into and out, Resume; console code runs in the selected frame.
-- A pause holds the game thread: the game and its window stop until Resume, and in a multiplayer game every player waits or drops.
+- Breakpoints on a line, also with a condition; `debugger` statements; Pause on exceptions. With Pause on caught exceptions every thrown error pauses where it is thrown; otherwise only an error that no `catch` of the script stops pauses, at the last script frame it leaves.
+- At a pause: the call stack; the variables of each frame (Local), of the functions around it (Closure) and the globals; Step over, into and out, Resume; console code runs in the selected frame and can change its variables, but not its constants.
+- A pause holds the game: the game and its window stop until Resume. The console and the Scope panel still work while it is paused.
 
 What it does not have:
 
 - No column breakpoints, no Restart frame, no editing of the scripts, no profiler.
-- Code waits while the game runs no frame: while the game menu pauses a single-player game, or while a replay is paused. After 5 seconds DevTools shows an error.
+- Console code waits while the game runs no frame: while the game menu pauses the game, or while a replay is paused. After 5 seconds DevTools shows an error. While the debugger is paused, console code runs at once.
 - While you type, DevTools previews names and property reads only; it calls no function.
 - In local code, changing an object of the script, such as `state.score = 1`, or calling a function that does is not refused. As in the local hooks, do not change what shared code reads (section 3.3).
 - The replay of a game whose console changed the game does not have those changes.
-- The server listens on 127.0.0.1 only and refuses web pages: a request with another `Host` or a web page's `Origin` header.
+- The runtime's own code, its prelude, is never shown, and stepping never enters it.
+
+Security:
+
+- The server listens on 127.0.0.1 only.
+- It refuses a request whose `Host` header is not a loopback host, and a request whose `Origin` header is neither DevTools (`devtools://`) nor a page on this machine (`http://127.0.0.1` or `http://localhost`, any port).
 
 ## 3. Shared code and local code
 
@@ -302,7 +315,7 @@ function onStart() {
 }
 ```
 
-Both kinds run the same way: in every module that has the hook, in load order, with the same budget and errors. Use `defineHooks` in TypeScript (section 2.6); in JavaScript it is an option that gives the editor the parameter types.
+Both kinds run the same way: in every module that has the hook, in load order, with the same step limit and errors. Use `defineHooks` in TypeScript (section 2.6); in JavaScript it is an option that gives the editor the parameter types.
 
 - Call `defineHooks` while the module loads, at its top level. A call from a hook or a timer throws.
 - Every property of the object must be a function with a hook name; any other name throws a `TypeError` that names it, and `check` reports it.
@@ -372,12 +385,15 @@ Shared code must give the same result on every game, or the games split.
 - Local code must not change a variable that shared code reads. Pass local input to shared code through a channel.
 - Sprite and image slots can differ between players: the pools also hold the buildings each player remembers in the fog of war. Shared code may show sprites and images but must not let their ids decide the game.
 - `local.*` and the local selection differ between players; they are local code only.
+- `Math` gives the same results on every machine, and the step limit (chapter 7) counts the same steps on every machine: a shared call reaches it at the same point on every game.
+- The fuel limit and the memory limit (chapter 7) can differ between machines near their edge. Keep shared code well below both: a shared call that reaches either stops the script.
 
 ### 3.4 Errors
 
-- An error that a hook, timer or handler does not catch ends that call only, and is logged.
-- A shared call that exceeds the instruction budget (chapter 7) stops the script for the rest of the game.
-- A local call that exceeds it ends that call only; an `onRender` call that exceeds it draws nothing.
+- An error that a hook, timer or handler does not catch ends that call only, and is logged with the call, the error and its line, such as `onFrame failed: TypeError: cannot read property 'x' of null (main.js:12)`. The error texts are those of QuickJS.
+- A shared call that reaches the step limit or the fuel limit, or runs out of memory (chapter 7), stops the script for the rest of the game: `onFrame reached the step limit; the script stopped.`
+- A local call that reaches one of them ends that call only; an `onRender` call that reaches one draws nothing.
+- Recursion deeper than the stack allows throws a `RangeError` (`Maximum call stack size exceeded`), which the script can catch.
 
 ## 4. The API at a glance
 
@@ -841,10 +857,16 @@ SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --log sc4j.
 
 ## 7. Limits
 
-- Language: Rhino 1.8.1 has no `class`, `async`/`await`, spread (`...`), `import`/`export` or `for (const ...)` in any form (`of`, `in` or a counting loop); use `let`. A `const` declared in a loop body keeps its first value; use `let`. The functions created in the body of a `for (let ...)` loop share one binding of its variables; copy the variable into a `let` inside the body. `check` reports these. TypeScript compiled with target ES5 has none of these limits (section 2.6).
-- Promises: `Promise` works. Its jobs (`then`, `catch`, `finally`) run when the call into the script that queued them returns (the loading, a hook, a timer or a channel handler), within the same instruction budget. Promises do not wait for time: use `game.after`.
-- Globals: no `eval`, no `Function` from strings, no `Date`, no `setTimeout` or other timers, no Java access. `Math` gives the same results on every platform.
-- Instruction budget: each call into the script (loading, a frame, a decision, a local input, a local frame, a render) may run 5,000,000 interpreter instructions; function calls may nest 10,000 deep. That is about 200,000 to 600,000 steps of a short loop, or about 40,000 calls of a small function: a pass over every tile of a large map with a call per tile can take a whole frame. Use lookup tables instead of calls in such passes, and spread long work over frames with timers.
+- Language: ECMAScript 2023, with classes, `async`/`await`, generators, destructuring, spread, optional chaining and `let` and `const` in every loop. Each script is a plain script, not a module: there is no `import`/`export` and no top-level `await`; use `require` and `module.exports` (section 2.4).
+- Undeclared names: an assignment to a name that neither the module nor a global declares (`count = 0` without `let`, `const` or `var`) makes it a top-level variable of the module, as a property set on the module's top-level `this` does; other modules do not see it. In strict code it throws a `ReferenceError` instead.
+- Reserved names: names that start with `__sc4j` belong to the runtime. A module that declares one at its top level or assigns one without declaring it does not load, and `check` reports it.
+- Promises: `Promise` works. Its jobs (`then`, `catch`, `finally`) run when the call into the script that queued them returns (the loading, a hook, a timer or a channel handler), within the same step limit. Promises do not wait for time: use `game.after`.
+- Globals: no `eval`, no `Function` from strings, no `Date`, no `WeakRef` or `FinalizationRegistry`, no `setTimeout` or other timers. `Math` gives the same results on every machine.
+- Step limit: each call into the script (loading, a frame, a decision, a local input, a local frame, a render) may take 500,000 steps. A step is a function call or a jump of the code (a loop test, the end of a loop body, a branch), or an element that some built-in functions visit; a short loop iteration takes two steps. That is about 250,000 iterations of a short loop, or about 160,000 iterations of a loop that calls a small function: a pass over every tile of a large map with a call per tile can take a whole frame. Use lookup tables instead of calls in such passes, and spread long work over frames with timers. A single built-in call that runs very long, such as sorting a huge array, reaches the fuel limit and ends the same way; the fuel limit can differ between machines near its edge.
+- Heavy calls: a hook, a timer, a handler or the loading that uses more than half of the step limit or of the fuel limit writes a warning to the log and the DevTools console, at most once every 240 frames (10 seconds at Fastest) for each call of a module and each limit: `main.js: onFrame used 62% of the step limit.` Timers and channel handlers are named by their function, such as `timer spawnWave`, an anonymous one by its line, such as `Timer (main.js:6)`. The warning only logs; spread such work over frames before it reaches the limit.
+- Recursion: calls nest at least 10,000 deep for ordinary functions, plain calls and calls through built-in functions such as `map` or `Reflect.apply` alike. Deeper recursion throws a `RangeError`.
+- Memory: the scripts of a game share 64 MiB; near the limit the memory in use can differ between machines. A shared call that allocates past it stops the script: `onFrame ran out of memory; the script stopped.` A local call that allocates past it ends with `InternalError: out of memory`, and the script keeps running. The script cannot catch this error.
+- DevTools: debugs a script that `run --inspect` starts, in single player and in replays only (section 2.7).
 - Terrain: buildings stay when the tiles under them change; StarCraft has no terrain change, so nothing moves or removes a building that stands on tiles that became unbuildable.
 - Script buttons: at most 256 per game.
 - Types of your own: 256 image types, 256 sprite types and 128 flingy types per game. A sheet's canvas is at most 255 by 255 map pixels, a picture at most 4096 by 4096 pixels, and the graphics made of a map's sheets at most 256 MiB, one byte per texel and layer of each distinct frame they show (frames no graphics shows take nothing).

@@ -8,7 +8,7 @@
 // button sends {x, y, unit, generation} over the button's channel. When the command runs, every peer and every replay calls isEnabled again for
 // each unit the sender had selected and calls onPressed with the player, the units for which it returned true, and the target {position,
 // unit}. isEnabled therefore reads the game state only, never local information.
-(function (core, prelude) {
+definePreludeArea(function (core, prelude) {
     'use strict';
 
     var requireShared = prelude.requireShared;

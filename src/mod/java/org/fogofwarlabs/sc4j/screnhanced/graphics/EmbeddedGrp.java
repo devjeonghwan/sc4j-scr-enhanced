@@ -150,6 +150,13 @@ final class EmbeddedGrp implements ScrImageSheet {
     }
 
     /**
+     * Reads the header and the frame table again at the next use, which decodes the frames again, as after a header write.
+     */
+    void invalidate() {
+        this.headerChanged = true;
+    }
+
+    /**
      * Returns the header and the frame table, reading them again after a header write.
      *
      * @return the bytes, or {@code null} if the bytes at the pointer are no GRP header with a readable frame table

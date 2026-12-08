@@ -298,6 +298,13 @@ final class EmbeddedAnim {
     }
 
     /**
+     * Reads and parses the bytes again at the next use, as after a write to them; the sheet parsed last stays the result until the parse ends.
+     */
+    void invalidate() {
+        this.changed = true;
+    }
+
+    /**
      * @return {@code true} if a parse of the anim's bytes runs, {@code false} otherwise
      */
     boolean isParsing() {

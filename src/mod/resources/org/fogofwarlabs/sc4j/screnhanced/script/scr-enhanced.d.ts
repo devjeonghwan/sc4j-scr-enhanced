@@ -2,11 +2,10 @@
 // The declarations stand alone: use them with "noLib": true, as the jsconfig.json of a new script project does, so that no browser or
 // Node.js global is offered.
 //
-// Scripts run in Rhino 1.8.1's interpreter: no class, async/await, spread (...), import/export, or for (const ...) in any form (of, in or a
-// counting loop): use let. A const declared in a loop body keeps its first value, and the functions created in the body of a for (let ...)
-// loop share one binding of its variables; a let declared in the loop body is new in every iteration. Promise jobs run when the call into the
-// script that queued them returns ({@link Promise}). There is no eval, no Function from strings, and no Date, timer or Java access.
-// TypeScript compiled by tsc with target ES5 and module commonjs runs with those forms, its helpers included (guide section 2.6).
+// Scripts are written in the ECMAScript 2023 language, with the later standard objects declared here. They are plain scripts, not ECMAScript
+// modules: there is no import or export; use require and module.exports. Promise jobs run when the call into the script that queued them
+// returns ({@link Promise}). There is no eval, no Function from strings, and no Date, WeakRef, FinalizationRegistry, timer or Java access.
+// TypeScript compiled by tsc with module commonjs runs, its helpers included (guide section 2.6).
 //
 // A hook is a method of the object given to defineHooks, or a top-level function, or variable holding one, with a hook name; the latter is a
 // hook of its module exported or not: give helpers other names.
@@ -25,7 +24,7 @@
 // and arguments of the wrong kind a TypeError.
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
-// The ECMAScript standard objects the runtime provides, as far as Rhino implements them.
+// The ECMAScript 2023 standard objects the runtime provides, and the later ones it also has (Math.f16round, Math.sumPrecise).
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
 interface Object {
@@ -72,7 +71,11 @@ interface ObjectConstructor {
 
     getOwnPropertyNames(value: any): string[];
 
+    getOwnPropertySymbols(value: any): symbol[];
+
     getOwnPropertyDescriptor(value: any, key: PropertyKey): PropertyDescriptor | undefined;
+
+    getOwnPropertyDescriptors(value: any): PropertyDescriptorMap;
 
     defineProperty<T>(value: T, key: PropertyKey, attributes: PropertyDescriptor): T;
 
@@ -178,6 +181,8 @@ interface String {
 
     match(pattern: string | RegExp): RegExpMatchArray | null;
 
+    matchAll(pattern: RegExp): IterableIterator<RegExpMatchArray>;
+
     replace(pattern: string | RegExp, replacement: string | ((substring: string, ...rest: any[]) => string)): string;
 
     replaceAll(pattern: string | RegExp, replacement: string | ((substring: string, ...rest: any[]) => string)): string;
@@ -193,6 +198,10 @@ interface String {
     toLowerCase(): string;
 
     toUpperCase(): string;
+
+    toLocaleLowerCase(): string;
+
+    toLocaleUpperCase(): string;
 
     trim(): string;
 
@@ -221,6 +230,8 @@ interface StringConstructor {
     fromCharCode(...codes: number[]): string;
 
     fromCodePoint(...codePoints: number[]): string;
+
+    raw(template: { raw: readonly string[] | ArrayLike<string> }, ...substitutions: any[]): string;
 }
 
 declare var String: StringConstructor;
@@ -247,6 +258,8 @@ interface Number {
     toExponential(fractionDigits?: number): string;
 
     toPrecision(precision?: number): string;
+
+    toLocaleString(): string;
 
     valueOf(): number;
 }
@@ -284,11 +297,13 @@ declare var Number: NumberConstructor;
 interface RegExpMatchArray extends Array<string> {
     index?: number;
     input?: string;
+    groups?: { [key: string]: string };
 }
 
 interface RegExpExecArray extends Array<string> {
     index: number;
     input: string;
+    groups?: { [key: string]: string };
 }
 
 interface RegExp {
@@ -301,6 +316,10 @@ interface RegExp {
     readonly global: boolean;
     readonly ignoreCase: boolean;
     readonly multiline: boolean;
+    readonly dotAll: boolean;
+    readonly hasIndices: boolean;
+    readonly sticky: boolean;
+    readonly unicode: boolean;
     lastIndex: number;
 }
 
@@ -329,21 +348,67 @@ interface ReadonlyArray<T> {
 
     readonly [index: number]: T;
 
-    indexOf(searchElement: T, fromIndex?: number): number;
+    toString(): string;
 
-    includes(searchElement: T, fromIndex?: number): boolean;
+    at(index: number): T | undefined;
 
-    slice(start?: number, end?: number): T[];
+    concat(...items: (T | ConcatArray<T>)[]): T[];
 
-    join(separator?: string): string;
+    entries(): IterableIterator<[number, T]>;
 
-    forEach(callback: (value: T, index: number, array: readonly T[]) => void, thisArgument?: any): void;
-
-    map<U>(callback: (value: T, index: number, array: readonly T[]) => U, thisArgument?: any): U[];
+    every(predicate: (value: T, index: number, array: readonly T[]) => unknown, thisArgument?: any): boolean;
 
     filter<S extends T>(predicate: (value: T, index: number, array: readonly T[]) => value is S, thisArgument?: any): S[];
 
     filter(predicate: (value: T, index: number, array: readonly T[]) => unknown, thisArgument?: any): T[];
+
+    find(predicate: (value: T, index: number, array: readonly T[]) => unknown, thisArgument?: any): T | undefined;
+
+    findIndex(predicate: (value: T, index: number, array: readonly T[]) => unknown, thisArgument?: any): number;
+
+    findLast(predicate: (value: T, index: number, array: readonly T[]) => unknown, thisArgument?: any): T | undefined;
+
+    findLastIndex(predicate: (value: T, index: number, array: readonly T[]) => unknown, thisArgument?: any): number;
+
+    flat(depth?: number): any[];
+
+    flatMap<U>(callback: (value: T, index: number, array: readonly T[]) => U | readonly U[], thisArgument?: any): U[];
+
+    forEach(callback: (value: T, index: number, array: readonly T[]) => void, thisArgument?: any): void;
+
+    includes(searchElement: T, fromIndex?: number): boolean;
+
+    indexOf(searchElement: T, fromIndex?: number): number;
+
+    join(separator?: string): string;
+
+    keys(): IterableIterator<number>;
+
+    lastIndexOf(searchElement: T, fromIndex?: number): number;
+
+    map<U>(callback: (value: T, index: number, array: readonly T[]) => U, thisArgument?: any): U[];
+
+    reduce(callback: (previous: T, current: T, index: number, array: readonly T[]) => T): T;
+
+    reduce<U>(callback: (previous: U, current: T, index: number, array: readonly T[]) => U, initialValue: U): U;
+
+    reduceRight(callback: (previous: T, current: T, index: number, array: readonly T[]) => T): T;
+
+    reduceRight<U>(callback: (previous: U, current: T, index: number, array: readonly T[]) => U, initialValue: U): U;
+
+    slice(start?: number, end?: number): T[];
+
+    some(predicate: (value: T, index: number, array: readonly T[]) => unknown, thisArgument?: any): boolean;
+
+    toReversed(): T[];
+
+    toSorted(compare?: (first: T, second: T) => number): T[];
+
+    toSpliced(start: number, deleteCount?: number, ...items: T[]): T[];
+
+    values(): IterableIterator<T>;
+
+    with(index: number, value: T): T[];
 
     [Symbol.iterator](): IterableIterator<T>;
 }
@@ -468,6 +533,29 @@ type Readonly<T> = { readonly [P in keyof T]: T[P] };
 
 type Record<K extends keyof any, T> = { [P in K]: T };
 
+type Required<T> = { [P in keyof T]-?: T[P] };
+
+type Pick<T, K extends keyof T> = { [P in K]: T[P] };
+
+type Exclude<T, U> = T extends U ? never : T;
+
+type Extract<T, U> = T extends U ? T : never;
+
+type Omit<T, K extends keyof any> = Pick<T, Exclude<keyof T, K>>;
+
+type NonNullable<T> = T & {};
+
+type Parameters<T extends (...args: any) => any> = T extends (...args: infer P) => any ? P : never;
+
+type ReturnType<T extends (...args: any) => any> = T extends (...args: any) => infer R ? R : any;
+
+type ConstructorParameters<T extends abstract new (...args: any) => any> = T extends abstract new (...args: infer P) => any ? P : never;
+
+type InstanceType<T extends abstract new (...args: any) => any> = T extends abstract new (...args: any) => infer R ? R : any;
+
+type Awaited<T> = T extends null | undefined ? T : T extends object & { then(onfulfilled: infer F, ...args: infer _): any } ?
+                                                   F extends ((value: infer V, ...args: infer _) => any) ? Awaited<V> : never : T;
+
 interface TemplateStringsArray extends ReadonlyArray<string> {
     readonly raw: readonly string[];
 }
@@ -482,7 +570,23 @@ interface SymbolConstructor {
     (description?: string | number): symbol;
 
     readonly prototype: Symbol;
+    readonly asyncIterator: unique symbol;
+    readonly hasInstance: unique symbol;
+    readonly isConcatSpreadable: unique symbol;
     readonly iterator: unique symbol;
+    readonly match: unique symbol;
+    readonly matchAll: unique symbol;
+    readonly replace: unique symbol;
+    readonly search: unique symbol;
+    readonly species: unique symbol;
+    readonly split: unique symbol;
+    readonly toPrimitive: unique symbol;
+    readonly toStringTag: unique symbol;
+    readonly unscopables: unique symbol;
+
+    for(key: string): symbol;
+
+    keyFor(value: symbol): string | undefined;
 }
 
 declare var Symbol: SymbolConstructor;
@@ -526,6 +630,35 @@ interface Generator<T = unknown, TReturn = any, TNext = any> extends IterableIte
     throw(error: any): IteratorResult<T, TReturn>;
 
     [Symbol.iterator](): Generator<T, TReturn, TNext>;
+}
+
+interface AsyncIterator<T, TReturn = any, TNext = any> {
+    next(...[value]: [] | [TNext]): Promise<IteratorResult<T, TReturn>>;
+
+    return?(value?: TReturn | PromiseLike<TReturn>): Promise<IteratorResult<T, TReturn>>;
+
+    throw?(error?: any): Promise<IteratorResult<T, TReturn>>;
+}
+
+interface AsyncIterable<T, TReturn = any, TNext = any> {
+    [Symbol.asyncIterator](): AsyncIterator<T, TReturn, TNext>;
+}
+
+interface AsyncIterableIterator<T, TReturn = any, TNext = any> extends AsyncIterator<T, TReturn, TNext> {
+    [Symbol.asyncIterator](): AsyncIterableIterator<T, TReturn, TNext>;
+}
+
+/**
+ * The object an async generator function returns; for await...of reads it.
+ */
+interface AsyncGenerator<T = unknown, TReturn = any, TNext = any> extends AsyncIterableIterator<T, TReturn, TNext> {
+    next(...[value]: [] | [TNext]): Promise<IteratorResult<T, TReturn>>;
+
+    return(value: TReturn | PromiseLike<TReturn>): Promise<IteratorResult<T, TReturn>>;
+
+    throw(error: any): Promise<IteratorResult<T, TReturn>>;
+
+    [Symbol.asyncIterator](): AsyncGenerator<T, TReturn, TNext>;
 }
 
 interface Map<K, V> {
@@ -626,7 +759,7 @@ declare var WeakSet: WeakSetConstructor;
 
 /**
  * A promise. Its jobs, the callbacks of then, catch and finally, run when the call into the script that queued them returns: the module
- * loading, the hook, the timer or the channel handler, before the next one and within the same instruction budget. A promise that is still
+ * loading, the hook, the timer or the channel handler, before the next one and within the same step limit. A promise that is still
  * pending then settles only when a later call resolves or rejects it; promises do not wait for time, timers do ({@link Game.after}). A
  * callback that throws rejects the promise that then, catch or finally returned; a rejection that no callback handles is not logged.
  */
@@ -643,11 +776,8 @@ interface PromiseFulfilledResult<T> {
     value: T;
 }
 
-/**
- * The result of a rejected promise in {@link PromiseConstructor.allSettled}: Rhino 1.8.1 writes its status with a leading space.
- */
 interface PromiseRejectedResult {
-    status: ' rejected';
+    status: 'rejected';
     reason: any;
 }
 
@@ -706,12 +836,22 @@ declare var JSON: JSON;
 interface Error {
     name: string;
     message: string;
+    /**
+     * The calls the error was created in, one line each, such as {@code at onFrame (main.js:12:5)}. It may also name calls of the runtime and
+     * of built-in functions; its lines are those of the scripts in the map, the compiled lines with TypeScript.
+     */
+    stack?: string;
+    cause?: unknown;
+}
+
+interface ErrorOptions {
+    cause?: unknown;
 }
 
 interface ErrorConstructor {
-    new(message?: string): Error;
+    new(message?: string, options?: ErrorOptions): Error;
 
-    (message?: string): Error;
+    (message?: string, options?: ErrorOptions): Error;
 
     readonly prototype: Error;
 }
@@ -729,14 +869,337 @@ interface AggregateError extends Error {
 }
 
 interface AggregateErrorConstructor {
-    new(errors: Iterable<any>, message?: string): AggregateError;
+    new(errors: Iterable<any>, message?: string, options?: ErrorOptions): AggregateError;
 
-    (errors: Iterable<any>, message?: string): AggregateError;
+    (errors: Iterable<any>, message?: string, options?: ErrorOptions): AggregateError;
 
     readonly prototype: Error;
 }
 
 declare var AggregateError: AggregateErrorConstructor;
+
+interface BigInt {
+    toString(radix?: number): string;
+
+    toLocaleString(): string;
+
+    valueOf(): bigint;
+}
+
+interface BigIntConstructor {
+    (value: bigint | boolean | number | string): bigint;
+
+    readonly prototype: BigInt;
+
+    asIntN(bits: number, value: bigint): bigint;
+
+    asUintN(bits: number, value: bigint): bigint;
+}
+
+declare var BigInt: BigIntConstructor;
+
+/**
+ * The reflection functions, which do what the language does on an object.
+ */
+interface Reflect {
+    apply(target: Function, thisArgument: any, argumentList: ArrayLike<any>): any;
+
+    construct(target: Function, argumentList: ArrayLike<any>, newTarget?: Function): any;
+
+    defineProperty(target: object, key: PropertyKey, attributes: PropertyDescriptor): boolean;
+
+    deleteProperty(target: object, key: PropertyKey): boolean;
+
+    get(target: object, key: PropertyKey, receiver?: any): any;
+
+    getOwnPropertyDescriptor(target: object, key: PropertyKey): PropertyDescriptor | undefined;
+
+    getPrototypeOf(target: object): object | null;
+
+    has(target: object, key: PropertyKey): boolean;
+
+    isExtensible(target: object): boolean;
+
+    ownKeys(target: object): (string | symbol)[];
+
+    preventExtensions(target: object): boolean;
+
+    set(target: object, key: PropertyKey, value: any, receiver?: any): boolean;
+
+    setPrototypeOf(target: object, prototype: object | null): boolean;
+}
+
+declare var Reflect: Reflect;
+
+interface ProxyHandler<T extends object> {
+    apply?(target: T, thisArgument: any, argumentList: any[]): any;
+
+    construct?(target: T, argumentList: any[], newTarget: Function): object;
+
+    defineProperty?(target: T, key: string | symbol, attributes: PropertyDescriptor): boolean;
+
+    deleteProperty?(target: T, key: string | symbol): boolean;
+
+    get?(target: T, key: string | symbol, receiver: any): any;
+
+    getOwnPropertyDescriptor?(target: T, key: string | symbol): PropertyDescriptor | undefined;
+
+    getPrototypeOf?(target: T): object | null;
+
+    has?(target: T, key: string | symbol): boolean;
+
+    isExtensible?(target: T): boolean;
+
+    ownKeys?(target: T): ArrayLike<string | symbol>;
+
+    preventExtensions?(target: T): boolean;
+
+    set?(target: T, key: string | symbol, value: any, receiver: any): boolean;
+
+    setPrototypeOf?(target: T, prototype: object | null): boolean;
+}
+
+interface ProxyConstructor {
+    new<T extends object>(target: T, handler: ProxyHandler<T>): T;
+
+    revocable<T extends object>(target: T, handler: ProxyHandler<T>): { proxy: T; revoke: () => void };
+}
+
+declare var Proxy: ProxyConstructor;
+
+interface ArrayBuffer {
+    readonly byteLength: number;
+
+    slice(begin?: number, end?: number): ArrayBuffer;
+}
+
+interface ArrayBufferConstructor {
+    new(byteLength: number): ArrayBuffer;
+
+    readonly prototype: ArrayBuffer;
+
+    isView(value: any): boolean;
+}
+
+declare var ArrayBuffer: ArrayBufferConstructor;
+
+/**
+ * The buffer of a typed array or a DataView.
+ */
+type ArrayBufferLike = ArrayBuffer;
+
+/**
+ * Reads and writes numbers in the bytes of an ArrayBuffer; big-endian unless littleEndian is true.
+ */
+interface DataView {
+    readonly buffer: ArrayBufferLike;
+    readonly byteLength: number;
+    readonly byteOffset: number;
+
+    getInt8(byteOffset: number): number;
+
+    getUint8(byteOffset: number): number;
+
+    getInt16(byteOffset: number, littleEndian?: boolean): number;
+
+    getUint16(byteOffset: number, littleEndian?: boolean): number;
+
+    getInt32(byteOffset: number, littleEndian?: boolean): number;
+
+    getUint32(byteOffset: number, littleEndian?: boolean): number;
+
+    getFloat32(byteOffset: number, littleEndian?: boolean): number;
+
+    getFloat64(byteOffset: number, littleEndian?: boolean): number;
+
+    getBigInt64(byteOffset: number, littleEndian?: boolean): bigint;
+
+    getBigUint64(byteOffset: number, littleEndian?: boolean): bigint;
+
+    setInt8(byteOffset: number, value: number): void;
+
+    setUint8(byteOffset: number, value: number): void;
+
+    setInt16(byteOffset: number, value: number, littleEndian?: boolean): void;
+
+    setUint16(byteOffset: number, value: number, littleEndian?: boolean): void;
+
+    setInt32(byteOffset: number, value: number, littleEndian?: boolean): void;
+
+    setUint32(byteOffset: number, value: number, littleEndian?: boolean): void;
+
+    setFloat32(byteOffset: number, value: number, littleEndian?: boolean): void;
+
+    setFloat64(byteOffset: number, value: number, littleEndian?: boolean): void;
+
+    setBigInt64(byteOffset: number, value: bigint, littleEndian?: boolean): void;
+
+    setBigUint64(byteOffset: number, value: bigint, littleEndian?: boolean): void;
+}
+
+interface DataViewConstructor {
+    new(buffer: ArrayBufferLike, byteOffset?: number, byteLength?: number): DataView;
+
+    readonly prototype: DataView;
+}
+
+declare var DataView: DataViewConstructor;
+
+/**
+ * The members that every typed array has: T is the type of its elements, A the typed array itself.
+ */
+interface TypedArray<T, A> {
+    readonly BYTES_PER_ELEMENT: number;
+    readonly buffer: ArrayBufferLike;
+    readonly byteLength: number;
+    readonly byteOffset: number;
+    readonly length: number;
+
+    [index: number]: T;
+
+    toString(): string;
+
+    toLocaleString(): string;
+
+    at(index: number): T | undefined;
+
+    copyWithin(target: number, start: number, end?: number): this;
+
+    entries(): IterableIterator<[number, T]>;
+
+    every(predicate: (value: T, index: number, array: A) => unknown, thisArgument?: any): boolean;
+
+    fill(value: T, start?: number, end?: number): this;
+
+    filter(predicate: (value: T, index: number, array: A) => unknown, thisArgument?: any): A;
+
+    find(predicate: (value: T, index: number, array: A) => unknown, thisArgument?: any): T | undefined;
+
+    findIndex(predicate: (value: T, index: number, array: A) => unknown, thisArgument?: any): number;
+
+    findLast(predicate: (value: T, index: number, array: A) => unknown, thisArgument?: any): T | undefined;
+
+    findLastIndex(predicate: (value: T, index: number, array: A) => unknown, thisArgument?: any): number;
+
+    forEach(callback: (value: T, index: number, array: A) => void, thisArgument?: any): void;
+
+    includes(searchElement: T, fromIndex?: number): boolean;
+
+    indexOf(searchElement: T, fromIndex?: number): number;
+
+    join(separator?: string): string;
+
+    keys(): IterableIterator<number>;
+
+    lastIndexOf(searchElement: T, fromIndex?: number): number;
+
+    map(callback: (value: T, index: number, array: A) => T, thisArgument?: any): A;
+
+    reduce(callback: (previous: T, current: T, index: number, array: A) => T): T;
+
+    reduce<U>(callback: (previous: U, current: T, index: number, array: A) => U, initialValue: U): U;
+
+    reduceRight(callback: (previous: T, current: T, index: number, array: A) => T): T;
+
+    reduceRight<U>(callback: (previous: U, current: T, index: number, array: A) => U, initialValue: U): U;
+
+    reverse(): this;
+
+    set(values: ArrayLike<T>, offset?: number): void;
+
+    slice(start?: number, end?: number): A;
+
+    some(predicate: (value: T, index: number, array: A) => unknown, thisArgument?: any): boolean;
+
+    sort(compare?: (first: T, second: T) => number): this;
+
+    subarray(begin?: number, end?: number): A;
+
+    toReversed(): A;
+
+    toSorted(compare?: (first: T, second: T) => number): A;
+
+    values(): IterableIterator<T>;
+
+    with(index: number, value: T): A;
+
+    [Symbol.iterator](): IterableIterator<T>;
+}
+
+/**
+ * The constructor of a typed array: T is the type of its elements, A the typed array.
+ */
+interface TypedArrayConstructor<T, A> {
+    new(length?: number): A;
+
+    new(values: ArrayLike<T> | Iterable<T>): A;
+
+    new(buffer: ArrayBufferLike, byteOffset?: number, length?: number): A;
+
+    readonly prototype: A;
+    readonly BYTES_PER_ELEMENT: number;
+
+    from(values: ArrayLike<T> | Iterable<T>): A;
+
+    from<U>(values: ArrayLike<U> | Iterable<U>, mapping: (value: U, index: number) => T): A;
+
+    of(...items: T[]): A;
+}
+
+interface Int8Array extends TypedArray<number, Int8Array> {
+}
+
+declare var Int8Array: TypedArrayConstructor<number, Int8Array>;
+
+interface Uint8Array extends TypedArray<number, Uint8Array> {
+}
+
+declare var Uint8Array: TypedArrayConstructor<number, Uint8Array>;
+
+interface Uint8ClampedArray extends TypedArray<number, Uint8ClampedArray> {
+}
+
+declare var Uint8ClampedArray: TypedArrayConstructor<number, Uint8ClampedArray>;
+
+interface Int16Array extends TypedArray<number, Int16Array> {
+}
+
+declare var Int16Array: TypedArrayConstructor<number, Int16Array>;
+
+interface Uint16Array extends TypedArray<number, Uint16Array> {
+}
+
+declare var Uint16Array: TypedArrayConstructor<number, Uint16Array>;
+
+interface Int32Array extends TypedArray<number, Int32Array> {
+}
+
+declare var Int32Array: TypedArrayConstructor<number, Int32Array>;
+
+interface Uint32Array extends TypedArray<number, Uint32Array> {
+}
+
+declare var Uint32Array: TypedArrayConstructor<number, Uint32Array>;
+
+interface Float32Array extends TypedArray<number, Float32Array> {
+}
+
+declare var Float32Array: TypedArrayConstructor<number, Float32Array>;
+
+interface Float64Array extends TypedArray<number, Float64Array> {
+}
+
+declare var Float64Array: TypedArrayConstructor<number, Float64Array>;
+
+interface BigInt64Array extends TypedArray<bigint, BigInt64Array> {
+}
+
+declare var BigInt64Array: TypedArrayConstructor<bigint, BigInt64Array>;
+
+interface BigUint64Array extends TypedArray<bigint, BigUint64Array> {
+}
+
+declare var BigUint64Array: TypedArrayConstructor<bigint, BigUint64Array>;
 
 declare var NaN: number;
 declare var Infinity: number;
@@ -801,6 +1264,8 @@ interface Math {
 
     expm1(value: number): number;
 
+    f16round(value: number): number;
+
     floor(value: number): number;
 
     fround(value: number): number;
@@ -838,13 +1303,13 @@ interface Math {
 
     sqrt(value: number): number;
 
+    sumPrecise(values: Iterable<number>): number;
+
     tan(value: number): number;
 
     tanh(value: number): number;
 
     trunc(value: number): number;
-
-    toSource(): string;
 }
 
 declare var Math: Math;
@@ -1112,8 +1577,8 @@ interface Hooks {
     onLocalFrame?(frame: number): void;
 
     /**
-     * Local code: called after onLocalFrame to draw; what it draws stays on screen until the next call. It has its own instruction budget: a
-     * call over the budget draws nothing; a call that throws keeps what it drew.
+     * Local code: called after onLocalFrame to draw; what it draws stays on screen until the next call. It has its own step limit: a call
+     * that reaches it draws nothing; a call that throws keeps what it drew.
      *
      * @param screen the screen to draw on
      */
@@ -1138,7 +1603,7 @@ interface Hooks {
 
 /**
  * Defines hooks of this module: each method of the object, named as a member of {@link Hooks}, becomes the module's hook, as a top-level
- * function of that name would: the same calls, in the same order, with the same budget and errors. A method runs with {@code this} set to the
+ * function of that name would: the same calls, in the same order, with the same step limit and errors. A method runs with {@code this} set to the
  * object. The object's own enumerable properties are read once, at the call.
  *
  * Call it while the module loads, at its top level; a module may call it more than once with other hooks. A hook defined twice, by two calls

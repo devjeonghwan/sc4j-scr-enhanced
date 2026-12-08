@@ -122,6 +122,19 @@ final class EmbeddedGraphics implements ScrImageAnimation {
     }
 
     /**
+     * Reads the bytes again at the next use, as after a write to all of them: the link, the anim header magic, the GRP and the anims.
+     */
+    void invalidate() {
+        this.changed = true;
+
+        this.grp.invalidate();
+
+        for (EmbeddedAnim found : this.anims.values()) {
+            found.invalidate();
+        }
+    }
+
+    /**
      * Reads the anim header magic and the link again after a write to them.
      */
     private void detect() {

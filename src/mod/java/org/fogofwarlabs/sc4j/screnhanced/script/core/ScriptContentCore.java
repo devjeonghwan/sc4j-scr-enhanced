@@ -1,7 +1,8 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
-import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.content.table.GameContent;
+import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
+import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.scr.content.table.ScrDatBindingUtils;
 import org.fogofwarlabs.sc4j.scr.content.table.ScrDatKind;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.FlingyDat;
@@ -16,9 +17,6 @@ import org.fogofwarlabs.sc4j.screnhanced.graphics.SheetLayout;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptContentExtension;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.mozilla.javascript.EcmaError;
-import org.mozilla.javascript.ScriptRuntime;
-import org.mozilla.javascript.Scriptable;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -110,12 +108,12 @@ final class ScriptContentCore {
         }
     }
 
-    private static @Nullable String readName(@NotNull Object @NotNull [] arguments, int index) {
-        return index < arguments.length && arguments[index] == null ? null : ScriptCoreUtils.readString(arguments, index);
+    private static @Nullable String readName(@NotNull ScriptCall call, int index) throws ScriptException {
+        return call.isNull(index) ? null : call.getString(index);
     }
 
-    private static int @Nullable [] readOptionalIntegers(@NotNull Object @NotNull [] arguments, int index) {
-        return index < arguments.length && arguments[index] == null ? null : ScriptCoreUtils.readIntegers(arguments, index);
+    private static int @Nullable [] readOptionalIntegers(@NotNull ScriptCall call, int index) throws ScriptException {
+        return call.isNull(index) ? null : ScriptCoreUtils.readIntegers(call, index);
     }
 
 
@@ -228,32 +226,28 @@ final class ScriptContentCore {
      * @param imageTypes  the {@code core.imageType} namespace
      * @param spriteTypes the {@code core.spriteType} namespace
      * @param flingyTypes the {@code core.flingyType} namespace
-     * @param global      the global scope
      */
-    void define(@NotNull Scriptable imageTypes, @NotNull Scriptable spriteTypes, @NotNull Scriptable flingyTypes, @NotNull Scriptable global) {
-        ScriptCoreUtils.defineFunction(global, imageTypes, "create", 8,
-                                       (context, scope, thisObject, arguments) -> (double) this.createImageType(arguments));
-        ScriptCoreUtils.defineFunction(global, spriteTypes, "create", 6,
-                                       (context, scope, thisObject, arguments) -> (double) this.createSpriteType(arguments));
-        ScriptCoreUtils.defineFunction(global, flingyTypes, "create", 8,
-                                       (context, scope, thisObject, arguments) -> (double) this.createFlingyType(arguments));
+    void define(@NotNull ScriptCoreNamespace imageTypes, @NotNull ScriptCoreNamespace spriteTypes, @NotNull ScriptCoreNamespace flingyTypes) {
+        imageTypes.define("create", 8, call -> (double) this.createImageType(call));
+        spriteTypes.define("create", 6, call -> (double) this.createSpriteType(call));
+        flingyTypes.define("create", 8, call -> (double) this.createFlingyType(call));
     }
 
-    private int createImageType(@NotNull Object @NotNull [] arguments) {
+    private int createImageType(@NotNull ScriptCall call) throws ScriptException {
         ScriptContentExtension.Entries reserved = this.checkRegistration(this.imageCount, ScriptContentExtension.IMAGE_COUNT, "image");
-        PictureSheet sheet = this.graphicsCore.readSheet(arguments, 0);
-        String name = readName(arguments, 1);
-        int script = ScriptCoreUtils.readInteger(arguments, 2);
-        int scriptImageType = ScriptCoreUtils.readInteger(arguments, 3);
-        int[] frameSets = readOptionalIntegers(arguments, 4);
-        int drawFunction = ScriptCoreUtils.readInteger(arguments, 5);
-        int[] animationFrameSets = readOptionalIntegers(arguments, 6);
-        int animationFrameTime = ScriptCoreUtils.readInteger(arguments, 7);
+        PictureSheet sheet = this.graphicsCore.readSheet(call, 0);
+        String name = readName(call, 1);
+        int script = call.getInt(2);
+        int scriptImageType = call.getInt(3);
+        int[] frameSets = readOptionalIntegers(call, 4);
+        int drawFunction = call.getInt(5);
+        int[] animationFrameSets = readOptionalIntegers(call, 6);
+        int animationFrameTime = call.getInt(7);
 
         if (scriptImageType == ScriptCoreUtils.NO_ID) {
             ScriptCoreUtils.requireId("generic script", script, UNIT_SCRIPT + 1);
         } else if (script != ScriptCoreUtils.NO_ID) {
-            throw ScriptRuntime.rangeError("An image type takes a generic script or the script of an image type, not both.");
+            throw ScriptCoreException.newRangeError("An image type takes a generic script or the script of an image type, not both.");
         } else {
             ScriptCoreUtils.requireId("image type", scriptImageType, this.getImageTypeCount());
         }
@@ -267,9 +261,10 @@ final class ScriptContentCore {
 
         if (script == UNIT_SCRIPT && (layout.getDirections() != SheetLayout.TURNING_DIRECTIONS ||
                                       frames.length < ScriptContentExtension.UNIT_FRAME_SETS * SheetLayout.TURNING_DIRECTIONS)) {
-            throw ScriptRuntime.rangeError(Exceptions.format("The Unit script plays {0} frame sets of {1} directions.",
-                                                             ScriptContentExtension.UNIT_FRAME_SETS, SheetLayout.TURNING_DIRECTIONS));
+            throw ScriptCoreException.newRangeError("The Unit script plays {0} frame sets of {1} directions.",
+                                                    ScriptContentExtension.UNIT_FRAME_SETS, SheetLayout.TURNING_DIRECTIONS);
         }
+
         int id = reserved.getFirstImage() + this.imageCount;
         GameData gameData = this.scriptGame.getGame().requireGameData();
         byte[] grp = this.graphicsCore.createGrp(sheet, frames);
@@ -279,7 +274,7 @@ final class ScriptContentCore {
             try {
                 this.scriptGame.getImageReplacements().setTypeAnimation(id, animationFrameSets, animationFrameTime);
             } catch (IllegalArgumentException exception) {
-                throw ScriptRuntime.rangeError(exception.getMessage());
+                throw ScriptCoreException.newRangeError(exception.getMessage());
             }
         }
 
@@ -318,14 +313,14 @@ final class ScriptContentCore {
         return id;
     }
 
-    private int createSpriteType(@NotNull Object @NotNull [] arguments) {
+    private int createSpriteType(@NotNull ScriptCall call) throws ScriptException {
         ScriptContentExtension.Entries reserved = this.checkRegistration(this.spriteCount, ScriptContentExtension.SPRITE_COUNT, "sprite");
-        int image = ScriptCoreUtils.requireId("image type", ScriptCoreUtils.readInteger(arguments, 0), this.getImageTypeCount());
-        String name = readName(arguments, 1);
-        int selectionCircle = ScriptCoreUtils.requireId("selection circle", ScriptCoreUtils.readInteger(arguments, 2), MAXIMUM_SELECTION_CIRCLE + 1);
-        int selectionCircleOffset = ScriptCoreUtils.requireId("selection circle offset", ScriptCoreUtils.readInteger(arguments, 3), BYTE_MAXIMUM + 1);
-        int healthBarWidth = ScriptCoreUtils.requireId("health bar width", ScriptCoreUtils.readInteger(arguments, 4), BYTE_MAXIMUM + 1);
-        boolean visible = ScriptCoreUtils.readBoolean(arguments, 5);
+        int image = ScriptCoreUtils.requireId("image type", call.getInt(0), this.getImageTypeCount());
+        String name = readName(call, 1);
+        int selectionCircle = ScriptCoreUtils.requireId("selection circle", call.getInt(2), MAXIMUM_SELECTION_CIRCLE + 1);
+        int selectionCircleOffset = ScriptCoreUtils.requireId("selection circle offset", call.getInt(3), BYTE_MAXIMUM + 1);
+        int healthBarWidth = ScriptCoreUtils.requireId("health bar width", call.getInt(4), BYTE_MAXIMUM + 1);
+        boolean visible = call.getBoolean(5);
         int id = reserved.getFirstSprite() + this.spriteCount;
 
         this.writeValue(ScrDatKind.SPRITES, SpritesDat.IMAGE, id, image);
@@ -339,11 +334,11 @@ final class ScriptContentCore {
         return id;
     }
 
-    private int createFlingyType(@NotNull Object @NotNull [] arguments) {
+    private int createFlingyType(@NotNull ScriptCall call) throws ScriptException {
         ScriptContentExtension.Entries reserved = this.checkRegistration(this.flingyCount, ScriptContentExtension.FLINGY_COUNT, "flingy");
-        int sprite = ScriptCoreUtils.requireId("sprite type", ScriptCoreUtils.readInteger(arguments, 0), this.getSpriteTypeCount());
-        String name = readName(arguments, 1);
-        int baseArgument = ScriptCoreUtils.readInteger(arguments, 2);
+        int sprite = ScriptCoreUtils.requireId("sprite type", call.getInt(0), this.getSpriteTypeCount());
+        String name = readName(call, 1);
+        int baseArgument = call.getInt(2);
         int base = baseArgument == ScriptCoreUtils.NO_ID ? 0 : ScriptCoreUtils.requireId("flingy type", baseArgument, this.getFlingyTypeCount());
         int[] motion = new int[MOTION_FIELDS.size()];
         int id = reserved.getFirstFlingy() + this.flingyCount;
@@ -356,7 +351,7 @@ final class ScriptContentCore {
         }
 
         for (int index = 0; index < GIVEN_MOTION_FIELDS.size(); index++) {
-            int value = ScriptCoreUtils.readInteger(arguments, index + FIRST_MOTION_ARGUMENT);
+            int value = call.getInt(index + FIRST_MOTION_ARGUMENT);
             int maximum = GIVEN_MOTION_MAXIMA[index];
 
             if (value == ScriptCoreUtils.NO_ID) {
@@ -364,7 +359,7 @@ final class ScriptContentCore {
             }
 
             if (value < 0 || value > maximum) {
-                throw ScriptRuntime.rangeError(Exceptions.format("The {0} {1} is not from 0 to {2}.", GIVEN_MOTION_FIELDS.get(index), value, maximum));
+                throw ScriptCoreException.newRangeError("The {0} {1} is not from 0 to {2}.", GIVEN_MOTION_FIELDS.get(index), value, maximum);
             }
 
             motion[MOTION_FIELDS.indexOf(GIVEN_MOTION_FIELDS.get(index))] = value;
@@ -385,23 +380,23 @@ final class ScriptContentCore {
      * Checks that a type may be registered now and that a reserved entry is free.
      *
      * @return the reserved entries
-     * @throws EcmaError if local code runs, the game is read-only or outside the registration, or every reserved entry of the kind is taken
+     * @throws ScriptCoreException if local code runs, the game is read-only or outside the registration, or every reserved entry of the kind is taken
      */
     private @NotNull ScriptContentExtension.Entries checkRegistration(int registered, int reservedCount, @NotNull String kind) {
         this.scriptGame.checkWritable();
 
         if (!this.scriptGame.isTypeRegistration()) {
-            throw ScriptRuntime.typeError("Types are registered at the module top level or in onStart only.");
+            throw ScriptCoreException.newTypeError("Types are registered at the module top level or in onStart only.");
         }
 
         ScriptContentExtension.Entries reserved = this.entries;
 
         if (reserved == null) {
-            throw ScriptRuntime.typeError("The game has no reserved entries for types.");
+            throw ScriptCoreException.newTypeError("The game has no reserved entries for types.");
         }
 
         if (registered >= reservedCount) {
-            throw ScriptRuntime.rangeError(Exceptions.format("Every reserved {0} type is taken: {1}.", kind, reservedCount));
+            throw ScriptCoreException.newRangeError("Every reserved {0} type is taken: {1}.", kind, reservedCount);
         }
 
         return reserved;

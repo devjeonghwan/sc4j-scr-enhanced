@@ -11,11 +11,13 @@ import org.fogofwarlabs.sc4j.net.udp.UdpDatagramEndpoint;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
 import org.fogofwarlabs.sc4j.scr.net.beaconlink.BeaconLinkProvider;
-import org.fogofwarlabs.sc4j.scr.net.discovery.LanDiscovery;
 import org.fogofwarlabs.sc4j.scr.net.discovery.LanRecord;
 import org.fogofwarlabs.sc4j.scr.net.lan.*;
 import org.fogofwarlabs.sc4j.scr.net.provider.ProviderSession;
 import org.fogofwarlabs.sc4j.scr.net.proxy.GameProxySocket;
+import org.fogofwarlabs.sc4j.scr.net.room.ListedGame;
+import org.fogofwarlabs.sc4j.scr.net.room.RoomGameOptions;
+import org.fogofwarlabs.sc4j.scr.net.room.ScrGameRoom;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
@@ -88,12 +90,12 @@ final class LinkMapExtensionTest {
      */
     private static final class SilentNetwork implements NetworkProvider {
         @Override
-        public @NotNull List<LanDiscovery.Game> getGames() {
+        public @NotNull List<ListedGame> getGames() {
             return List.of();
         }
 
         @Override
-        public LanDiscovery.@Nullable Game getConnectedGame() {
+        public @Nullable ListedGame getConnectedGame() {
             return null;
         }
 
@@ -148,7 +150,7 @@ final class LinkMapExtensionTest {
         }
 
         @Override
-        public void connect(LanDiscovery.@NotNull Game game) {
+        public void connect(@NotNull ListedGame game) {
         }
 
         @Override
@@ -227,7 +229,7 @@ final class LinkMapExtensionTest {
         ByteBuffer dimensions = ByteBuffer.allocate(Short.BYTES * 2).order(ByteOrder.LITTLE_ENDIAN);
 
         for (int slot = 0; slot < openSlots; slot++) {
-            owners[slot] = (byte) LanLobby.TYPE_OPEN;
+            owners[slot] = (byte) LobbyTable.TYPE_OPEN;
             races[slot]  = (byte) SELECTABLE_RACE;
         }
 
@@ -269,7 +271,7 @@ final class LinkMapExtensionTest {
         Path mapPath = Files.write(folder.resolve(MAP_NAME), new byte[]{1, 2, 3});
 
         try (LanClient client = LanClient.open("host", new SilentNetwork(), MapFolders.of(List.of(folder), LanMapTransfer.DOWNLOAD_FOLDER))) {
-            client.host(GAME_NAME, LanClient.HostedMap.read(mapPath, createScenario(OPEN_SLOTS), MAP_NAME), LanGameOptions.MELEE, GameSpeed.FASTEST);
+            client.host(GAME_NAME, LanClient.HostedMap.read(mapPath, createScenario(OPEN_SLOTS), MAP_NAME), RoomGameOptions.MELEE, GameSpeed.FASTEST);
 
             Assertions.assertEquals(ENHANCED_JOIN_VERSION, LanLobby.JOIN_VERSION, "SC:R Enhanced's own LAN join version");
             Assertions.assertNull(requireLobby(client).getMapTransfer().getDownloader());
@@ -296,17 +298,17 @@ final class LinkMapExtensionTest {
                 LanClient host = openClient(link, node, identity, "host", hostMaps);
 
                 clients.add(host);
-                host.host(GAME_NAME, LanClient.HostedMap.read(mapPath, createScenario(OPEN_SLOTS), MAP_NAME), LanGameOptions.MELEE,
+                host.host(GAME_NAME, LanClient.HostedMap.read(mapPath, createScenario(OPEN_SLOTS), MAP_NAME), RoomGameOptions.MELEE,
                           GameSpeed.FASTEST);
 
                 Assertions.assertInstanceOf(LinkMapDownloader.class, requireLobby(host).getMapTransfer().getDownloader());
 
                 LanClient joiner = openClient(link, node, identity, "joiner", joinerMaps);
-                LanDiscovery.Game[] listed = new LanDiscovery.Game[1];
+                ListedGame[] listed = new ListedGame[1];
 
                 clients.add(joiner);
                 driver.runUntil(() -> {
-                    for (LanDiscovery.Game game : joiner.getGames()) {
+                    for (ListedGame game : joiner.getGames()) {
                         if (game.getInformation().getName().equals(GAME_NAME)) {
                             listed[0] = game;
                         }
@@ -319,7 +321,7 @@ final class LinkMapExtensionTest {
                 driver.runUntil(() -> {
                     LanLobby lobby = joiner.getLobby();
 
-                    return joiner.getState() == LanClient.State.LOBBY && lobby != null && lobby.getState() >= LanLobby.STATE_LOBBY;
+                    return joiner.getState() == LanClient.State.LOBBY && lobby != null && lobby.getState().compareTo(ScrGameRoom.State.LOBBY) >= 0;
                 }, () -> {
                 }, "the joiner reaches the lobby");
 

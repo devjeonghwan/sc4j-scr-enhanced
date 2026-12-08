@@ -4,8 +4,6 @@ import org.fogofwarlabs.sc4j.scr.data.format.dat.SfxdataDat;
 import org.fogofwarlabs.sc4j.scr.game.presentation.UnitSounds;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.mozilla.javascript.Context;
-import org.mozilla.javascript.Scriptable;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -66,24 +64,23 @@ final class ScriptSoundCore {
     /**
      * Defines the functions of {@code core.sound}.
      *
-     * @param namespace    the namespace object
-     * @param global       the global scope
+     * @param namespace    the namespace
      * @param graphicsCore the resource functions, which read sound handle arguments
      */
-    void define(@NotNull Scriptable namespace, @NotNull Scriptable global, @NotNull ScriptGraphicsCore graphicsCore) {
-        ScriptCoreUtils.defineFunction(global, namespace, "playAt", 3, (context, scope, thisObject, arguments) -> {
-            int soundId = ScriptCoreUtils.requireId("sound", ScriptCoreUtils.readInteger(arguments, 0), SfxdataDat.SOUND_COUNT);
+    void define(@NotNull ScriptCoreNamespace namespace, @NotNull ScriptGraphicsCore graphicsCore) {
+        namespace.define("playAt", 3, call -> {
+            int soundId = ScriptCoreUtils.requireId("sound", call.getInt(0), SfxdataDat.SOUND_COUNT);
 
-            this.play(soundId, ScriptCoreUtils.readInteger(arguments, 1), ScriptCoreUtils.readInteger(arguments, 2));
+            this.play(soundId, call.getInt(1), call.getInt(2));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "playResourceAt", 3, (context, scope, thisObject, arguments) -> {
-            int soundId = this.findSoundId(graphicsCore.readSoundFile(arguments, 0));
+        namespace.define("playResourceAt", 3, call -> {
+            int soundId = this.findSoundId(graphicsCore.readSoundFile(call, 0));
 
-            this.play(soundId, ScriptCoreUtils.readInteger(arguments, 1), ScriptCoreUtils.readInteger(arguments, 2));
+            this.play(soundId, call.getInt(1), call.getInt(2));
 
-            return Context.getUndefinedValue();
+            return null;
         });
     }
 

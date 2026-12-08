@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.memory;
 
+import org.fogofwarlabs.sc4j.scr.game.test.SystemSnapshotScenario;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicDynamicRegionsUtils;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemorySink;
@@ -8,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.HashSet;
@@ -16,7 +18,7 @@ import java.util.Set;
 /**
  * Checks the served classic structures over the emulation storage of the SC:R mod: the resource icons pointer, the game screen bitmap, the console
  * transparency, the dialogs, the console areas and the image GRP table read as the classic game laid them out, their buffers take writes up to
- * their last byte, every game gets the same heap addresses, and the bytes enter the state hash.
+ * their last byte, every game gets the same heap addresses, the bytes enter the state hash, and a restore of the address space gives them back.
  */
 final class ClassicMemoryTest {
     private static final int VALUE = 0x5A5AA5A5;
@@ -289,5 +291,54 @@ final class ClassicMemoryTest {
         Assertions.assertEquals(1, block.getChangeCount());
         Assertions.assertEquals(0, block.findChangeSince(0, Integer.BYTES, 0));
         Assertions.assertTrue(block.isPlainMemory());
+    }
+
+    @Test
+    void a_restore_gives_every_structure_the_bytes_of_the_capture() throws IOException {
+        ClassicAddressSpace space = createSpace();
+        int icons = space.readDword(ClassicMemory.RESOURCE_ICONS);
+        int screen = space.readDword(ClassicMemory.GAME_SCREEN + Integer.BYTES);
+
+        space.writeDword(icons, VALUE);
+
+        int capturedHash = space.computeStateHash(HASH_SEED);
+        byte[] captured = SystemSnapshotScenario.captureSnapshot(space);
+
+        space.writeDword(icons, 0);
+        space.writeDword(screen, VALUE);
+        space.writeDword(ClassicGrpTableStructure.GRP_TABLE, VALUE);
+
+        Assertions.assertNotEquals(capturedHash, space.computeStateHash(HASH_SEED));
+
+        SystemSnapshotScenario.restoreSnapshot(captured, space);
+
+        Assertions.assertEquals(VALUE, space.readDword(icons));
+        Assertions.assertEquals(0, space.readDword(screen));
+        Assertions.assertNotEquals(VALUE, space.readDword(ClassicGrpTableStructure.GRP_TABLE));
+        Assertions.assertEquals(capturedHash, space.computeStateHash(HASH_SEED));
+        Assertions.assertArrayEquals(captured, SystemSnapshotScenario.captureSnapshot(space));
+    }
+
+    @Test
+    void a_memory_block_writes_its_bytes_and_a_read_grows_its_change_count() throws IOException {
+        ClassicMemoryBlock block = new ClassicMemoryBlock(ClassicHeap.BASE, ClassicHeap.ALIGNMENT);
+        ClassicMemoryBlock copy = new ClassicMemoryBlock(ClassicHeap.BASE, ClassicHeap.ALIGNMENT);
+        byte[] created = SystemSnapshotScenario.captureSnapshot(block);
+
+        block.writeByte(1, 1);
+
+        byte[] written = SystemSnapshotScenario.captureSnapshot(block);
+        long changeCount = copy.getChangeCount();
+
+        SystemSnapshotScenario.restoreSnapshot(written, copy);
+
+        Assertions.assertEquals(1, copy.readByte(1));
+        Assertions.assertEquals(0, copy.findChangeSince(0, Integer.BYTES, changeCount), "a read changes the bytes for their readers");
+        Assertions.assertTrue(created.length < ClassicHeap.ALIGNMENT, "bytes as they were created are written as their digest");
+        Assertions.assertTrue(written.length > ClassicHeap.ALIGNMENT, "changed bytes are written whole");
+
+        SystemSnapshotScenario.restoreSnapshot(created, copy);
+
+        Assertions.assertEquals(0, copy.readByte(1));
     }
 }

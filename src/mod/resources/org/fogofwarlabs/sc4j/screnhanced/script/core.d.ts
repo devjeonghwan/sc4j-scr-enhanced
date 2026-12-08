@@ -2686,7 +2686,7 @@ interface CoreTerrain {
      * @param top    the top tile row
      * @param width  the width in tiles
      * @param height the height in tiles
-     * @param values the MTXM values, or objects whose id is the MTXM value, row by row from the top left tile
+     * @param values the MTXM values, or plain objects whose id is the MTXM value, row by row from the top left tile
      */
     setTiles(left: number, top: number, width: number, height: number, values: ReadonlyArray<number | { readonly id: number }>): void;
 

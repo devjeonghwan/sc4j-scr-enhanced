@@ -2,13 +2,15 @@ package org.fogofwarlabs.sc4j.screnhanced.net;
 
 import org.fogofwarlabs.sc4j.engine.client.ui.definition.ControlDefinition;
 import org.fogofwarlabs.sc4j.engine.client.ui.definition.DialogDefinition;
+import org.fogofwarlabs.sc4j.engine.lockstep.ConnectionState;
+import org.fogofwarlabs.sc4j.engine.lockstep.LockstepPeer;
+import org.fogofwarlabs.sc4j.engine.lockstep.WaitPolicy;
+import org.fogofwarlabs.sc4j.engine.lockstep.WaitingPeers;
 import org.fogofwarlabs.sc4j.scr.data.resource.dialog.ScrControlKinds;
 import org.fogofwarlabs.sc4j.scr.data.resource.dialog.ScrControlType;
 import org.fogofwarlabs.sc4j.scr.data.resource.dialog.ScrDialogControlUtils;
 import org.fogofwarlabs.sc4j.scr.data.resource.dialog.ScrDialogFormat;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrNetworkRequester;
-import org.fogofwarlabs.sc4j.scr.game.session.WaitRule;
-import org.fogofwarlabs.sc4j.scr.game.session.WaitingLink;
 import org.fogofwarlabs.sc4j.screnhanced.ScrEnhancedTestResources;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
@@ -16,9 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Checks SC:R Enhanced's handling of the waiting-for-players dialog ({@link WaitExtension}): the countdown holds while an awaited player has no
@@ -36,6 +36,11 @@ final class WaitExtensionTest {
      */
     private static final long LAST_HELD_MILLISECONDS = 89_999L;
     private static final long HOLD_LIMIT_MILLISECONDS = 90_000L;
+    /**
+     * The time after which an awaited player is overdue and the time after which it is dropped, of the waiting states of the tests.
+     */
+    private static final long OVERDUE_MILLISECONDS = 2_000L;
+    private static final long DROP_MILLISECONDS = 30_000L;
 
     private static final int DROP_CONTROL = 2;
     private static final int OTHER_CONTROL = 4;
@@ -81,16 +86,39 @@ final class WaitExtensionTest {
         }
     }
 
-    @Test
-    void wait_rule_holds_the_countdown_while_a_player_has_no_connection_up_to_the_limit() {
-        WaitRule rule = new WaitExtension.Plugin().findWaitRule();
-        List<WaitingLink> reconnecting = List.of(WaitingLink.CONNECTED, WaitingLink.CONNECTING);
-        List<WaitingLink> unreachable = List.of(WaitingLink.NO_CONNECTION);
+    /**
+     * Creates a waiting state that awaits players with the given connection states.
+     */
+    private static @NotNull WaitingPeers createWaiting(@NotNull ConnectionState @NotNull ... connectionStates) {
+        Map<LockstepPeer, ConnectionState> connections = new HashMap<>();
+        List<LockstepPeer> awaited = new ArrayList<>();
 
-        Assertions.assertTrue(rule.holdsCountdown(reconnecting, FIRST_WAIT_MILLISECONDS));
-        Assertions.assertTrue(rule.holdsCountdown(unreachable, LAST_HELD_MILLISECONDS), "a failing reopen holds too");
-        Assertions.assertFalse(rule.holdsCountdown(List.of(WaitingLink.CONNECTED), FIRST_WAIT_MILLISECONDS), "late turns over a connection");
-        Assertions.assertFalse(rule.holdsCountdown(reconnecting, HOLD_LIMIT_MILLISECONDS), "the native countdown runs after the limit");
+        for (ConnectionState connectionState : connectionStates) {
+            LockstepPeer peer = new LockstepPeer(awaited.size());
+
+            connections.put(peer, connectionState);
+            awaited.add(peer);
+        }
+
+        WaitingPeers waiting = new WaitingPeers(OVERDUE_MILLISECONDS, DROP_MILLISECONDS, connections::get);
+
+        waiting.update(awaited, 0L);
+
+        return waiting;
+    }
+
+
+    @Test
+    void wait_policy_holds_the_countdown_while_a_player_has_no_connection_up_to_the_limit() {
+        WaitPolicy policy = new WaitExtension.Plugin().findWaitPolicy();
+        WaitingPeers reconnecting = createWaiting(ConnectionState.CONNECTED, ConnectionState.CONNECTING);
+        WaitingPeers unreachable = createWaiting(ConnectionState.DISCONNECTED);
+        WaitingPeers connected = createWaiting(ConnectionState.CONNECTED);
+
+        Assertions.assertTrue(policy.holdsCountdown(reconnecting, FIRST_WAIT_MILLISECONDS));
+        Assertions.assertTrue(policy.holdsCountdown(unreachable, LAST_HELD_MILLISECONDS), "a failing reopen holds too");
+        Assertions.assertFalse(policy.holdsCountdown(connected, FIRST_WAIT_MILLISECONDS), "late turns over a connection");
+        Assertions.assertFalse(policy.holdsCountdown(reconnecting, HOLD_LIMIT_MILLISECONDS), "the native countdown runs after the limit");
     }
 
     @Test
@@ -111,9 +139,9 @@ final class WaitExtensionTest {
     void find_waiting_player_text_should_show_the_connection_state() {
         WaitExtension.Plugin plugin = new WaitExtension.Plugin();
 
-        Assertions.assertEquals("Player B (Reconnecting)", plugin.findWaitingPlayerText(PLAYER_NAME, WaitingLink.CONNECTING, ENGLISH));
-        Assertions.assertEquals("Player B (No connection)", plugin.findWaitingPlayerText(PLAYER_NAME, WaitingLink.NO_CONNECTION, ENGLISH));
-        Assertions.assertNull(plugin.findWaitingPlayerText(PLAYER_NAME, WaitingLink.CONNECTED, ENGLISH), "the native line is the name");
+        Assertions.assertEquals("Player B (Reconnecting)", plugin.findWaitingPlayerText(PLAYER_NAME, ConnectionState.CONNECTING, ENGLISH));
+        Assertions.assertEquals("Player B (No connection)", plugin.findWaitingPlayerText(PLAYER_NAME, ConnectionState.DISCONNECTED, ENGLISH));
+        Assertions.assertNull(plugin.findWaitingPlayerText(PLAYER_NAME, ConnectionState.CONNECTED, ENGLISH), "the native line is the name");
     }
 
     @Test

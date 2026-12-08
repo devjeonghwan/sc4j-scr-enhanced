@@ -27,8 +27,10 @@ import java.util.stream.Collectors;
 @ExtendWith(GameResourcesExtension.class)
 final class ScriptButtonGameTest {
     private static final int HUMAN_SLOT = 0;
+
     private static final int BUTTON_POSITION = 9;
     private static final int BUTTON_ICON = 236;
+
     private static final @NotNull String SCRIPT = """
                                                   var go = display.commandCard.createButton({
                                                       unitType: UnitType.TerranSCV, position: 9, icon: 236, text: 'Go', hotkey: 'G',
@@ -64,47 +66,50 @@ final class ScriptButtonGameTest {
 
     @Test
     void a_press_runs_on_pressed_with_the_selection_of_its_execution_filtered_by_is_enabled(@NotNull InstallationTestResources resources) throws IOException {
-        LiveScriptGameScenario live = LiveScriptGameScenario.startMelee(resources.getGameData(), SCRIPT);
-        LiveScriptGameScenario replay = LiveScriptGameScenario.startMelee(resources.getGameData(), SCRIPT);
-        Assertions.assertFalse(live.getInfoMessages().isEmpty(), live.getLines()::toString);
+        try (LiveScriptGameScenario live = LiveScriptGameScenario.startMelee(resources.getGameData(), SCRIPT);
+             LiveScriptGameScenario replay = LiveScriptGameScenario.startMelee(resources.getGameData(), SCRIPT)) {
+            Assertions.assertFalse(live.getInfoMessages().isEmpty(), live.getLines()::toString);
 
-        String[] start = live.getInfoMessages().getFirst().split(" ");
-        int[] scvs = readIds(start[1]);
-        int index = Integer.parseInt(start[2]);
-        boolean enabledAtPress = scvs[0] % 2 == 0 || scvs[1] % 2 == 0;
+            String[] start = live.getInfoMessages().getFirst().split(" ");
+            int[] scvs = readIds(start[1]);
+            int index = Integer.parseInt(start[2]);
+            boolean enabledAtPress = scvs[0] % 2 == 0 || scvs[1] % 2 == 0;
 
-        live.runLocalFrame();
+            live.runLocalFrame();
 
-        List<byte[]> commands = new ArrayList<>();
-        ScrButtonInput press = ScrButtonInput.ofPress(ScrUnitIds.TERRAN_SCV, index, BUTTON_POSITION, BUTTON_ICON,
-                                                      ButtonCondition.PLUGIN.getNativeAddress(), 0,
-                                                      ButtonAction.PLUGIN.getNativeAddress(), 0, false, false);
+            List<byte[]> commands = new ArrayList<>();
+            ScrButtonInput press = ScrButtonInput.ofPress(ScrUnitIds.TERRAN_SCV, index, BUTTON_POSITION, BUTTON_ICON,
+                                                          ButtonCondition.PLUGIN.getNativeAddress(), 0,
+                                                          ButtonAction.PLUGIN.getNativeAddress(), 0, false, false);
 
-        Assertions.assertFalse(live.getRuntime().callLocalInput(live.getRuntime().createButtonInput(press)));
-        live.getRuntime().submitCommands(data -> commands.add(data.clone()));
-        Assertions.assertFalse(commands.isEmpty(), "the press sends a command");
+            Assertions.assertFalse(live.getRuntime().callLocalInput(live.getRuntime().createButtonInput(press)));
 
-        // The selection changes to every SCV before the command runs.
-        live.stepFrame();
-        replay.stepFrame();
+            live.getRuntime().submitCommands(data -> commands.add(data.clone()));
 
-        for (byte[] data : commands) {
-            live.runModCommand(HUMAN_SLOT, data);
-            replay.runModCommand(HUMAN_SLOT, data);
+            Assertions.assertFalse(commands.isEmpty(), "the press sends a command");
+
+            // The selection changes to every SCV before the command runs.
+            live.stepFrame();
+            replay.stepFrame();
+
+            for (byte[] data : commands) {
+                live.runModCommand(HUMAN_SLOT, data);
+                replay.runModCommand(HUMAN_SLOT, data);
+            }
+
+            live.stepFrame();
+            replay.stepFrame();
+
+            String passing = Arrays.stream(scvs).filter(id -> id % 2 == 0).mapToObj(Integer::toString).collect(Collectors.joining(","));
+            String pressed = "pressed " + HUMAN_SLOT + " " + passing + " null";
+
+            Assertions.assertEquals(4, scvs.length, live.getLines()::toString);
+            Assertions.assertTrue(passing.length() > 0 && passing.split(",").length < scvs.length, "isEnabled passes some of the SCVs: " + passing);
+            Assertions.assertNotEquals(passing, Arrays.stream(scvs).limit(2).filter(id -> id % 2 == 0).mapToObj(Integer::toString)
+                                                      .collect(Collectors.joining(",")), "the selection of the press differs");
+            Assertions.assertEquals(List.of(live.getInfoMessages().getFirst(), "state " + (enabledAtPress ? 1 : -1), pressed), live.getInfoMessages(),
+                                    live.getLines()::toString);
+            Assertions.assertEquals(List.of(live.getInfoMessages().getFirst(), pressed), replay.getInfoMessages(), replay.getLines()::toString);
         }
-
-        live.stepFrame();
-        replay.stepFrame();
-
-        String passing = Arrays.stream(scvs).filter(id -> id % 2 == 0).mapToObj(Integer::toString).collect(Collectors.joining(","));
-        String pressed = "pressed " + HUMAN_SLOT + " " + passing + " null";
-
-        Assertions.assertEquals(4, scvs.length, live.getLines()::toString);
-        Assertions.assertTrue(passing.length() > 0 && passing.split(",").length < scvs.length, "isEnabled passes some of the SCVs: " + passing);
-        Assertions.assertNotEquals(passing, Arrays.stream(scvs).limit(2).filter(id -> id % 2 == 0).mapToObj(Integer::toString)
-                                                  .collect(Collectors.joining(",")), "the selection of the press differs");
-        Assertions.assertEquals(List.of(live.getInfoMessages().getFirst(), "state " + (enabledAtPress ? 1 : -1), pressed), live.getInfoMessages(),
-                                live.getLines()::toString);
-        Assertions.assertEquals(List.of(live.getInfoMessages().getFirst(), pressed), replay.getInfoMessages(), replay.getLines()::toString);
     }
 }

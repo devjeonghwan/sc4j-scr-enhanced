@@ -1,14 +1,23 @@
 package org.fogofwarlabs.sc4j.screnhanced.memory;
 
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicRegion;
+import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicStorageChanges;
 import org.jetbrains.annotations.NotNull;
+
+import java.io.IOException;
 
 /**
  * Writable plain memory of a classic structure: bytes that EUD reads and writes see as they are, with a count of the writes that changed them.
+ * <p>
+ * The bytes are the block's part of the state snapshot of its address space ({@link ClassicStorageChanges}); the address space hashes them as the
+ * bytes of a provided region, so the block adds nothing to the hash itself.
  */
 public final class ClassicMemoryBlock implements ClassicRegion {
     private final int base;
     private final byte @NotNull [] storage;
+    private final @NotNull ClassicStorageChanges changes;
 
     private long changeCount;
 
@@ -31,6 +40,7 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     public ClassicMemoryBlock(int base, byte @NotNull [] storage) {
         this.base    = base;
         this.storage = storage;
+        this.changes = new ClassicStorageChanges(storage);
 
         this.changeCount = 0L;
     }
@@ -63,9 +73,9 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     }
 
     /**
-     * Returns a count that grows with every write that changes the block's bytes ({@link #findChangeSince}).
+     * Returns a count that grows with every write that changes the block's bytes and with every snapshot read ({@link #findChangeSince}).
      *
-     * @return the number of writes that changed a byte
+     * @return the number of writes that changed a byte and snapshot reads
      */
     @Override
     public long getChangeCount() {
@@ -105,6 +115,8 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     @Override
     public void writeByte(int offset, int value) {
         if (this.storage[offset] != (byte) value) {
+            this.changes.prepareWrite();
+
             this.storage[offset] = (byte) value;
             this.changeCount++;
         }
@@ -121,5 +133,31 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     @Override
     public void read(int offset, byte @NotNull [] destination, int destinationOffset, int length) {
         System.arraycopy(this.storage, offset, destination, destinationOffset, length);
+    }
+
+    /**
+     * Writes this part of the simulation state.
+     * <p>
+     * Writes the block's bytes ({@link ClassicStorageChanges#writeSnapshot}).
+     *
+     * @param writer the writer of the snapshot
+     */
+    @Override
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        this.changes.writeSnapshot(writer);
+    }
+
+    /**
+     * Reads this part of the simulation state back, replacing the current values.
+     * <p>
+     * The change count grows, so what readers derived from the bytes before is read again.
+     *
+     * @param reader the reader of the snapshot
+     * @throws IOException if the snapshot ends early or holds bytes that do not fit this block
+     */
+    @Override
+    public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        this.changes.readSnapshot(reader);
+        this.changeCount++;
     }
 }

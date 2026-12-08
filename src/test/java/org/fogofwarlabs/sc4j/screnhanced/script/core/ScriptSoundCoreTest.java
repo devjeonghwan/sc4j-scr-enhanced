@@ -25,6 +25,7 @@ import java.util.Map;
  */
 final class ScriptSoundCoreTest {
     private static final int MAP_TILE_SIZE = 4;
+
     /**
      * The sounds and the positions the test script plays.
      */
@@ -34,6 +35,7 @@ final class ScriptSoundCoreTest {
     private static final int SOUND_Y = 72;
     private static final int LOCAL_X = 1;
     private static final int LOCAL_Y = 2;
+
     /**
      * The sound resource: a RIFF WAVE of 8-bit mono PCM at 11025 Hz, and a resource that is no sound.
      */
@@ -72,48 +74,50 @@ final class ScriptSoundCoreTest {
     }
 
     @Test
-    void play_at_should_queue_shared_sounds_at_once_and_local_sounds_at_the_next_frame_start() throws IOException {
+    void play_at_queues_shared_sounds_at_once_and_local_sounds_at_the_next_frame_start() throws IOException {
         Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
-        ScriptGameScenario scenario = new ScriptGameScenario(game, """
-                                                                   display.sound.playAt(7, Position.of(40, 72));
-                                                                   [function () { core.sound.playAt(1144, 0, 0); }, function () { core.sound.playAt(-1, 0, 0); },
-                                                                    function () { display.sound.playAt(7, null); }].forEach(function (call) {
-                                                                       try {
-                                                                           call();
-                                                                       } catch (error) {
-                                                                           log.info(error.name);
-                                                                       }
-                                                                   });
-                                                                   function onLocalFrame(frame) {
-                                                                       core.sound.playAt(1143, 1, 2);
-                                                                   }
-                                                                   """);
-        UnitSounds sounds = game.getUnitSounds();
 
-        scenario.getRuntime().start();
+        try (ScriptGameScenario scenario = new ScriptGameScenario(game, """
+                                                                        display.sound.playAt(7, Position.of(40, 72));
+                                                                        [function () { core.sound.playAt(1144, 0, 0); }, function () { core.sound.playAt(-1, 0, 0); },
+                                                                         function () { display.sound.playAt(7, null); }].forEach(function (call) {
+                                                                            try {
+                                                                                call();
+                                                                            } catch (error) {
+                                                                                log.info(error.name);
+                                                                            }
+                                                                        });
+                                                                        function onLocalFrame(frame) {
+                                                                            core.sound.playAt(1143, 1, 2);
+                                                                        }
+                                                                        """)) {
+            UnitSounds sounds = game.getUnitSounds();
 
-        Assertions.assertEquals(List.of("RangeError", "RangeError", "TypeError"), scenario.getInfoMessages(), scenario.getLines()::toString);
-        Assertions.assertEquals(1, sounds.getCount());
-        Assertions.assertEquals(SHARED_SOUND, sounds.getValues(0).getSoundId());
-        Assertions.assertEquals(SOUND_X, sounds.getX(0));
-        Assertions.assertEquals(SOUND_Y, sounds.getY(0));
-        Assertions.assertEquals(ScrUnitIds.NONE, sounds.getValues(0).getVoice());
-        Assertions.assertNull(scenario.getRuntime().findSoundFile(SHARED_SOUND), "a sound of the table has no sound file");
+            scenario.getRuntime().start();
 
-        sounds.clear();
-        scenario.getRuntime().callLocalFrame(1);
+            Assertions.assertEquals(List.of("RangeError", "RangeError", "TypeError"), scenario.getInfoMessages(), scenario.getLines()::toString);
+            Assertions.assertEquals(1, sounds.getCount());
+            Assertions.assertEquals(SHARED_SOUND, sounds.getValues(0).getSoundId());
+            Assertions.assertEquals(SOUND_X, sounds.getX(0));
+            Assertions.assertEquals(SOUND_Y, sounds.getY(0));
+            Assertions.assertEquals(ScrUnitIds.NONE, sounds.getValues(0).getVoice());
+            Assertions.assertNull(scenario.getRuntime().findSoundFile(SHARED_SOUND), "a sound of the table has no sound file");
 
-        Assertions.assertEquals(0, sounds.getCount(), "a local sound waits for the next frame start");
+            sounds.clear();
+            scenario.getRuntime().callLocalFrame(1);
 
-        scenario.getRuntime().playLocalSounds();
-        scenario.getRuntime().playLocalSounds();
+            Assertions.assertEquals(0, sounds.getCount(), "a local sound waits for the next frame start");
 
-        Assertions.assertEquals(1, sounds.getCount());
-        Assertions.assertEquals(LOCAL_SOUND, sounds.getValues(0).getSoundId());
+            scenario.getRuntime().playLocalSounds();
+            scenario.getRuntime().playLocalSounds();
+
+            Assertions.assertEquals(1, sounds.getCount());
+            Assertions.assertEquals(LOCAL_SOUND, sounds.getValues(0).getSoundId());
+        }
     }
 
     @Test
-    void play_at_should_queue_a_sound_file_of_the_resources() throws IOException {
+    void play_at_queues_a_sound_file_of_the_resources() throws IOException {
         byte[] wave = createWave();
         Map<String, byte[]> files = new LinkedHashMap<>();
 
@@ -121,48 +125,50 @@ final class ScriptSoundCoreTest {
         files.put(TEXT_NAME, "no sound".getBytes(StandardCharsets.UTF_8));
 
         Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
-        ScriptGameScenario scenario = new ScriptGameScenario(game, """
-                                                                   var sound = game.map.resources.getSound('sounds/hit.wav');
-                                                                   display.sound.playAt(sound, Position.of(40, 72));
-                                                                   log.info(sound.getName(), sound === game.map.resources.getSound('sounds/hit.wav'), sound.getId() === core.resources.getSound('sounds/hit.wav'));
-                                                                   [function () { game.map.resources.getSound('notes.txt'); }, function () { game.map.resources.getSound('none.wav'); },
-                                                                    function () { core.sound.playResourceAt(-1, 0, 0); }, function () { core.sound.playResourceAt(sound.getId() + 1, 0, 0); },
-                                                                    function () { display.sound.playAt(sound, null); }].forEach(function (call) {
-                                                                       try {
-                                                                           call();
-                                                                       } catch (error) {
-                                                                           log.info(error.name);
-                                                                       }
-                                                                   });
-                                                                   function onLocalFrame(frame) {
-                                                                       display.sound.playAt(sound, Position.of(1, 2));
-                                                                   }
-                                                                   """, ScriptMapScenario.createResources(files));
-        UnitSounds sounds = game.getUnitSounds();
 
-        scenario.getRuntime().start();
+        try (ScriptGameScenario scenario = new ScriptGameScenario(game, """
+                                                                        var sound = game.map.resources.getSound('sounds/hit.wav');
+                                                                        display.sound.playAt(sound, Position.of(40, 72));
+                                                                        log.info(sound.getName(), sound === game.map.resources.getSound('sounds/hit.wav'), sound.getId() === core.resources.getSound('sounds/hit.wav'));
+                                                                        [function () { game.map.resources.getSound('notes.txt'); }, function () { game.map.resources.getSound('none.wav'); },
+                                                                         function () { core.sound.playResourceAt(-1, 0, 0); }, function () { core.sound.playResourceAt(sound.getId() + 1, 0, 0); },
+                                                                         function () { display.sound.playAt(sound, null); }].forEach(function (call) {
+                                                                            try {
+                                                                                call();
+                                                                            } catch (error) {
+                                                                                log.info(error.name);
+                                                                            }
+                                                                        });
+                                                                        function onLocalFrame(frame) {
+                                                                            display.sound.playAt(sound, Position.of(1, 2));
+                                                                        }
+                                                                        """, ScriptMapScenario.createResources(files))) {
+            UnitSounds sounds = game.getUnitSounds();
 
-        Assertions.assertEquals(List.of("sounds/hit.wav true true", "Error", "Error", "RangeError", "RangeError", "TypeError"),
-                                scenario.getInfoMessages(), scenario.getLines()::toString);
-        Assertions.assertEquals(1, sounds.getCount());
-        Assertions.assertEquals(SfxdataDat.SOUND_COUNT, sounds.getValues(0).getSoundId(),
-                                "the first sound file takes the first id past the sound table");
-        Assertions.assertArrayEquals(wave, scenario.getRuntime().findSoundFile(SfxdataDat.SOUND_COUNT));
-        Assertions.assertNull(scenario.getRuntime().findSoundFile(SfxdataDat.SOUND_COUNT + 1));
-        Assertions.assertEquals(SOUND_X, sounds.getX(0));
-        Assertions.assertEquals(SOUND_Y, sounds.getY(0));
-        Assertions.assertEquals(ScrUnitIds.NONE, sounds.getValues(0).getVoice());
+            scenario.getRuntime().start();
 
-        sounds.clear();
-        scenario.getRuntime().callLocalFrame(1);
+            Assertions.assertEquals(List.of("sounds/hit.wav true true", "Error", "Error", "RangeError", "RangeError", "TypeError"),
+                                    scenario.getInfoMessages(), scenario.getLines()::toString);
+            Assertions.assertEquals(1, sounds.getCount());
+            Assertions.assertEquals(SfxdataDat.SOUND_COUNT, sounds.getValues(0).getSoundId(),
+                                    "the first sound file takes the first id past the sound table");
+            Assertions.assertArrayEquals(wave, scenario.getRuntime().findSoundFile(SfxdataDat.SOUND_COUNT));
+            Assertions.assertNull(scenario.getRuntime().findSoundFile(SfxdataDat.SOUND_COUNT + 1));
+            Assertions.assertEquals(SOUND_X, sounds.getX(0));
+            Assertions.assertEquals(SOUND_Y, sounds.getY(0));
+            Assertions.assertEquals(ScrUnitIds.NONE, sounds.getValues(0).getVoice());
 
-        Assertions.assertEquals(0, sounds.getCount(), "a local sound waits for the next frame start");
+            sounds.clear();
+            scenario.getRuntime().callLocalFrame(1);
 
-        scenario.getRuntime().playLocalSounds();
+            Assertions.assertEquals(0, sounds.getCount(), "a local sound waits for the next frame start");
 
-        Assertions.assertEquals(1, sounds.getCount());
-        Assertions.assertEquals(SfxdataDat.SOUND_COUNT, sounds.getValues(0).getSoundId(), "a sound file keeps its sound id");
-        Assertions.assertEquals(LOCAL_X, sounds.getX(0));
-        Assertions.assertEquals(LOCAL_Y, sounds.getY(0));
+            scenario.getRuntime().playLocalSounds();
+
+            Assertions.assertEquals(1, sounds.getCount());
+            Assertions.assertEquals(SfxdataDat.SOUND_COUNT, sounds.getValues(0).getSoundId(), "a sound file keeps its sound id");
+            Assertions.assertEquals(LOCAL_X, sounds.getX(0));
+            Assertions.assertEquals(LOCAL_Y, sounds.getY(0));
+        }
     }
 }

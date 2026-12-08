@@ -1,19 +1,25 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.base.binary.LittleEndianUtils;
+import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.Picture;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsolePlacement;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrScreenOverlay;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
+import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicStorageChanges;
 import org.fogofwarlabs.sc4j.screnhanced.memory.ClassicConsoleAreaStructure;
 import org.fogofwarlabs.sc4j.screnhanced.memory.ClassicDialogStructure;
 import org.fogofwarlabs.sc4j.screnhanced.memory.ClassicMemory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.IOException;
 import java.util.*;
 import java.util.function.Supplier;
 
@@ -42,9 +48,10 @@ import java.util.function.Supplier;
  * pictures and the transparency come from EUD memory alone; the visibility of the console art and of the readouts
  * ({@link ScrConsolePlacement.Readout}) comes from the script alone. The console is hidden while the script hides every part.
  * <p>
- * The plugin observes the writes through the game's memory view and never changes the game.
+ * The plugin observes the writes through the game's memory view and never changes the game. The observed bytes and what the map wrote are its
+ * part of the game snapshot ({@link #writeSnapshot}).
  */
-public final class ClassicConsoleGraphics implements ScrGamePlugin {
+public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotContributor {
     /**
      * The placement names of the dialogs of {@link ClassicDialogStructure#DIALOGS}, in their order.
      */
@@ -75,9 +82,11 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
         private final int base;
         private final byte @NotNull [] loaded;
         private final byte @NotNull [] image;
+        private final @NotNull ClassicStorageChanges imageChanges;
 
         private final int pictureBase;
         private final byte @NotNull [] picture;
+        private final @NotNull ClassicStorageChanges pictureChanges;
 
         private boolean rectangleWritten;
         private boolean pictureWritten;
@@ -87,12 +96,14 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
             this.dialog    = dialog;
             this.structure = structure;
 
-            this.base   = base;
-            this.loaded = image.clone();
-            this.image  = image;
+            this.base         = base;
+            this.loaded       = image.clone();
+            this.image        = image;
+            this.imageChanges = new ClassicStorageChanges(image);
 
-            this.pictureBase = LittleEndianUtils.readInt32(image, ClassicDialogStructure.PICTURE_OFFSET);
-            this.picture     = new byte[PICTURE_BUFFER_SIZE];
+            this.pictureBase    = LittleEndianUtils.readInt32(image, ClassicDialogStructure.PICTURE_OFFSET);
+            this.picture        = new byte[PICTURE_BUFFER_SIZE];
+            this.pictureChanges = new ClassicStorageChanges(this.picture);
 
             this.rectangleWritten = false;
             this.pictureWritten   = false;
@@ -118,10 +129,16 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
     private @Nullable ConsoleSettings settings;
     private long settingsChange;
 
+    /**
+     * Whether the game's EUD address space exists and the plugin observes it.
+     */
+    private boolean attached;
+
     private final @NotNull List<ObservedDialog> dialogs;
     private final @NotNull ScrConsolePlacement placement;
 
     private final byte @NotNull [] transparency;
+    private @NotNull ClassicStorageChanges transparencyChanges;
     private final boolean @NotNull [] mask;
 
     private final byte @NotNull [] pixels;
@@ -132,6 +149,7 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
     private boolean changed;
 
     private final byte @NotNull [] icons;
+    private @NotNull ClassicStorageChanges iconChanges;
     private int iconsBase;
 
     private boolean iconsWritten;
@@ -150,11 +168,14 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
         this.settings       = null;
         this.settingsChange = -1;
 
+        this.attached = false;
+
         this.dialogs   = new ArrayList<>();
         this.placement = new ScrConsolePlacement(ClassicMemory.SCREEN_WIDTH, ClassicMemory.SCREEN_HEIGHT);
 
-        this.transparency = new byte[ClassicMemory.TRANSPARENCY_DATA_SIZE];
-        this.mask         = new boolean[screenPixels];
+        this.transparency        = new byte[ClassicMemory.TRANSPARENCY_DATA_SIZE];
+        this.transparencyChanges = new ClassicStorageChanges(this.transparency);
+        this.mask                = new boolean[screenPixels];
 
         this.pixels = new byte[screenPixels];
         this.shown  = new boolean[screenPixels];
@@ -163,8 +184,9 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
         this.transparencyWritten = false;
         this.changed             = false;
 
-        this.icons     = new byte[ClassicMemory.RESOURCE_ICONS_SIZE];
-        this.iconsBase = 0;
+        this.icons       = new byte[ClassicMemory.RESOURCE_ICONS_SIZE];
+        this.iconChanges = new ClassicStorageChanges(this.icons);
+        this.iconsBase   = 0;
 
         this.iconsWritten = false;
         this.iconsChanged = false;
@@ -172,13 +194,17 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
     }
 
     /**
-     * Hears that the game's EUD address space was created: observes the dialogs, their picture buffers, the console transparency and the resource
-     * icons.
+     * Hears that the game's EUD address space was created: forgets what it observed of an earlier address space, then observes the dialogs, their
+     * picture buffers, the console transparency and the resource icons.
      *
      * @param memory the read-only view of the address space
      */
     @Override
     public void onAddressSpaceCreated(@NotNull ClassicMemoryView memory) {
+        this.reset();
+
+        this.attached = true;
+
         byte[] pointer = new byte[Integer.BYTES];
 
         for (int index = 0; index < ClassicDialogStructure.DIALOGS.size(); index++) {
@@ -206,11 +232,131 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
             int base = LittleEndianUtils.readInt32(pointer, 0);
 
             if (base != 0 && memory.read(base, this.icons, 0, this.icons.length) == this.icons.length) {
-                this.iconsBase = base;
+                this.iconChanges = new ClassicStorageChanges(this.icons);
+                this.iconsBase   = base;
 
                 memory.observeWrites(base, this.icons.length, this::onIconWrite);
             }
         }
+    }
+
+    /**
+     * Writes this part of the simulation state.
+     * <p>
+     * Writes whether the game's address space exists; with it, the observed dialogs, their number, then per dialog its address, what the map wrote
+     * of its rectangle, picture size and controls, its bytes and the bytes of its picture buffer, then whether the map wrote a dialog or the
+     * transparency, whether it wrote the transparency, the transparency, whether it wrote the resource icons and the icons. Bytes that hold what
+     * they held when they were first observed are written as a digest ({@link ClassicStorageChanges#writeSnapshot}).
+     *
+     * @param writer the writer of the snapshot
+     */
+    @Override
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        writer.writeBoolean(this.attached);
+
+        if (!this.attached) {
+            return;
+        }
+
+        writer.writeInt(this.dialogs.size());
+
+        for (ObservedDialog observed : this.dialogs) {
+            writer.writeInt(observed.base);
+            writer.writeBoolean(observed.rectangleWritten);
+            writer.writeBoolean(observed.pictureWritten);
+            writer.writeBoolean(observed.controlWritten);
+
+            observed.imageChanges.writeSnapshot(writer);
+            observed.pictureChanges.writeSnapshot(writer);
+        }
+
+        writer.writeBoolean(this.written);
+        writer.writeBoolean(this.transparencyWritten);
+
+        this.transparencyChanges.writeSnapshot(writer);
+
+        writer.writeBoolean(this.iconsWritten);
+
+        this.iconChanges.writeSnapshot(writer);
+    }
+
+    /**
+     * Reads this part of the simulation state back, replacing the current values. The game's address space is restored before, so the plugin
+     * observes the same dialogs as the written one, or forgets them for a snapshot without an address space; the placement and the resource icons
+     * are made again at their next use.
+     *
+     * @param reader the reader of the snapshot
+     * @throws IOException if the snapshot ends early, holds observed dialogs where the game has no address space or other dialogs, or bytes that do not fit them
+     */
+    @Override
+    public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        if (!reader.readBoolean()) {
+            this.reset();
+
+            return;
+        }
+
+        if (!this.attached) {
+            throw Exceptions.newIOException("The state snapshot holds the console of an EUD address space the game does not have.");
+        }
+
+        reader.readLength(this.dialogs.size());
+
+        for (ObservedDialog observed : this.dialogs) {
+            int base = reader.readInt();
+
+            if (base != observed.base) {
+                throw Exceptions.newIOException("The state snapshot holds the console dialog at 0x{0} where the game has one at 0x{1}.",
+                                                Integer.toHexString(base), Integer.toHexString(observed.base));
+            }
+
+            observed.rectangleWritten = reader.readBoolean();
+            observed.pictureWritten   = reader.readBoolean();
+            observed.controlWritten   = reader.readBoolean();
+
+            observed.imageChanges.readSnapshot(reader);
+            observed.pictureChanges.readSnapshot(reader);
+        }
+
+        this.written             = reader.readBoolean();
+        this.transparencyWritten = reader.readBoolean();
+
+        this.transparencyChanges.readSnapshot(reader);
+
+        this.iconsWritten = reader.readBoolean();
+
+        this.iconChanges.readSnapshot(reader);
+
+        this.changed      = true;
+        this.iconsChanged = true;
+        this.iconSheet    = null;
+    }
+
+    /**
+     * Forgets the observed address space: no observed dialog, transparency or resource icons and nothing the map wrote, as before the address space
+     * was created.
+     */
+    private void reset() {
+        this.attached = false;
+
+        this.dialogs.clear();
+
+        Arrays.fill(this.transparency, (byte) 0);
+
+        this.transparencyChanges = new ClassicStorageChanges(this.transparency);
+
+        this.written             = false;
+        this.transparencyWritten = false;
+        this.changed             = true;
+
+        Arrays.fill(this.icons, (byte) 0);
+
+        this.iconChanges = new ClassicStorageChanges(this.icons);
+        this.iconsBase   = 0;
+
+        this.iconsWritten = false;
+        this.iconsChanged = false;
+        this.iconSheet    = null;
     }
 
     /**
@@ -426,6 +572,8 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
             for (int offset = 0; offset < this.mask.length; offset++) {
                 this.placement.setMaskPixel(offset, this.mask[offset]);
             }
+        } else {
+            this.placement.restoreMask();
         }
 
         Arrays.fill(this.shown, false);
@@ -579,6 +727,8 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
     private void onDialogWrite(@NotNull ObservedDialog observed, int address, int value) {
         int offset = address - observed.base;
 
+        observed.imageChanges.prepareWrite();
+
         for (int index = 0; index < Integer.BYTES; index++) {
             int byteOffset = offset + index;
 
@@ -604,6 +754,8 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
     private void onPictureWrite(@NotNull ObservedDialog observed, int address, int value) {
         int offset = address - observed.pictureBase;
 
+        observed.pictureChanges.prepareWrite();
+
         for (int index = 0; index < Integer.BYTES; index++) {
             if (offset + index >= 0 && offset + index < observed.picture.length) {
                 observed.picture[offset + index] = (byte) (value >>> index * BYTE_SHIFT & BYTE_MASK);
@@ -615,6 +767,8 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
 
     private void onIconWrite(int address, int value) {
         int offset = address - this.iconsBase;
+
+        this.iconChanges.prepareWrite();
 
         for (int index = 0; index < Integer.BYTES; index++) {
             if (offset + index >= 0 && offset + index < this.icons.length) {
@@ -628,6 +782,8 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin {
 
     private void onTransparencyWrite(int address, int value) {
         int offset = address - ClassicMemory.CONSOLE_TRANSPARENCY_DATA;
+
+        this.transparencyChanges.prepareWrite();
 
         for (int index = 0; index < Integer.BYTES; index++) {
             if (offset + index >= 0 && offset + index < this.transparency.length) {

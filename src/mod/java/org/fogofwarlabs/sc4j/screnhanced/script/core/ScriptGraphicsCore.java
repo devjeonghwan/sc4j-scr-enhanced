@@ -1,8 +1,9 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
-import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.client.audio.WaveData;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.Picture;
+import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
+import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.scr.data.format.image.GrpFile;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrResourceKeys;
 import org.fogofwarlabs.sc4j.scr.data.resource.importer.TilesetGraphicsUtils;
@@ -15,10 +16,6 @@ import org.fogofwarlabs.sc4j.screnhanced.graphics.*;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.mozilla.javascript.Context;
-import org.mozilla.javascript.EcmaError;
-import org.mozilla.javascript.ScriptRuntime;
-import org.mozilla.javascript.Scriptable;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -83,7 +80,6 @@ import java.util.*;
  * only.
  */
 final class ScriptGraphicsCore {
-    private static final @NotNull String ERROR_NAME = "Error";
     /**
      * The integer layout arguments of {@code getSheet} after the name: frame width, frame height, frame count, directions, scale, anchor x and
      * anchor y.
@@ -102,7 +98,7 @@ final class ScriptGraphicsCore {
     /**
      * The byte order mark a text resource may start with, which {@code readText} leaves out.
      */
-    private static final char BYTE_ORDER_MARK = '﻿';
+    private static final char BYTE_ORDER_MARK = '\uFEFF';
     /**
      * The block-compressed bytes of the sheet anims of a game, in mebibytes.
      */
@@ -122,10 +118,10 @@ final class ScriptGraphicsCore {
     /**
      * Reads an argument that is a string or {@code null}.
      *
-     * @throws EcmaError if the argument is neither
+     * @throws ScriptException if the argument is neither a string nor {@code null}
      */
-    private static @Nullable String readOptionalString(@NotNull Object @NotNull [] arguments, int index) {
-        return index < arguments.length && arguments[index] == null ? null : ScriptCoreUtils.readString(arguments, index);
+    private static @Nullable String readOptionalString(@NotNull ScriptCall call, int index) throws ScriptException {
+        return call.isNull(index) ? null : call.getString(index);
     }
 
     /**
@@ -134,7 +130,7 @@ final class ScriptGraphicsCore {
      * @param layout    the layout of the sheet
      * @param frameSets the sheet's frame set for each frame set the script plays, or {@code null} for the sheet's own order
      * @return the sheet frame of each frame
-     * @throws EcmaError if there is no frame set or a frame set is outside the sheet
+     * @throws ScriptCoreException if there is no frame set or a frame set is outside the sheet
      */
     static int @NotNull [] expandFrameSets(@NotNull SheetLayout layout, int @Nullable [] frameSets) {
         int directions = layout.getDirections();
@@ -150,7 +146,7 @@ final class ScriptGraphicsCore {
         }
 
         if (sets.length == 0) {
-            throw ScriptRuntime.rangeError("The frame sets are empty.");
+            throw ScriptCoreException.newRangeError("The frame sets are empty.");
         }
 
         int[] frames = new int[sets.length * directions];
@@ -169,10 +165,11 @@ final class ScriptGraphicsCore {
     /**
      * Reads a value from {@code 0} to a maximum, or {@code -1} for none.
      *
-     * @throws EcmaError if the argument is not an integer or neither {@code -1} nor from {@code 0} to the maximum
+     * @throws ScriptException     if the argument is not an integer
+     * @throws ScriptCoreException if the argument is neither {@code -1} nor from {@code 0} to the maximum
      */
-    private static int readOptionalValue(@NotNull Object @NotNull [] arguments, int index, @NotNull String kind, int maximum) {
-        int value = ScriptCoreUtils.readInteger(arguments, index);
+    private static int readOptionalValue(@NotNull ScriptCall call, int index, @NotNull String kind, int maximum) throws ScriptException {
+        int value = call.getInt(index);
 
         return value == ScriptCoreUtils.NO_ID ? ScriptCoreUtils.NO_ID : ScriptCoreUtils.requireId(kind, value, maximum + 1);
     }
@@ -263,38 +260,37 @@ final class ScriptGraphicsCore {
     /**
      * Defines the functions of {@code core.resources}.
      *
-     * @param namespace the namespace object
-     * @param global    the global scope
+     * @param namespace the namespace
      */
-    void defineResources(@NotNull Scriptable namespace, @NotNull Scriptable global) {
-        ScriptCoreUtils.defineFunction(global, namespace, "has", 1, (context, scope, thisObject, arguments) -> {
-            String name = ScriptCoreUtils.readString(arguments, 0);
+    void defineResources(@NotNull ScriptCoreNamespace namespace) {
+        namespace.define("has", 1, call -> {
+            String name = call.getString(0);
 
             return this.resources.findEntry(name) != null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getGrp", 1, (context, scope, thisObject, arguments) -> {
-            String name = ScriptCoreUtils.readString(arguments, 0);
+        namespace.define("getGrp", 1, call -> {
+            String name = call.getString(0);
 
             return (double) this.findHandle(this.grpIds, name, "GRP", () -> this.readGrp(name));
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getAnim", 1, (context, scope, thisObject, arguments) -> {
-            String name = ScriptCoreUtils.readString(arguments, 0);
+        namespace.define("getAnim", 1, call -> {
+            String name = call.getString(0);
 
             return (double) this.findHandle(this.animIds, name, "anim", () -> this.readAnim(name));
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getImage", 1, (context, scope, thisObject, arguments) -> {
-            String name = ScriptCoreUtils.readString(arguments, 0);
+        namespace.define("getImage", 1, call -> {
+            String name = call.getString(0);
 
-            return (double) this.findHandle(this.imageIds, name, "image", () -> PictureFileUtils.read(this.resources.read(this.requireEntry(name)),
-                                                                                                      name));
+            return (double) this.findHandle(this.imageIds, name, "image",
+                                            () -> PictureFileUtils.read(this.resources.read(this.requireEntry(name)), name));
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getSound", 1, (context, scope, thisObject, arguments) -> {
-            String name = ScriptCoreUtils.readString(arguments, 0);
+        namespace.define("getSound", 1, call -> {
+            String name = call.getString(0);
 
             return (double) this.findHandle(this.soundIds, name, "sound", () -> this.readSound(name));
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "readText", 1, (context, scope, thisObject, arguments) -> {
-            String name = ScriptCoreUtils.readString(arguments, 0);
+        namespace.define("readText", 1, call -> {
+            String name = call.getString(0);
             String text = this.texts.get(name);
 
             if (text != null) {
@@ -308,11 +304,9 @@ final class ScriptGraphicsCore {
 
                 text = decoder.decode(ByteBuffer.wrap(content)).toString();
             } catch (CharacterCodingException exception) {
-                throw ScriptRuntime.constructError(ERROR_NAME, Exceptions.format("The resource {0} is no UTF-8 text.", name));
+                throw ScriptCoreException.newError("The resource {0} is no UTF-8 text.", name);
             } catch (IOException exception) {
-                String message = Exceptions.format("The resource {0} cannot be read: {1}", name, exception.getMessage());
-
-                throw ScriptRuntime.constructError(ERROR_NAME, message);
+                throw ScriptCoreException.newError("The resource {0} cannot be read: {1}", name, exception.getMessage());
             }
 
             if (!text.isEmpty() && text.charAt(0) == BYTE_ORDER_MARK) {
@@ -323,25 +317,25 @@ final class ScriptGraphicsCore {
 
             return text;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getSheet", 11, (context, scope, thisObject, arguments) -> {
-            String name = ScriptCoreUtils.readString(arguments, 0);
+        namespace.define("getSheet", 11, call -> {
+            String name = call.getString(0);
             int[] layout = new int[SHEET_LAYOUT_ARGUMENTS];
 
             for (int index = 0; index < layout.length; index++) {
-                layout[index] = ScriptCoreUtils.readInteger(arguments, index + 1);
+                layout[index] = call.getInt(index + 1);
             }
 
-            String teamColor = readOptionalString(arguments, SHEET_TEAM_COLOR_ARGUMENT);
-            String shadow = readOptionalString(arguments, SHEET_SHADOW_ARGUMENT);
-            ImageGrp sd = this.readHandle(arguments, SHEET_SD_ARGUMENT, ImageGrp.class, "GRP");
+            String teamColor = readOptionalString(call, SHEET_TEAM_COLOR_ARGUMENT);
+            String shadow = readOptionalString(call, SHEET_SHADOW_ARGUMENT);
+            ImageGrp sd = this.readHandle(call, SHEET_SD_ARGUMENT, ImageGrp.class, "GRP");
             String key = name + '|' + Arrays.toString(layout) + '|' + teamColor + '|' + shadow + '|' + (sd == null ? null : sd.getName());
 
             return (double) this.findHandle(this.sheetIds, key, "sheet", () -> this.readSheet(name, layout, teamColor, shadow, sd));
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getSheetFrames", 2, (context, scope, thisObject, arguments) -> {
-            int sheetId = ScriptCoreUtils.readInteger(arguments, 0);
-            PictureSheet sheet = this.readSheet(arguments, 0);
-            int[] frames = expandFrameSets(sheet.getLayout(), ScriptCoreUtils.readIntegers(arguments, 1));
+        namespace.define("getSheetFrames", 2, call -> {
+            int sheetId = call.getInt(0);
+            PictureSheet sheet = this.readSheet(call, 0);
+            int[] frames = expandFrameSets(sheet.getLayout(), ScriptCoreUtils.readIntegers(call, 1));
             String key = sheetId + "|" + Arrays.toString(frames);
             Integer id = this.sheetFrameIds.get(key);
 
@@ -355,33 +349,28 @@ final class ScriptGraphicsCore {
 
             return (double) id;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getSheetFrameCount", 1,
-                                       (context, scope, thisObject, arguments) -> (double) this.readSheet(arguments, 0).getLayout().getFrameCount());
-        ScriptCoreUtils.defineFunction(global, namespace, "getSheetDirections", 1,
-                                       (context, scope, thisObject, arguments) -> (double) this.readSheet(arguments, 0).getLayout().getDirections());
-        ScriptCoreUtils.defineFunction(global, namespace, "getSheetWidth", 1,
-                                       (context, scope, thisObject, arguments) -> (double) this.readSheet(arguments, 0).getLayout().getCanvasWidth());
-        ScriptCoreUtils.defineFunction(global, namespace, "getSheetHeight", 1,
-                                       (context, scope, thisObject, arguments) -> (double) this.readSheet(arguments, 0).getLayout().getCanvasHeight());
-        ScriptCoreUtils.defineFunction(global, namespace, "getImageWidth", 1,
-                                       (context, scope, thisObject, arguments) -> (double) this.readPicture(arguments, 0).getWidth());
-        ScriptCoreUtils.defineFunction(global, namespace, "getImageHeight", 1,
-                                       (context, scope, thisObject, arguments) -> (double) this.readPicture(arguments, 0).getHeight());
+        namespace.define("getSheetFrameCount", 1, call -> (double) this.readSheet(call, 0).getLayout().getFrameCount());
+        namespace.define("getSheetDirections", 1, call -> (double) this.readSheet(call, 0).getLayout().getDirections());
+        namespace.define("getSheetWidth", 1, call -> (double) this.readSheet(call, 0).getLayout().getCanvasWidth());
+        namespace.define("getSheetHeight", 1, call -> (double) this.readSheet(call, 0).getLayout().getCanvasHeight());
+        namespace.define("getImageWidth", 1, call -> (double) this.readPicture(call, 0).getWidth());
+        namespace.define("getImageHeight", 1, call -> (double) this.readPicture(call, 0).getHeight());
     }
 
     /**
      * Reads an image handle argument ({@code core.resources.getImage}).
      *
-     * @param arguments the call arguments
-     * @param index     the argument index
+     * @param call  the call
+     * @param index the argument index
      * @return the picture of the image
-     * @throws EcmaError if the argument is not an integer or names no image handle
+     * @throws ScriptException     if the argument is not an integer
+     * @throws ScriptCoreException if the argument names no image handle
      */
-    @NotNull Picture readPicture(@NotNull Object @NotNull [] arguments, int index) {
-        Picture picture = this.readOptionalPicture(arguments, index);
+    @NotNull Picture readPicture(@NotNull ScriptCall call, int index) throws ScriptException {
+        Picture picture = this.readOptionalPicture(call, index);
 
         if (picture == null) {
-            throw ScriptRuntime.rangeError("An image handle is needed, not -1.");
+            throw ScriptCoreException.newRangeError("An image handle is needed, not -1.");
         }
 
         return picture;
@@ -390,28 +379,30 @@ final class ScriptGraphicsCore {
     /**
      * Reads an image handle argument ({@code core.resources.getImage}) or {@code -1} for none.
      *
-     * @param arguments the call arguments
-     * @param index     the argument index
+     * @param call  the call
+     * @param index the argument index
      * @return the picture of the image, or {@code null} for {@code -1}
-     * @throws EcmaError if the argument is not an integer or names no image handle
+     * @throws ScriptException     if the argument is not an integer
+     * @throws ScriptCoreException if the argument names no image handle
      */
-    @Nullable Picture readOptionalPicture(@NotNull Object @NotNull [] arguments, int index) {
-        return this.readHandle(arguments, index, Picture.class, "image");
+    @Nullable Picture readOptionalPicture(@NotNull ScriptCall call, int index) throws ScriptException {
+        return this.readHandle(call, index, Picture.class, "image");
     }
 
     /**
      * Reads a sheet handle argument ({@code core.resources.getSheet}).
      *
-     * @param arguments the call arguments
-     * @param index     the argument index
+     * @param call  the call
+     * @param index the argument index
      * @return the sheet
-     * @throws EcmaError if the argument is not an integer or names no sheet handle
+     * @throws ScriptException     if the argument is not an integer
+     * @throws ScriptCoreException if the argument names no sheet handle
      */
-    @NotNull PictureSheet readSheet(@NotNull Object @NotNull [] arguments, int index) {
-        PictureSheet sheet = this.readHandle(arguments, index, PictureSheet.class, "sheet");
+    @NotNull PictureSheet readSheet(@NotNull ScriptCall call, int index) throws ScriptException {
+        PictureSheet sheet = this.readHandle(call, index, PictureSheet.class, "sheet");
 
         if (sheet == null) {
-            throw ScriptRuntime.rangeError("A sheet handle is needed, not -1.");
+            throw ScriptCoreException.newRangeError("A sheet handle is needed, not -1.");
         }
 
         return sheet;
@@ -421,7 +412,7 @@ final class ScriptGraphicsCore {
      * Returns the converter of sheets to the GRPs of the map's tileset palette, made on first use.
      *
      * @return the converter
-     * @throws EcmaError if the game has no game data or the palette cannot be read
+     * @throws ScriptCoreException if the game has no game data or the palette cannot be read
      */
     @NotNull PictureSheetConverter getConverter() {
         PictureSheetConverter current = this.converter;
@@ -431,7 +422,7 @@ final class ScriptGraphicsCore {
             GameData gameData = game.getGameData();
 
             if (gameData == null) {
-                throw ScriptRuntime.typeError("The game has no game data to convert a sheet with.");
+                throw ScriptCoreException.newTypeError("The game has no game data to convert a sheet with.");
             }
 
             String palettePath = ScrResourceKeys.getTilesetPalettePath(game.getMap().getTileset());
@@ -439,7 +430,7 @@ final class ScriptGraphicsCore {
             try {
                 current = new PictureSheetConverter(TilesetGraphicsUtils.createPalette(gameData.readInstalledFile(palettePath)));
             } catch (IOException exception) {
-                throw ScriptRuntime.constructError(ERROR_NAME, Exceptions.format("The tileset palette cannot be read: {0}", exception.getMessage()));
+                throw ScriptCoreException.newError("The tileset palette cannot be read: {0}", exception.getMessage());
             }
 
             this.converter = current;
@@ -455,7 +446,7 @@ final class ScriptGraphicsCore {
      * @param frames the sheet frame of each frame of the graphics
      * @param grp    the GRP bytes of the frames
      * @return the graphics
-     * @throws EcmaError if the GRP of the shadow picture cannot be made or a GRP cannot be read
+     * @throws ScriptCoreException if the GRP of the shadow picture cannot be made or a GRP cannot be read
      */
     @NotNull ImageGraphics createSheetGraphics(@NotNull PictureSheet sheet, int @NotNull [] frames, byte @NotNull [] grp) {
         ImageGraphics graphics;
@@ -465,8 +456,7 @@ final class ScriptGraphicsCore {
 
             graphics = this.getReplacements().createSheetGraphics(sheet, frames, grp, shadowGrp);
         } catch (IOException | IllegalArgumentException exception) {
-            throw ScriptRuntime.constructError(ERROR_NAME, Exceptions.format("The sheet {0} cannot be converted: {1}", sheet.getName(),
-                                                                             exception.getMessage()));
+            throw ScriptCoreException.newError("The sheet {0} cannot be converted: {1}", sheet.getName(), exception.getMessage());
         }
 
         this.sheetGraphicsBytes.put(graphics, PictureSheetConverter.countAnimBytes(sheet.getLayout(), frames, sheet.hasTeamColor(),
@@ -482,30 +472,30 @@ final class ScriptGraphicsCore {
      * @param sheet  the sheet
      * @param frames the sheet frame of each GRP frame
      * @return the GRP bytes
-     * @throws EcmaError if the SD frames of the sheet cannot be decoded
+     * @throws ScriptCoreException if the SD frames of the sheet cannot be decoded
      */
     byte @NotNull [] createGrp(@NotNull PictureSheet sheet, int @NotNull [] frames) {
         try {
             return this.getConverter().createGrp(sheet, frames);
         } catch (IOException exception) {
-            throw ScriptRuntime.constructError(ERROR_NAME, Exceptions.format("The sheet {0} cannot be converted: {1}", sheet.getName(),
-                                                                             exception.getMessage()));
+            throw ScriptCoreException.newError("The sheet {0} cannot be converted: {1}", sheet.getName(), exception.getMessage());
         }
     }
 
     /**
      * Reads a sound handle argument ({@code core.resources.getSound}).
      *
-     * @param arguments the call arguments
-     * @param index     the argument index
+     * @param call  the call
+     * @param index the argument index
      * @return the sound file of the handle
-     * @throws EcmaError if the argument is not an integer or names no sound handle
+     * @throws ScriptException     if the argument is not an integer
+     * @throws ScriptCoreException if the argument names no sound handle
      */
-    byte @NotNull [] readSoundFile(@NotNull Object @NotNull [] arguments, int index) {
-        byte[] file = this.readHandle(arguments, index, byte[].class, "sound");
+    byte @NotNull [] readSoundFile(@NotNull ScriptCall call, int index) throws ScriptException {
+        byte[] file = this.readHandle(call, index, byte[].class, "sound");
 
         if (file == null) {
-            throw ScriptRuntime.rangeError("A sound handle is needed, not -1.");
+            throw ScriptCoreException.newRangeError("A sound handle is needed, not -1.");
         }
 
         return file;
@@ -514,156 +504,156 @@ final class ScriptGraphicsCore {
     /**
      * Defines the functions of {@code core.graphics}.
      *
-     * @param namespace the namespace object
-     * @param global    the global scope
+     * @param namespace the namespace
      */
-    void defineGraphics(@NotNull Scriptable namespace, @NotNull Scriptable global) {
-        ScriptCoreUtils.defineFunction(global, namespace, "replaceImage", 4, (context, scope, thisObject, arguments) -> {
-            int imageType = this.readImageType(arguments, 0);
-            ImageGraphics graphics = this.readGraphics(arguments, 1);
+    void defineGraphics(@NotNull ScriptCoreNamespace namespace) {
+        namespace.define("replaceImage", 4, call -> {
+            int imageType = this.readImageType(call, 0);
+            ImageGraphics graphics = this.readGraphics(call, 1);
 
             this.getReplacements().replaceImage(imageType, graphics);
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "restoreImage", 1, (context, scope, thisObject, arguments) -> {
-            this.getReplacements().restoreImage(this.readImageType(arguments, 0));
+        namespace.define("restoreImage", 1, call -> {
+            this.getReplacements().restoreImage(this.readImageType(call, 0));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "replaceUnitImage", 5, (context, scope, thisObject, arguments) -> {
-            Unit unit = this.unitCore.readUnit(arguments, 0);
-            int imageType = this.readImageType(arguments, 1);
-            ImageGraphics graphics = this.readGraphics(arguments, 2);
+        namespace.define("replaceUnitImage", 5, call -> {
+            Unit unit = this.unitCore.readUnit(call, 0);
+            int imageType = this.readImageType(call, 1);
+            ImageGraphics graphics = this.readGraphics(call, 2);
 
             this.getReplacements().replaceUnitImage(unit, imageType, graphics);
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "restoreUnitImage", 2, (context, scope, thisObject, arguments) -> {
-            Unit unit = this.unitCore.readUnit(arguments, 0);
+        namespace.define("restoreUnitImage", 2, call -> {
+            Unit unit = this.unitCore.readUnit(call, 0);
 
-            this.getReplacements().restoreUnitImage(unit, this.readImageType(arguments, 1));
+            this.getReplacements().restoreUnitImage(unit, this.readImageType(call, 1));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "replaceImageShadow", 4, (context, scope, thisObject, arguments) -> {
-            int imageType = this.readImageType(arguments, 0);
+        namespace.define("replaceImageShadow", 4, call -> {
+            int imageType = this.readImageType(call, 0);
 
-            this.getReplacements().setTypeShadow(imageType, this.readPartGraphics(arguments, 1));
+            this.getReplacements().setTypeShadow(imageType, this.readPartGraphics(call, 1));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "restoreImageShadow", 1, (context, scope, thisObject, arguments) -> {
-            this.getReplacements().setTypeShadow(this.readImageType(arguments, 0), null);
+        namespace.define("restoreImageShadow", 1, call -> {
+            this.getReplacements().setTypeShadow(this.readImageType(call, 0), null);
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "replaceImageRemains", 4, (context, scope, thisObject, arguments) -> {
-            int imageType = this.readImageType(arguments, 0);
+        namespace.define("replaceImageRemains", 4, call -> {
+            int imageType = this.readImageType(call, 0);
 
-            this.getReplacements().setTypeRemains(imageType, this.readPartGraphics(arguments, 1));
+            this.getReplacements().setTypeRemains(imageType, this.readPartGraphics(call, 1));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "restoreImageRemains", 1, (context, scope, thisObject, arguments) -> {
-            this.getReplacements().setTypeRemains(this.readImageType(arguments, 0), null);
+        namespace.define("restoreImageRemains", 1, call -> {
+            this.getReplacements().setTypeRemains(this.readImageType(call, 0), null);
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "replaceUnitShadow", 4, (context, scope, thisObject, arguments) -> {
-            Unit unit = this.unitCore.readUnit(arguments, 0);
+        namespace.define("replaceUnitShadow", 4, call -> {
+            Unit unit = this.unitCore.readUnit(call, 0);
 
-            this.getReplacements().setUnitShadow(unit, this.readPartGraphics(arguments, 1));
+            this.getReplacements().setUnitShadow(unit, this.readPartGraphics(call, 1));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "restoreUnitShadow", 1, (context, scope, thisObject, arguments) -> {
-            this.getReplacements().setUnitShadow(this.unitCore.readUnit(arguments, 0), null);
+        namespace.define("restoreUnitShadow", 1, call -> {
+            this.getReplacements().setUnitShadow(this.unitCore.readUnit(call, 0), null);
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "replaceUnitRemains", 4, (context, scope, thisObject, arguments) -> {
-            Unit unit = this.unitCore.readUnit(arguments, 0);
+        namespace.define("replaceUnitRemains", 4, call -> {
+            Unit unit = this.unitCore.readUnit(call, 0);
 
-            this.getReplacements().setUnitRemains(unit, this.readPartGraphics(arguments, 1));
+            this.getReplacements().setUnitRemains(unit, this.readPartGraphics(call, 1));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "restoreUnitRemains", 1, (context, scope, thisObject, arguments) -> {
-            this.getReplacements().setUnitRemains(this.unitCore.readUnit(arguments, 0), null);
+        namespace.define("restoreUnitRemains", 1, call -> {
+            this.getReplacements().setUnitRemains(this.unitCore.readUnit(call, 0), null);
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "replaceImageGraphics", 4, (context, scope, thisObject, arguments) -> {
-            SpriteImage image = this.spriteCore.readImage(arguments, 0);
-            ImageGraphics graphics = this.readGraphics(arguments, 1);
+        namespace.define("replaceImageGraphics", 4, call -> {
+            SpriteImage image = this.spriteCore.readImage(call, 0);
+            ImageGraphics graphics = this.readGraphics(call, 1);
 
             this.getReplacements().replaceImageGraphics(image, graphics);
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "restoreImageGraphics", 1, (context, scope, thisObject, arguments) -> {
-            this.getReplacements().restoreImageGraphics(this.spriteCore.readImage(arguments, 0));
+        namespace.define("restoreImageGraphics", 1, call -> {
+            this.getReplacements().restoreImageGraphics(this.spriteCore.readImage(call, 0));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "setImageFrame", 2, (context, scope, thisObject, arguments) -> {
-            SpriteImage image = this.spriteCore.readImage(arguments, 0);
-            int frame = readOptionalValue(arguments, 1, "frame", MAXIMUM_FRAME);
+        namespace.define("setImageFrame", 2, call -> {
+            SpriteImage image = this.spriteCore.readImage(call, 0);
+            int frame = readOptionalValue(call, 1, "frame", MAXIMUM_FRAME);
 
             this.getReplacements().setImageFrame(image, frame);
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "holdImageFrame", 2, (context, scope, thisObject, arguments) -> {
-            SpriteImage image = this.spriteCore.readImage(arguments, 0);
-            int frame = readOptionalValue(arguments, 1, "frame", MAXIMUM_FRAME);
+        namespace.define("holdImageFrame", 2, call -> {
+            SpriteImage image = this.spriteCore.readImage(call, 0);
+            int frame = readOptionalValue(call, 1, "frame", MAXIMUM_FRAME);
 
             this.getReplacements().holdImageFrame(image, frame);
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "playImage", 7, (context, scope, thisObject, arguments) -> {
-            SpriteImage image = this.spriteCore.readImage(arguments, 0);
-            int[] frameSets = ScriptCoreUtils.readIntegers(arguments, 1);
-            int frameTime = ScriptCoreUtils.readInteger(arguments, 2);
-            boolean loop = ScriptCoreUtils.readBoolean(arguments, 3);
-            boolean own = ScriptCoreUtils.readInteger(arguments, 4) == ScriptCoreUtils.NO_ID &&
-                          ScriptCoreUtils.readInteger(arguments, 5) == ScriptCoreUtils.NO_ID &&
-                          ScriptCoreUtils.readInteger(arguments, 6) == ScriptCoreUtils.NO_ID;
-            ImageGraphics graphics = own ? null : this.readGraphics(arguments, 4);
+        namespace.define("playImage", 7, call -> {
+            SpriteImage image = this.spriteCore.readImage(call, 0);
+            int[] frameSets = ScriptCoreUtils.readIntegers(call, 1);
+            int frameTime = call.getInt(2);
+            boolean loop = call.getBoolean(3);
+            boolean own = call.getInt(4) == ScriptCoreUtils.NO_ID &&
+                          call.getInt(5) == ScriptCoreUtils.NO_ID &&
+                          call.getInt(6) == ScriptCoreUtils.NO_ID;
+            ImageGraphics graphics = own ? null : this.readGraphics(call, 4);
 
             try {
                 this.getReplacements().playImage(image, frameSets, frameTime, loop, graphics);
             } catch (IllegalArgumentException exception) {
-                throw ScriptRuntime.rangeError(exception.getMessage());
+                throw ScriptCoreException.newRangeError(exception.getMessage());
             }
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "stopPlayingImage", 1, (context, scope, thisObject, arguments) -> {
-            this.getReplacements().stopPlayingImage(this.spriteCore.readImage(arguments, 0));
+        namespace.define("stopPlayingImage", 1, call -> {
+            this.getReplacements().stopPlayingImage(this.spriteCore.readImage(call, 0));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "setImageDrawFunction", 2, (context, scope, thisObject, arguments) -> {
-            SpriteImage image = this.spriteCore.readImage(arguments, 0);
-            int drawFunction = readOptionalValue(arguments, 1, "draw function", ClassicDatRegion.DRAW_FUNCTION_LIMIT - 1);
+        namespace.define("setImageDrawFunction", 2, call -> {
+            SpriteImage image = this.spriteCore.readImage(call, 0);
+            int drawFunction = readOptionalValue(call, 1, "draw function", ClassicDatRegion.DRAW_FUNCTION_LIMIT - 1);
 
             this.getReplacements().setImageDrawFunction(image, drawFunction);
 
-            return Context.getUndefinedValue();
+            return null;
         });
     }
 
     /**
      * Reads an image type argument.
      *
-     * @throws EcmaError if the argument is not an integer or not an image type, the registered ones included
+     * @throws ScriptException     if the argument is not an integer
+     * @throws ScriptCoreException if the argument is not an image type, the registered ones included
      */
-    private int readImageType(@NotNull Object @NotNull [] arguments, int index) {
-        return ScriptCoreUtils.requireId("image type", ScriptCoreUtils.readInteger(arguments, index), this.scriptGame.getContentCore().getImageTypeCount());
+    private int readImageType(@NotNull ScriptCall call, int index) throws ScriptException {
+        return ScriptCoreUtils.requireId("image type", call.getInt(index), this.scriptGame.getContentCore().getImageTypeCount());
     }
 
     private @NotNull ImageReplacements getReplacements() {
@@ -675,45 +665,46 @@ final class ScriptGraphicsCore {
      * Reads the three handle arguments of graphics: a GRP, an HD anim and an HD2 anim, each {@code -1} for none; a sheet handle or a handle of
      * sheet frames ({@code getSheetFrames}) in place of the GRP, with both anims {@code -1}.
      *
-     * @throws EcmaError if an argument is not an integer or names no handle of its kind, all three are {@code -1}, the HD anim is an HD2 anim or the HD2 anim an HD anim
+     * @throws ScriptException     if an argument is not an integer
+     * @throws ScriptCoreException if an argument names no handle of its kind, all three are {@code -1}, the HD anim is an HD2 anim or the HD2 anim an HD anim
      */
-    private @NotNull ImageGraphics readGraphics(@NotNull Object @NotNull [] arguments, int index) {
-        int first = ScriptCoreUtils.readInteger(arguments, index);
+    private @NotNull ImageGraphics readGraphics(@NotNull ScriptCall call, int index) throws ScriptException {
+        int first = call.getInt(index);
         Object handle = first >= 0 && first < this.handles.size() ? this.handles.get(first) : null;
 
         if (handle instanceof PictureSheet || handle instanceof ImageGraphics) {
-            if (ScriptCoreUtils.readInteger(arguments, index + 1) != ScriptCoreUtils.NO_ID ||
-                ScriptCoreUtils.readInteger(arguments, index + 2) != ScriptCoreUtils.NO_ID) {
-                throw ScriptRuntime.rangeError("A sheet is given without anims.");
+            if (call.getInt(index + 1) != ScriptCoreUtils.NO_ID || call.getInt(index + 2) != ScriptCoreUtils.NO_ID) {
+                throw ScriptCoreException.newRangeError("A sheet is given without anims.");
             }
 
             return handle instanceof ImageGraphics graphics ? graphics : this.findSheetGraphics((PictureSheet) handle);
         }
 
-        ImageGrp grp = this.readHandle(arguments, index, ImageGrp.class, "GRP");
-        ImageAnim hdAnim = this.readHandle(arguments, index + 1, ImageAnim.class, "anim");
-        ImageAnim hd2Anim = this.readHandle(arguments, index + 2, ImageAnim.class, "anim");
+        ImageGrp grp = this.readHandle(call, index, ImageGrp.class, "GRP");
+        ImageAnim hdAnim = this.readHandle(call, index + 1, ImageAnim.class, "anim");
+        ImageAnim hd2Anim = this.readHandle(call, index + 2, ImageAnim.class, "anim");
 
         try {
             return ImageGraphics.of(grp, hdAnim, hd2Anim);
         } catch (IllegalArgumentException exception) {
-            throw ScriptRuntime.rangeError(exception.getMessage());
+            throw ScriptCoreException.newRangeError(exception.getMessage());
         }
     }
 
     /**
      * Reads the three handle arguments of the graphics of a shadow or of remains ({@link #readGraphics}); all three {@code -1} draw nothing.
      *
-     * @throws EcmaError if an argument is not an integer or names no handle of its kind, the HD anim is an HD2 anim or the HD2 anim an HD anim
+     * @throws ScriptException     if an argument is not an integer
+     * @throws ScriptCoreException if an argument names no handle of its kind, the HD anim is an HD2 anim or the HD2 anim an HD anim
      */
-    private @NotNull ImageGraphics readPartGraphics(@NotNull Object @NotNull [] arguments, int index) {
-        if (ScriptCoreUtils.readInteger(arguments, index) == ScriptCoreUtils.NO_ID &&
-            ScriptCoreUtils.readInteger(arguments, index + 1) == ScriptCoreUtils.NO_ID &&
-            ScriptCoreUtils.readInteger(arguments, index + 2) == ScriptCoreUtils.NO_ID) {
+    private @NotNull ImageGraphics readPartGraphics(@NotNull ScriptCall call, int index) throws ScriptException {
+        if (call.getInt(index) == ScriptCoreUtils.NO_ID &&
+            call.getInt(index + 1) == ScriptCoreUtils.NO_ID &&
+            call.getInt(index + 2) == ScriptCoreUtils.NO_ID) {
             return ImageGraphics.HIDDEN;
         }
 
-        return this.readGraphics(arguments, index);
+        return this.readGraphics(call, index);
     }
 
     /**
@@ -743,7 +734,7 @@ final class ScriptGraphicsCore {
      * sheet no graphics shows take nothing: shared code counts the graphics shared code was given, so its budget check is the same on every
      * peer; local code counts all graphics.
      *
-     * @throws EcmaError if the anims would exceed the budget
+     * @throws ScriptCoreException if the anims would exceed the budget
      */
     private void countSheetGraphics(@NotNull PictureSheet sheet, @NotNull ImageGraphics graphics) {
         long bytes = this.sheetGraphicsBytes.get(graphics);
@@ -751,8 +742,8 @@ final class ScriptGraphicsCore {
 
         if (local ? !this.countedSheetGraphics.contains(graphics) && this.sheetBytes + bytes > ANIMATION_BUDGET
                   : !this.sharedSheetGraphics.contains(graphics) && this.sharedSheetBytes + bytes > ANIMATION_BUDGET) {
-            throw ScriptRuntime.rangeError(Exceptions.format("The sheet {0} would take the anims of the map past {1} MiB.", sheet.getName(),
-                                                             ANIMATION_BUDGET_MEBIBYTES));
+            throw ScriptCoreException.newRangeError("The sheet {0} would take the anims of the map past {1} MiB.", sheet.getName(),
+                                                    ANIMATION_BUDGET_MEBIBYTES);
         }
 
         if (!local && this.sharedSheetGraphics.add(graphics)) {
@@ -767,8 +758,8 @@ final class ScriptGraphicsCore {
     /**
      * Reads a picture as a sheet after checking its layout.
      *
-     * @throws IOException if a picture cannot be read
-     * @throws EcmaError   if the layout does not fit the picture
+     * @throws IOException         if a picture cannot be read
+     * @throws ScriptCoreException if the layout does not fit the picture
      */
     private @NotNull PictureSheet readSheet(@NotNull String name, int @NotNull [] layout, @Nullable String teamColor, @Nullable String shadow,
                                             @Nullable ImageGrp sd) throws IOException {
@@ -784,7 +775,7 @@ final class ScriptGraphicsCore {
 
             sheet = PictureSheet.create(name, picture, sheetLayout, teamPicture, shadowPicture, sdFrames);
         } catch (IllegalArgumentException exception) {
-            throw ScriptRuntime.rangeError(Exceptions.format("The sheet {0} does not fit: {1}", name, exception.getMessage()));
+            throw ScriptCoreException.newRangeError("The sheet {0} does not fit: {1}", name, exception.getMessage());
         }
 
         return sheet;
@@ -794,10 +785,11 @@ final class ScriptGraphicsCore {
      * Reads a handle argument of a kind.
      *
      * @return the handle's resource, or {@code null} for {@code -1}
-     * @throws EcmaError if the argument is not an integer or names no handle of the kind
+     * @throws ScriptException     if the argument is not an integer
+     * @throws ScriptCoreException if the argument names no handle of the kind
      */
-    private <T> @Nullable T readHandle(@NotNull Object @NotNull [] arguments, int index, @NotNull Class<T> kind, @NotNull String kindName) {
-        int id = ScriptCoreUtils.readInteger(arguments, index);
+    private <T> @Nullable T readHandle(@NotNull ScriptCall call, int index, @NotNull Class<T> kind, @NotNull String kindName) throws ScriptException {
+        int id = call.getInt(index);
 
         if (id == ScriptCoreUtils.NO_ID) {
             return null;
@@ -806,7 +798,7 @@ final class ScriptGraphicsCore {
         Object handle = id >= 0 && id < this.handles.size() ? this.handles.get(id) : null;
 
         if (!kind.isInstance(handle)) {
-            throw ScriptRuntime.rangeError(Exceptions.format("The resource handle {0} is no {1}.", id, kindName));
+            throw ScriptCoreException.newRangeError("The resource handle {0} is no {1}.", id, kindName);
         }
 
         return kind.cast(handle);
@@ -820,7 +812,7 @@ final class ScriptGraphicsCore {
      * @param kindName the kind for error messages
      * @param read     reads the resource
      * @return the handle id
-     * @throws EcmaError if the resource is missing or cannot be read as the kind
+     * @throws ScriptCoreException if the resource is missing or cannot be read as the kind
      */
     private int findHandle(@NotNull Map<String, Integer> ids, @NotNull String name, @NotNull String kindName, @NotNull ResourceReader read) {
         Integer id = ids.get(name);
@@ -834,8 +826,7 @@ final class ScriptGraphicsCore {
         try {
             handle = read.read();
         } catch (IOException exception) {
-            throw ScriptRuntime.constructError(ERROR_NAME, Exceptions.format("The resource {0} is no valid {1}: {2}", name, kindName,
-                                                                             exception.getMessage()));
+            throw ScriptCoreException.newError("The resource {0} is no valid {1}: {2}", name, kindName, exception.getMessage());
         }
 
         int newId = this.handles.size();
@@ -876,13 +867,13 @@ final class ScriptGraphicsCore {
     /**
      * Finds a resource of the map.
      *
-     * @throws EcmaError if the map has no resource of the name
+     * @throws ScriptCoreException if the map has no resource of the name
      */
     private @NotNull ScriptResources.Entry requireEntry(@NotNull String name) {
         ScriptResources.Entry entry = this.resources.findEntry(name);
 
         if (entry == null) {
-            throw ScriptRuntime.constructError(ERROR_NAME, Exceptions.format("The map has no resource {0}.", name));
+            throw ScriptCoreException.newError("The map has no resource {0}.", name);
         }
 
         return entry;

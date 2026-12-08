@@ -7,6 +7,7 @@ import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsolePlacement;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrScreenOverlay;
+import org.fogofwarlabs.sc4j.scr.game.test.SystemSnapshotScenario;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.ClassicStorageRegion;
@@ -17,14 +18,16 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+
 /**
  * Checks the classic console: a written dialog rectangle moves the dialog, the text box included, a written control rectangle moves the control in
  * its dialog, a cleared visible flag hides the control, a written picture size hides the dialog and shows its picture at its rectangle, and a
  * written console transparency shows the console and the pictures only at its shown pixels, a console area owner shows its written picture, and
  * written resource icons replace the installed ones; a map script's console settings, those of the controls included, win over EUD memory for
  * the items they set until the script restores them; the script's art and readout settings reach the placement on their own, minimap-only
- * hides the art and every part but the minimap, the text box and the message lines, the console is hidden exactly while every part is, and a
- * hidden art makes the play view the whole screen height.
+ * hides the art and every part but the minimap, the text box and the message lines, the console is hidden exactly while every part is, a
+ * hidden art makes the play view the whole screen height, and a restore places the console as at the capture.
  */
 final class ClassicConsoleGraphicsTest {
     private static final int WIDTH = ClassicMemory.SCREEN_WIDTH;
@@ -588,5 +591,39 @@ final class ClassicConsoleGraphicsTest {
         Assertions.assertTrue(placement.isControlHidden(ScrConsolePlacement.Dialog.COMMAND_CARD, SECOND_BUTTON), "EUD memory drives it again");
         Assertions.assertFalse(placement.isControlMoved(ScrConsolePlacement.Dialog.COMMAND_CARD, BUTTON), "a restored control keeps its place");
         Assertions.assertEquals(0, placement.getPlacedControls(ScrConsolePlacement.Dialog.MENU).length);
+    }
+
+    @Test
+    void a_restore_places_the_console_as_at_the_capture() throws IOException {
+        ClassicAddressSpace space = createSpace();
+        ClassicConsoleGraphics graphics = observe(space);
+
+        space.writeDword(getDialog(MENU) + ClassicDialogStructure.RECTANGLE_OFFSET, MENU_TOP << Short.SIZE | MENU_LEFT);
+
+        byte[] captured = SystemSnapshotScenario.captureSnapshot(graphics);
+
+        space.writeDword(getDialog(MENU) + ClassicDialogStructure.RECTANGLE_OFFSET, TEXT_BOX_TOP << Short.SIZE | TEXT_BOX_LEFT);
+        space.writeDword(ClassicMemory.CONSOLE_TRANSPARENCY_DATA, SKIPPED_ROW_START);
+        writePicture(space);
+
+        ScrConsolePlacement placement = graphics.findConsolePlacement();
+
+        Assertions.assertNotNull(placement);
+        Assertions.assertTrue(placement.isMasked());
+        Assertions.assertTrue(placement.isDialogHidden(ScrConsolePlacement.Dialog.SELECTION));
+
+        SystemSnapshotScenario.restoreSnapshot(captured, graphics);
+
+        Assertions.assertSame(placement, graphics.findConsolePlacement(), "the client keeps the placement it holds");
+        Assertions.assertEquals(MENU_LEFT, placement.getDialogLeft(ScrConsolePlacement.Dialog.MENU));
+        Assertions.assertEquals(MENU_TOP, placement.getDialogTop(ScrConsolePlacement.Dialog.MENU));
+        Assertions.assertFalse(placement.isDialogHidden(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertFalse(placement.isMasked());
+        Assertions.assertEquals(0, placement.getSurfaces().getShownCount());
+        Assertions.assertArrayEquals(captured, SystemSnapshotScenario.captureSnapshot(graphics));
+
+        SystemSnapshotScenario.restoreSnapshot(SystemSnapshotScenario.captureSnapshot(new ClassicConsoleGraphics(() -> null)), graphics);
+
+        Assertions.assertNull(graphics.findConsolePlacement(), "a capture without an address space places no console");
     }
 }

@@ -1,5 +1,9 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationDecision;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationEvent;
@@ -12,7 +16,7 @@ import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.*;
-import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptInspector;
+import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
 
@@ -20,8 +24,10 @@ import org.jetbrains.annotations.NotNull;
  * Runs the script package of one game's scenario in the game's simulation.
  * <p>
  * The plugin creates the {@link ScriptRuntime} with the game API, the map's resources and a seed from the game's setup seed, the same on every
- * peer and in every replay, and starts it at the first frame start. The runtime's log output also goes to the client's DevTools console
- * ({@link ScriptInspector}).
+ * peer and in every replay, and starts it at the first frame start. The runtime writes to the SC:R Enhanced log, and its log output also goes
+ * to the client's DevTools console ({@link ScriptGameInspector}). The runtime runs on the release build of the script host; at the first frame
+ * start, when the game type is known, it moves to the debug build only if the console's server runs and the game is a single-player game or a
+ * replay ({@link ScriptGameInspector#isDebuggable}), so that a live multiplayer game always runs the release build.
  * <p>
  * The events of the game go into the runtime's queue with their frame, the events from before the first frame (the units the map and the
  * game start create) as well, and the runtime delivers them at the next frame start, before the triggers. A frame start whose frame number
@@ -36,8 +42,12 @@ import org.jetbrains.annotations.NotNull;
  * whose slot was freed. The classic console of the game merges the console settings of the script ({@link #getConsoleSettings()}). The
  * adjustments of the simulation answer with the stats the script gives single units ({@link ScriptRuntime#getUnitStats()}). A game the plugin
  * runs cannot be saved: a saved game would lose the script's state.
+ * <p>
+ * The script's state has no snapshot form ({@link #canSnapshot()}), so the game takes no snapshot: it runs forward only, and its replays seek
+ * back by a restart. The runtime closes with the plugin ({@link #close()}).
  */
-public final class ScriptSimulationPlugin implements ScrSimulationPlugin, ImageReplacementSource, TerrainReplacementSource, ConsoleSettingsSource {
+public final class ScriptSimulationPlugin implements ScrSimulationPlugin, SnapshotContributor, ImageReplacementSource, TerrainReplacementSource,
+                                                     ConsoleSettingsSource {
     private final @NotNull Game game;
     private final @NotNull ScriptRuntime runtime;
 
@@ -54,7 +64,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, ImageR
     public ScriptSimulationPlugin(@NotNull Game game, @NotNull ScriptPackage scriptPackage, @NotNull ScriptResources resources) {
         this.game    = game;
         this.runtime = ScriptRuntime.create(scriptPackage, game, resources, Integer.toUnsignedLong(game.getSetup().getSeed()),
-                                            ScriptRuntime.INSTRUCTION_BUDGET, ScriptInspector.getShared().createLogOutput(game));
+                                            ScriptRuntime.STEP_LIMIT, ScriptGameInspector.getShared().createLogOutput(game));
 
         this.started   = false;
         this.lastFrame = 0;
@@ -96,11 +106,12 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, ImageR
      * Called once per frame when the frame's trigger step runs, before the triggers, with the random generator enabled as for the triggers; the
      * trigger step also runs while the game is paused.
      * <p>
-     * Every call forgets the image replacements of units whose slot was freed; the first call starts the script; the first call, every call
-     * whose frame number advanced and every call while Pause Game holds the game, when the triggers run without a frame, run the script's frame;
-     * every call then runs the console code of the client's DevTools console ({@link ScriptInspector#onFrameStarted}), hands the waiting script
-     * commands to the game's mod command submitter, which drops them in a replay or for an observer, plays the sounds the script's local code
-     * played since the previous call, and last applies the map tile changes the script queued, before the triggers.
+     * Every call forgets the image replacements of units whose slot was freed; the first call moves the runtime to the debug build when the
+     * DevTools console may debug the game ({@link ScriptGameInspector#isDebuggable}) and starts the script; the first call, every call whose frame
+     * number advanced and every call while Pause Game holds the game, when the triggers run without a frame, run the script's frame; every call
+     * then runs the console code of the client's DevTools console ({@link ScriptGameInspector#onFrameStarted}), hands the waiting script commands
+     * to the game's mod command submitter, which drops them in a replay or for an observer, plays the sounds the script's local code played
+     * since the previous call, and last applies the map tile changes the script queued, before the triggers.
      */
     @Override
     public void onFrameStarted() {
@@ -114,6 +125,10 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, ImageR
         if (first) {
             this.started = true;
 
+            if (ScriptGameInspector.getShared().isDebuggable(this.game)) {
+                this.runtime.useDebugBuild();
+            }
+
             this.runtime.start();
         }
 
@@ -123,7 +138,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, ImageR
             this.runtime.runFrame(frame);
         }
 
-        ScriptInspector.getShared().onFrameStarted(this.game, this.runtime);
+        ScriptGameInspector.getShared().onFrameStarted(this.game, this.runtime);
         this.runtime.submitCommands(this.game.getInterfaceLink().getModCommandSubmitter());
         this.runtime.playLocalSounds();
         this.runtime.applyTerrainChanges();
@@ -245,13 +260,49 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, ImageR
     }
 
     /**
-     * Tells whether the game can be saved while this plugin runs it: never, since a saved game would lose the script's state.
+     * Tells whether the game can be saved while this plugin runs it; a game is saved only when every plugin allows it
+     * ({@link Game#isSaveAllowed()}), so a plugin whose state a saved game would lose returns {@code false}. The SC:R mod asks when it offers a
+     * save, when it sends a save command and when it writes a saved game.
+     * <p>
+     * The game cannot be saved: a saved game would lose the script's state.
      *
      * @return {@code false}
      */
     @Override
     public boolean allowsSave() {
         return false;
+    }
+
+    /**
+     * Tests whether this part can write and read its state in its game: never, since the script's state has no snapshot form.
+     *
+     * @return {@code false}
+     */
+    @Override
+    public boolean canSnapshot() {
+        return false;
+    }
+
+    /**
+     * Writes this part of the simulation state: never, since the game takes no snapshot while the plugin runs it ({@link #canSnapshot()}).
+     *
+     * @param writer the writer of the snapshot
+     * @throws IllegalStateException always
+     */
+    @Override
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        throw Exceptions.newIllegalStateException("The state of the script runtime has no snapshot form.");
+    }
+
+    /**
+     * Reads this part of the simulation state back: never, since the game takes no snapshot while the plugin runs it ({@link #canSnapshot()}).
+     *
+     * @param reader the reader of the snapshot
+     * @throws IllegalStateException always
+     */
+    @Override
+    public void readSnapshot(@NotNull StateSnapshotReader reader) {
+        throw Exceptions.newIllegalStateException("The state of the script runtime has no snapshot form.");
     }
 
     /**
@@ -269,5 +320,16 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, ImageR
         }
 
         return -1;
+    }
+
+    /**
+     * Called once when the owner of the game is done with it ({@link Game#closeSimulationPlugins()}): it replaced the game with another one,
+     * dropped it or closed. The plugin releases what it holds; no other method is called afterwards.
+     * <p>
+     * The script runtime closes.
+     */
+    @Override
+    public void close() {
+        this.runtime.close();
     }
 }

@@ -11,13 +11,8 @@ import org.fogofwarlabs.sc4j.screnhanced.script.sync.ScriptCommands;
 import org.fogofwarlabs.sc4j.screnhanced.script.sync.ScriptValueUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.mozilla.javascript.Context;
-import org.mozilla.javascript.Scriptable;
-import org.mozilla.javascript.ScriptableObject;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 /**
  * Defines {@code core.command}: the script commands, mod commands that carry one value from a peer to the scripts of every peer.
@@ -149,45 +144,43 @@ final class ScriptCommandCore {
     /**
      * Defines the functions of {@code core.command}.
      *
-     * @param namespace the namespace object
-     * @param global    the global scope
+     * @param namespace the namespace
      */
-    void define(@NotNull Scriptable namespace, @NotNull Scriptable global) {
-        ScriptCoreUtils.defineFunction(global, namespace, "submit", 1, (context, scope, thisObject, arguments) -> {
-            byte[] value = ScriptValueUtils.encode(arguments.length > 0 ? arguments[0] : Context.getUndefinedValue(), global);
+    void define(@NotNull ScriptCoreNamespace namespace) {
+        namespace.define("submit", 1, call -> {
+            byte[] value = ScriptValueUtils.encode(call.getPlainValue(0));
 
             this.outbox.add(ScriptCommands.split(value));
 
-            return Context.getUndefinedValue();
+            return null;
         });
-        ScriptCoreUtils.defineFunction(global, namespace, "getExecuted", 0, (context, scope, thisObject, arguments) -> {
+        namespace.define("getExecuted", 0, call -> {
             this.scriptGame.checkShared();
 
-            Object[] records = new Object[this.frameCommands.size()];
+            List<Map<String, Object>> records = new ArrayList<>(this.frameCommands.size());
 
-            for (int index = 0; index < records.length; index++) {
-                ExecutedCommand command = this.frameCommands.get(index);
-                Scriptable record = context.newObject(global);
+            for (ExecutedCommand command : this.frameCommands) {
+                Map<String, Object> record = new LinkedHashMap<>();
 
-                ScriptableObject.putProperty(record, "player", (double) command.message.getPlayer());
-                ScriptableObject.putProperty(record, "value", ScriptValueUtils.decode(context, global, command.message.getValue()));
-                ScriptableObject.putProperty(record, "selection", createNumbers(context, global, command.units));
-                ScriptableObject.putProperty(record, "selectionGenerations", createNumbers(context, global, command.generations));
+                record.put("player", command.message.getPlayer());
+                record.put("value", ScriptValueUtils.decode(command.message.getValue()));
+                record.put("selection", createNumbers(command.units));
+                record.put("selectionGenerations", createNumbers(command.generations));
 
-                records[index] = record;
+                records.add(record);
             }
 
-            return context.newArray(global, records);
+            return records;
         });
     }
 
-    private static @NotNull Scriptable createNumbers(@NotNull Context context, @NotNull Scriptable global, int @NotNull [] values) {
-        Object[] numbers = new Object[values.length];
+    private static @NotNull List<Integer> createNumbers(int @NotNull [] values) {
+        List<Integer> numbers = new ArrayList<>(values.length);
 
-        for (int index = 0; index < values.length; index++) {
-            numbers[index] = (double) values[index];
+        for (int value : values) {
+            numbers.add(value);
         }
 
-        return context.newArray(global, numbers);
+        return numbers;
     }
 }

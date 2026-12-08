@@ -5,11 +5,12 @@
 //
 // A button's enabled text has the native button string format: the hotkey character, the button kind character and the text; the upper
 // layer wraps the first two as the hotkey and the kind. Texts may hold line breaks and the text color control characters.
-(function (core, prelude) {
+definePreludeArea(function (core, prelude) {
     'use strict';
 
     var NONE = prelude.NONE;
     var createObject = prelude.createObject;
+    var createObjectCache = prelude.createObjectCache;
     var isObjectOf = prelude.isObjectOf;
     var requireObject = prelude.requireObject;
     var readOptions = prelude.readOptions;
@@ -102,7 +103,7 @@
         return text === undefined || text === null ? null : String(text);
     }
 
-    var buttonSetObjects = [];
+    var buttonSetObjects = createObjectCache();
     var buttonSetPrototype = {};
     var buttonPrototype = {};
 
@@ -112,14 +113,9 @@
             return null;
         }
 
-        var set = buttonSetObjects[id];
+        var set = buttonSetObjects.find(id);
 
-        if (set === undefined) {
-            set = freeze(createObject(buttonSetPrototype, {id: id}));
-            buttonSetObjects[id] = set;
-        }
-
-        return set;
+        return set !== undefined ? set : buttonSetObjects.add(id, freeze(createObject(buttonSetPrototype, {id: id})));
     }
 
     // Reads a button set argument: a ButtonSet, a UnitType (the set of the unit type) or a set id.

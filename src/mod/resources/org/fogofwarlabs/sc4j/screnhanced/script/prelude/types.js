@@ -3,7 +3,7 @@
 // UnitSize, DamageType, LocationFlag, DrawFunction, BulletState, Animation and ImageScript. The DAT methods of the type objects come from the
 // DAT tables (prelude.datTables) over core.dat, with its raw values. ImageType, SpriteType and FlingyType register new types with create, in
 // shared code at the module top level or in onStart.
-(function (core, prelude) {
+definePreludeArea(function (core, prelude) {
     'use strict';
 
     var NONE = prelude.NONE;

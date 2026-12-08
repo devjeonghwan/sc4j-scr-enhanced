@@ -31,12 +31,15 @@ import java.util.Map;
 final class InspectedGameScenario implements AutoCloseable {
     private static final @NotNull String MAP_PATH = "Maps/(2)Bottleneck.scm";
     private static final @NotNull String MANIFEST = "{\"name\": \"Test\", \"main\": \"main.js\", \"api\": \"1\"}";
+
     private static final @NotNull String PLAYER_NAME = "tester";
     private static final @NotNull String HUMAN_RACE = "terran";
     private static final @NotNull String COMPUTER_RACE = "zerg";
     private static final int HUMAN_SLOT = 0;
     private static final int GAME_SEED = 0x2F6A11;
+
     private static final long SCRIPT_SEED = 0x5C4E5L;
+
     private static final int START_FRAMES = 8;
 
     /**
@@ -86,7 +89,7 @@ final class InspectedGameScenario implements AutoCloseable {
     private final @NotNull ReplayRuntime gameRuntime;
     private final @Nullable LiveGame live;
 
-    private final @NotNull ScriptInspector inspector;
+    private final @NotNull ScriptGameInspector inspector;
     private final @NotNull ScriptRuntime runtime;
     private final int port;
 
@@ -97,10 +100,10 @@ final class InspectedGameScenario implements AutoCloseable {
         this.gameRuntime = gameRuntime;
         this.live        = live;
 
-        this.inspector = new ScriptInspector();
-        this.runtime   = ScriptRuntime.create(scriptPackage, this.getGame(), ScriptResources.EMPTY, SCRIPT_SEED, ScriptRuntime.INSTRUCTION_BUDGET,
-                                              this.inspector.createLogOutput(this.getGame()));
-        this.port      = this.inspector.start(0);
+        this.inspector = new ScriptGameInspector();
+        this.runtime   = ScriptRuntime.create(scriptPackage, this.getGame(), ScriptResources.EMPTY, SCRIPT_SEED, ScriptRuntime.STEP_LIMIT,
+                                              this.inspector.createLogOutput(this.getGame()), true);
+        this.port      = this.inspector.getInspector().start(0);
 
         int frame = this.getGame().getCurrentFrame();
 
@@ -114,6 +117,7 @@ final class InspectedGameScenario implements AutoCloseable {
     @NotNull Game getGame() {
         return this.gameRuntime.getGame();
     }
+
 
     /**
      * Runs the game thread's part of a frame start inside a command dispatch: attaches the inspector and runs the requests that wait.
@@ -131,9 +135,12 @@ final class InspectedGameScenario implements AutoCloseable {
         return DevToolsClientScenario.connect(this.port, this::pump);
     }
 
+    /**
+     * Stops the inspector and closes the runtime.
+     */
     @Override
     public void close() {
-        this.inspector.stop();
-        this.runtime.dispose();
+        this.inspector.getInspector().stop();
+        this.runtime.close();
     }
 }
