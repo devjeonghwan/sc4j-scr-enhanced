@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.net;
 
 import org.fogofwarlabs.sc4j.beaconlink.test.nat.NatType;
+import org.fogofwarlabs.sc4j.engine.lockstep.WaitingTimes;
 import org.fogofwarlabs.sc4j.engine.net.game.NetworkGame;
 import org.fogofwarlabs.sc4j.engine.net.lobby.LobbyHost;
 import org.fogofwarlabs.sc4j.net.udp.DatagramEndpoint;
@@ -24,10 +25,12 @@ import org.fogofwarlabs.sc4j.scr.game.state.GameEnd;
 import org.fogofwarlabs.sc4j.scr.game.test.RunningGameScenario;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
+import org.fogofwarlabs.sc4j.scr.net.beaconlink.BeaconLinkProvider;
 import org.fogofwarlabs.sc4j.scr.net.room.EngineGameRoom;
 import org.fogofwarlabs.sc4j.scr.net.room.EngineRoomClient;
 import org.fogofwarlabs.sc4j.scr.net.room.RoomGameOptions;
 import org.fogofwarlabs.sc4j.scr.net.room.ScrGameStartSource;
+import org.fogofwarlabs.sc4j.scr.net.room.ScrNetworkGameFactory;
 import org.fogofwarlabs.sc4j.scr.net.room.ScrRoomClient;
 import org.fogofwarlabs.sc4j.scr.net.room.ScrRoomResolution;
 import org.jetbrains.annotations.NotNull;
@@ -50,9 +53,11 @@ import java.util.concurrent.TimeUnit;
 /**
  * Plays SC:R Enhanced games from a Beacon.Link room to the end on the SC4J engine's lobby and network protocol, each player behind an emulated
  * NAT on 127.0.0.1 and each machine's game a headless {@link ClientSession} on its room's network game: every machine runs the same commands at
- * the same frames with the same shared state hashes and no desync, a chat line reaches the other machines, a player that leaves is recorded as
- * Leave Game, and a player whose connection is cut is awaited in the waiting dialog with its connection state, without a drop, until its
- * connection returns.
+ * the same frames with the same shared state hashes and no desync, a chat line reaches the other machines, and a player that leaves is recorded
+ * as Leave Game. A player the others wait for is awaited by the engine's standard waiting times ({@link WaitingTimes#STANDARD}), with its
+ * connection state in the waiting dialog: a silent player whose connection stays may be dropped by a person after the connected drop request
+ * time and is never dropped by itself, and a reconnecting player may be dropped at once and is dropped by itself after the reconnecting drop
+ * time. A player whose program ends reads as reconnecting, as the Beacon.Link overlay reopens its channel at once.
  */
 @RequiresInstallation
 final class LinkSessionGameTest {
@@ -66,14 +71,23 @@ final class LinkSessionGameTest {
     private static final int SECOND_MOVE_FRAME = 150;
     private static final int CHAT_FRAME = 60;
     private static final int LEAVE_FRAME = 200;
-    private static final int CUT_FRAME = 90;
+    private static final int OUTAGE_FRAME = 90;
     private static final int MOVES = 2;
     private static final int COMMANDS_PER_MOVE = 2;
 
     /**
+     * The real time a silent player stays silent: longer than the time from which a person may drop a connected player.
+     */
+    private static final long SILENT_MILLISECONDS = 25_000L;
+    /**
      * The real time a cut connection stays cut: longer than a channel stays open without a signal, shorter than any automatic drop.
      */
     private static final long CUT_MILLISECONDS = 20_000L;
+    /**
+     * The real time a measured waiting time may differ from the waiting times: the wait opens only after the overdue time, and the test sees
+     * the dialog once per round.
+     */
+    private static final long TIME_MARGIN_MILLISECONDS = 1_000L;
 
     private static final int SELECTION_LIMIT = 12;
     private static final int RIGHT_CLICK_SIZE = 11;
@@ -82,6 +96,25 @@ final class LinkSessionGameTest {
 
     private static final @NotNull String CHAT_TEXT = "link chat";
     private static final int LEAVE_REASON_BYTE = 3;
+    private static final int DROP_REASON_BYTE = 6;
+
+    /**
+     * The outages a machine has from frame {@value #OUTAGE_FRAME}.
+     */
+    private enum Outage {
+        /**
+         * The machine stops running its game for {@value #SILENT_MILLISECONDS} ms, while its connection stays.
+         */
+        SILENT,
+        /**
+         * The machine's connection is cut for {@value #CUT_MILLISECONDS} ms, while it runs on.
+         */
+        CUT,
+        /**
+         * The machine stops for good and closes its Beacon.Link session without leaving the game, as when its program ends.
+         */
+        GONE
+    }
 
     /**
      * Passes a NAT endpoint's datagrams until its connection is cut: a cut endpoint sends nothing and drops what it receives.
@@ -139,7 +172,7 @@ final class LinkSessionGameTest {
 
     /**
      * One machine: its endpoint, its room client and, once the room's game started, its game session with the shared state hash of each frame
-     * it ran.
+     * it ran, and what its waiting dialog showed.
      */
     private static final class Machine {
         private final @NotNull String name;
@@ -152,8 +185,15 @@ final class LinkSessionGameTest {
         private final @NotNull Map<@NotNull Long, @NotNull Long> sharedHashes;
         private final @NotNull Set<@NotNull Long> commandedFrames;
         private final @NotNull List<@NotNull Integer> chatSenders;
-        private final @NotNull Set<@NotNull String> waitingLines;
 
+        private final @NotNull Set<@NotNull String> droppableLines;
+        private final @NotNull Set<@NotNull String> undroppableLines;
+
+        private long waitStart;
+        private long waitEnd;
+        private long firstDroppable;
+
+        private boolean stopped;
         private boolean left;
         private boolean closed;
 
@@ -168,10 +208,17 @@ final class LinkSessionGameTest {
             this.sharedHashes    = new HashMap<>();
             this.commandedFrames = new HashSet<>();
             this.chatSenders     = new ArrayList<>();
-            this.waitingLines    = new LinkedHashSet<>();
 
-            this.left   = false;
-            this.closed = false;
+            this.droppableLines   = new LinkedHashSet<>();
+            this.undroppableLines = new LinkedHashSet<>();
+
+            this.waitStart      = -1L;
+            this.waitEnd        = -1L;
+            this.firstDroppable = -1L;
+
+            this.stopped = false;
+            this.left    = false;
+            this.closed  = false;
         }
 
         private @NotNull ClientSession requireSession() {
@@ -206,6 +253,49 @@ final class LinkSessionGameTest {
             NetworkGame<?> game = this.client.getNetworkGame();
 
             return game != null && game.getStart() != null && game.getStartBarrier() != null;
+        }
+
+        private boolean isPlaying() {
+            return !this.left && !this.stopped;
+        }
+
+        /**
+         * @return the real time from the first time the waiting dialog showed to a later time, in milliseconds
+         */
+        private long getWaitMillis(long time) {
+            Assertions.assertTrue(this.waitStart >= 0L && time >= 0L, this.name + " showed the waiting dialog");
+
+            return TimeUnit.NANOSECONDS.toMillis(time - this.waitStart);
+        }
+
+        /**
+         * Notes what the waiting dialog shows: the start and the end of the wait, the lines and whether a person may drop the players.
+         */
+        private void noteWait() {
+            ClientSession current = this.requireSession();
+            long now = System.nanoTime();
+
+            if (current.getNetworkWaitCountdown() < 0) {
+                if (this.waitStart >= 0L && this.waitEnd < 0L) {
+                    this.waitEnd = now;
+                }
+
+                return;
+            }
+
+            boolean droppable = current.canDropNetworkWaitingPlayers();
+            List<String> lines = NetworkWaitDialog.describePlayers(current.getNetworkWaitingPlayers(), current.getGame().getPlugins(),
+                                                                   Locale.ENGLISH);
+
+            if (this.waitStart < 0L) {
+                this.waitStart = now;
+            }
+
+            if (droppable && this.firstDroppable < 0L) {
+                this.firstDroppable = now;
+            }
+
+            (droppable ? this.droppableLines : this.undroppableLines).addAll(lines);
         }
 
         /**
@@ -257,7 +347,8 @@ final class LinkSessionGameTest {
     private @Nullable LinkRoomScenario scenario;
     private @Nullable ScrInstallation installation;
 
-    private long cutStart;
+    private @Nullable Outage outage;
+    private long outageStart;
 
     LinkSessionGameTest() {
         this.machines = new ArrayList<>();
@@ -265,7 +356,8 @@ final class LinkSessionGameTest {
         this.scenario     = null;
         this.installation = null;
 
-        this.cutStart = -1L;
+        this.outage      = null;
+        this.outageStart = -1L;
     }
 
     @BeforeEach
@@ -300,7 +392,7 @@ final class LinkSessionGameTest {
         this.openRoom(folder, NatType.PORT_RESTRICTED, NatType.ADDRESS_RESTRICTED);
         this.startGames();
         this.play(null, null);
-        this.assertSameGame(2);
+        this.assertSameGame(MOVES * COMMANDS_PER_MOVE * 2);
         this.assertChat();
     }
 
@@ -318,48 +410,84 @@ final class LinkSessionGameTest {
         Assertions.assertEquals(GameEnd.LEFT_NETWORK, leaverSession.getEnd());
         Assertions.assertTrue(leaverSession.isNetworkGameClosed(), "the leaver's network game closed");
 
-        int leaverId = leaver.requirePeerIds().getLocalPlayerId();
-
         for (Machine machine : this.machines.subList(0, this.machines.size() - 1)) {
-            ReplayCommand leave = this.findLeaveGame(machine.requireLive(), leaverId);
-
-            Assertions.assertNotNull(leave, machine.name + " records the leaver's Leave Game");
-            Assertions.assertEquals(LEAVE_REASON_BYTE, Byte.toUnsignedInt(leave.getPayload()[0]), machine.name);
+            this.assertLeaveGame(machine, leaver, LEAVE_REASON_BYTE);
             Assertions.assertFalse(machine.requireSession().isNetworkGameClosed(), machine.name + " plays on");
         }
 
-        this.assertSameGame(4);
+        this.assertSameGame(MOVES * COMMANDS_PER_MOVE * 4);
         this.assertChat();
     }
 
     @Test
-    void a_player_whose_connection_is_cut_is_awaited_without_a_drop_until_it_returns(@TempDir @NotNull Path folder) throws Exception {
+    void a_silent_player_whose_connection_stays_may_be_dropped_after_the_connected_drop_request_time_and_never_by_itself(
+            @TempDir @NotNull Path folder) throws Exception {
+        this.openRoom(folder, NatType.PORT_RESTRICTED, NatType.ADDRESS_RESTRICTED);
+        this.startGames();
+
+        Machine silent = this.machines.getLast();
+        Machine waiting = this.machines.getFirst();
+
+        this.play(null, Outage.SILENT);
+
+        long dropRequestMillis = WaitingTimes.STANDARD_CONNECTED_DROP_REQUEST_MILLIS - WaitingTimes.STANDARD_OVERDUE_MILLIS;
+
+        Assertions.assertEquals(Set.of(silent.name), waiting.undroppableLines, "the dialog shows the player without a connection state");
+        Assertions.assertTrue(waiting.getWaitMillis(waiting.firstDroppable) >= dropRequestMillis - TIME_MARGIN_MILLISECONDS,
+                              () -> "Drop Players waits for the connected drop request time: " + waiting.getWaitMillis(waiting.firstDroppable));
+        Assertions.assertEquals(Set.of(silent.name), waiting.droppableLines, "the dialog shows the player without a connection state");
+        this.assertNoLeaveGame(silent);
+        this.assertSameGame(MOVES * COMMANDS_PER_MOVE * 2);
+    }
+
+    @Test
+    void a_reconnecting_player_may_be_dropped_at_once_and_is_not_dropped_before_its_connection_returns(@TempDir @NotNull Path folder) throws Exception {
         this.openRoom(folder, NatType.PORT_RESTRICTED, NatType.ADDRESS_RESTRICTED);
         this.startGames();
 
         Machine cut = this.machines.getLast();
         Machine waiting = this.machines.getFirst();
+        String reconnecting = NetworkText.RECONNECTING.format(Locale.ENGLISH, cut.name);
+        String noConnection = NetworkText.NO_CONNECTION.format(Locale.ENGLISH, cut.name);
 
-        this.play(null, cut);
+        this.play(null, Outage.CUT);
 
-        String cutName = PLAYER_NAME_PREFIX + (this.machines.size() - 1);
+        Assertions.assertTrue(waiting.droppableLines.contains(reconnecting), () -> "Drop Players while reconnecting: " + waiting.droppableLines);
+        Assertions.assertFalse(waiting.undroppableLines.contains(reconnecting), () -> "no wait while reconnecting: " + waiting.undroppableLines);
+        Assertions.assertFalse(waiting.undroppableLines.contains(noConnection), () -> "no wait without a connection: " + waiting.undroppableLines);
+        this.assertNoLeaveGame(cut);
+        this.assertSameGame(MOVES * COMMANDS_PER_MOVE * 2);
+    }
 
-        Assertions.assertTrue(waiting.waitingLines.stream().anyMatch(line -> line.startsWith(cutName)),
-                              () -> "the dialog shows the player: " + waiting.waitingLines);
-        Assertions.assertTrue(waiting.waitingLines.contains(NetworkText.RECONNECTING.format(Locale.ENGLISH, cutName)) ||
-                              waiting.waitingLines.contains(NetworkText.NO_CONNECTION.format(Locale.ENGLISH, cutName)),
-                              () -> "the dialog shows the connection state: " + waiting.waitingLines);
+    @Test
+    void a_player_whose_program_ends_may_be_dropped_at_once_and_is_dropped_by_itself_after_the_reconnecting_drop_time(@TempDir @NotNull Path folder)
+            throws Exception {
+        this.openRoom(folder, NatType.FULL_CONE, NatType.PORT_RESTRICTED, NatType.ADDRESS_RESTRICTED);
+        this.startGames();
 
-        for (Machine machine : this.machines) {
-            Assertions.assertNull(this.findLeaveGame(machine.requireLive(), cut.requirePeerIds().getLocalPlayerId()), machine.name);
+        Machine gone = this.machines.getLast();
+        String reconnecting = NetworkText.RECONNECTING.format(Locale.ENGLISH, gone.name);
+
+        this.play(null, Outage.GONE);
+
+        long dropMillis = WaitingTimes.STANDARD_CONNECTING_DROP_MILLIS - WaitingTimes.STANDARD_OVERDUE_MILLIS;
+
+        for (Machine machine : this.machines.subList(0, this.machines.size() - 1)) {
+            long waitMillis = machine.getWaitMillis(machine.waitEnd);
+
+            Assertions.assertEquals(Set.of(reconnecting), machine.droppableLines, "Drop Players at once while the overlay reconnects");
+            Assertions.assertEquals(Set.of(), machine.undroppableLines, "Drop Players at once while the overlay reconnects");
+            Assertions.assertTrue(waitMillis >= dropMillis - TIME_MARGIN_MILLISECONDS && waitMillis <= dropMillis + TIME_MARGIN_MILLISECONDS,
+                                  () -> machine.name + " drops the player by itself after the reconnecting drop time: " + waitMillis + " ms");
+            this.assertLeaveGame(machine, gone, DROP_REASON_BYTE);
         }
 
-        this.assertSameGame(2);
+        this.assertSameGame(MOVES * COMMANDS_PER_MOVE * 2 + COMMANDS_PER_MOVE);
     }
 
     /**
      * Opens a machine behind a NAT of each given type, hosts a room on the melee map on the first and lets the others join it and receive the
-     * map, then starts the room's game.
+     * map, then starts the room's game, whose network games wait by the standard waiting times.
      */
     private void openRoom(@NotNull Path folder, @NotNull NatType @NotNull ... natTypes) throws IOException, InterruptedException {
         LinkRoomScenario link = this.requireScenario();
@@ -391,6 +519,13 @@ final class LinkSessionGameTest {
         link.runUntil(((LobbyHost<?>) hostRoom.getLobby())::isReadyToStart, "the room is ready to start");
         Assertions.assertTrue(hostRoom.startGame());
         link.runUntil(() -> this.machines.stream().allMatch(Machine::hasStart), "every network game takes the start");
+
+        for (Machine machine : this.machines) {
+            ScrNetworkGameFactory<?> factory = machine.client.getGameFactory();
+
+            Assertions.assertNotNull(factory);
+            Assertions.assertSame(WaitingTimes.STANDARD, factory.getTimeouts().getWaitingTimes(), machine.name);
+        }
     }
 
     /**
@@ -441,17 +576,19 @@ final class LinkSessionGameTest {
     /**
      * Runs every machine's game to {@value #FRAMES} frames: each player moves its workers at {@value #FIRST_MOVE_FRAME} and
      * {@value #SECOND_MOVE_FRAME}, the first machine chats at {@value #CHAT_FRAME}, a leaving machine leaves at {@value #LEAVE_FRAME} and then
-     * answers the others until its network game closed, and a cut machine's connection is cut at {@value #CUT_FRAME} for
-     * {@value #CUT_MILLISECONDS} ms while the others note the lines of their waiting dialogs.
+     * answers the others until its network game closed, and the last machine has an outage from {@value #OUTAGE_FRAME}, while the others note
+     * what their waiting dialogs show.
      */
-    private void play(@Nullable Machine leaver, @Nullable Machine cut) throws IOException, InterruptedException {
+    private void play(@Nullable Machine leaver, @Nullable Outage kind) throws IOException, InterruptedException {
+        this.outage = kind;
+
         this.requireScenario().runUntil(() -> {
-            this.updateCut(cut);
+            this.updateOutage();
 
             boolean done = true;
 
             for (Machine machine : this.machines) {
-                done &= this.playFrame(machine, leaver, cut);
+                done &= this.playFrame(machine, leaver);
             }
 
             return done;
@@ -459,21 +596,51 @@ final class LinkSessionGameTest {
     }
 
     /**
-     * Restores a cut connection once it was cut for {@value #CUT_MILLISECONDS} ms.
+     * Starts the last machine's outage once its game reached frame {@value #OUTAGE_FRAME}, and ends a silent or cut outage after its time.
      */
-    private void updateCut(@Nullable Machine cut) {
-        if (cut != null && cut.endpoint.cut && System.nanoTime() - this.cutStart >= TimeUnit.MILLISECONDS.toNanos(CUT_MILLISECONDS)) {
-            cut.endpoint.cut = false;
+    private void updateOutage() {
+        Outage kind = this.outage;
+        Machine machine = this.machines.getLast();
+
+        if (kind == null) {
+            return;
+        }
+
+        if (this.outageStart < 0L) {
+            if (machine.getFrame() >= OUTAGE_FRAME) {
+                this.outageStart     = System.nanoTime();
+                machine.endpoint.cut = kind == Outage.CUT;
+                machine.stopped      = kind != Outage.CUT;
+
+                if (kind == Outage.GONE) {
+                    ((BeaconLinkProvider) machine.client.getNetwork()).getSession().close();
+                }
+            }
+
+            return;
+        }
+
+        long outageMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - this.outageStart);
+
+        if (kind == Outage.SILENT && outageMillis >= SILENT_MILLISECONDS) {
+            machine.stopped = false;
+        } else if (kind == Outage.CUT && outageMillis >= CUT_MILLISECONDS) {
+            machine.endpoint.cut = false;
         }
     }
 
     /**
      * Runs a machine's part of a round of {@link #play}.
      *
-     * @return {@code true} if the machine is done: its game reached {@value #FRAMES} frames, or it left and its network game closed
+     * @return {@code true} if the machine is done: its game reached {@value #FRAMES} frames, it left and its network game closed, or it is
+     *         gone for good
      */
-    private boolean playFrame(@NotNull Machine machine, @Nullable Machine leaver, @Nullable Machine cut) {
+    private boolean playFrame(@NotNull Machine machine, @Nullable Machine leaver) {
         ClientSession session = machine.requireSession();
+
+        if (machine.stopped) {
+            return this.outage == Outage.GONE;
+        }
 
         if (machine.left) {
             session.stepFrame(false);
@@ -499,11 +666,6 @@ final class LinkSessionGameTest {
             session.sendNetworkChat(CHAT_TEXT, ChatPrompt.MODE_ALL);
         }
 
-        if (frame == CUT_FRAME && machine == cut && this.cutStart < 0L) {
-            machine.endpoint.cut = true;
-            this.cutStart        = System.nanoTime();
-        }
-
         if (frame == LEAVE_FRAME && machine == leaver) {
             session.leaveNetwork();
             machine.left = true;
@@ -519,11 +681,7 @@ final class LinkSessionGameTest {
 
         Assertions.assertTrue(session.canStep() || session.getEnd() != null, () -> machine.name + ": " + session.getStatus());
 
-        if (session.getNetworkWaitCountdown() >= 0) {
-            machine.waitingLines.addAll(NetworkWaitDialog.describePlayers(session.getNetworkWaitingPlayers(), session.getGame().getPlugins(),
-                                                                          Locale.ENGLISH));
-        }
-
+        machine.noteWait();
         session.receiveNetworkChat();
         session.updateNetworkGame();
 
@@ -531,14 +689,16 @@ final class LinkSessionGameTest {
     }
 
     /**
-     * Asserts that the machines that played on ran the same commands at the same frames, two moves of every player, with the same shared
-     * state hashes and no desync.
+     * Asserts that the machines that played on ran the same move commands at the same frames, with the same shared state hashes and no
+     * desync.
+     *
+     * @param moveCommands the number of move commands: a selection and an order per move
      */
-    private void assertSameGame(int players) {
-        List<Machine> playing = this.machines.stream().filter(machine -> !machine.left).toList();
+    private void assertSameGame(int moveCommands) {
+        List<Machine> playing = this.machines.stream().filter(Machine::isPlaying).toList();
         List<ReplayCommand> reference = this.getMoves(playing.getFirst().requireLive());
 
-        Assertions.assertEquals(MOVES * COMMANDS_PER_MOVE * players, reference.size(), "two moves of every player, select and order each");
+        Assertions.assertEquals(moveCommands, reference.size(), "the moves of every player, select and order each");
 
         for (Machine machine : playing) {
             List<ReplayCommand> history = this.getMoves(machine.requireLive());
@@ -594,6 +754,25 @@ final class LinkSessionGameTest {
     }
 
     /**
+     * Asserts that a machine recorded a player's Leave Game with a reason.
+     */
+    private void assertLeaveGame(@NotNull Machine machine, @NotNull Machine player, int reasonByte) {
+        ReplayCommand leave = this.findLeaveGame(machine.requireLive(), player.requirePeerIds().getLocalPlayerId());
+
+        Assertions.assertNotNull(leave, () -> machine.name + " records the Leave Game of " + player.name);
+        Assertions.assertEquals(reasonByte, Byte.toUnsignedInt(leave.getPayload()[0]), machine.name);
+    }
+
+    /**
+     * Asserts that no machine recorded a player's Leave Game.
+     */
+    private void assertNoLeaveGame(@NotNull Machine player) {
+        for (Machine machine : this.machines) {
+            Assertions.assertNull(this.findLeaveGame(machine.requireLive(), player.requirePeerIds().getLocalPlayerId()), machine.name);
+        }
+    }
+
+    /**
      * Finds a player's Leave Game command in a game's history.
      */
     private @Nullable ReplayCommand findLeaveGame(@NotNull LiveGame live, int playerId) {
@@ -607,16 +786,20 @@ final class LinkSessionGameTest {
     }
 
     /**
-     * Leaves every started game and runs the network until each network game closed, at most the departure time and one second more.
+     * Leaves every started game of a machine that is not gone and runs the network until each of those network games closed, at most the
+     * departure time and one second more.
      */
     private void leaveGames() throws IOException {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(NetworkGame.DEPARTURE_MILLIS + TimeUnit.SECONDS.toMillis(1L));
         LinkRoomScenario link = this.scenario;
 
-        for (Machine machine : this.machines) {
-            if (machine.session != null) {
-                machine.session.leaveNetwork();
-            }
+        List<ClientSession> sessions = this.machines.stream()
+                                               .filter(machine -> machine.session != null && !machine.stopped)
+                                               .map(Machine::requireSession)
+                                               .toList();
+
+        for (ClientSession session : sessions) {
+            session.leaveNetwork();
         }
 
         while (link != null && System.nanoTime() < deadline) {
@@ -624,13 +807,9 @@ final class LinkSessionGameTest {
 
             link.step();
 
-            for (Machine machine : this.machines) {
-                ClientSession session = machine.session;
-
-                if (session != null) {
-                    session.updateNetworkGame();
-                    closed &= session.isNetworkGameClosed();
-                }
+            for (ClientSession session : sessions) {
+                session.updateNetworkGame();
+                closed &= session.isNetworkGameClosed();
             }
 
             if (closed) {

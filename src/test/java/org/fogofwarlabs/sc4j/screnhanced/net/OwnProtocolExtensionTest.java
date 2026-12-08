@@ -5,6 +5,7 @@ import org.fogofwarlabs.sc4j.beaconlink.api.LinkParticipant;
 import org.fogofwarlabs.sc4j.beaconlink.api.LinkRoomDirectory;
 import org.fogofwarlabs.sc4j.beaconlink.api.LinkRoomJoin;
 import org.fogofwarlabs.sc4j.beaconlink.test.client.ClientScenario;
+import org.fogofwarlabs.sc4j.engine.lockstep.WaitingTimes;
 import org.fogofwarlabs.sc4j.engine.map.storage.MapFolders;
 import org.fogofwarlabs.sc4j.engine.session.InputMode;
 import org.fogofwarlabs.sc4j.engine.session.SessionKind;
@@ -43,8 +44,8 @@ import java.util.Set;
 
 /**
  * Checks the switch of SC:R Enhanced's network play ({@link OwnProtocolExtension}): a Beacon.Link network plays on the engine lobby and network
- * protocol with tick-stamped inputs in delay mode, and its rooms refuse a plain SC:R joiner, while a network without a Beacon.Link session keeps
- * the native lobby with SC:R Enhanced's own LAN join version and the native map transfer.
+ * protocol with tick-stamped inputs in delay mode and the engine's standard waiting times, and its rooms refuse a plain SC:R joiner, while a
+ * network without a Beacon.Link session keeps the native lobby with SC:R Enhanced's own LAN join version and the native map transfer.
  */
 final class OwnProtocolExtensionTest {
     private static final int ENHANCED_JOIN_VERSION = 0xE005;
@@ -132,11 +133,12 @@ final class OwnProtocolExtensionTest {
     }
 
     @Test
-    void create_session_rules_should_give_delay_rules_for_a_beacon_link_network() throws Exception {
+    void create_session_rules_and_waiting_times_should_give_delay_rules_and_standard_times_for_a_beacon_link_network() throws Exception {
         try (LinkRoomScenario scenario = new LinkRoomScenario();
              BeaconLinkProvider provider = scenario.openProvider(LinkRoomScenario.createIdentity(LinkRoomScenario.ENHANCED_MOD_ID),
                                                                  UdpDatagramEndpoint.open(new InetSocketAddress(ClientScenario.LOOPBACK, 0)))) {
-            SessionRules rules = new OwnProtocolExtension().createSessionRules(provider);
+            OwnProtocolExtension extension = new OwnProtocolExtension();
+            SessionRules rules = extension.createSessionRules(provider);
 
             Assertions.assertNotNull(rules);
             Assertions.assertEquals(SessionKind.TICK_STAMPED, rules.getKind());
@@ -144,15 +146,20 @@ final class OwnProtocolExtensionTest {
             Assertions.assertEquals(SessionRules.DEFAULT_MAXIMUM_DELAY, rules.getMaximumDelay());
             Assertions.assertEquals(SessionRules.DEFAULT_HASH_INTERVAL, rules.getHashInterval());
             Assertions.assertSame(rules, ScrNetworkExtensionUtils.createSessionRules(provider), "the mod's services name the extension");
+            Assertions.assertSame(WaitingTimes.STANDARD, extension.createWaitingTimes(provider));
+            Assertions.assertSame(WaitingTimes.STANDARD, ScrNetworkExtensionUtils.createWaitingTimes(provider));
         }
     }
 
     @Test
-    void create_session_rules_should_keep_the_native_session_on_a_network_without_beacon_link() {
+    void create_session_rules_and_waiting_times_should_keep_the_native_session_on_a_network_without_beacon_link() {
         SilentNetwork network = new SilentNetwork();
+        OwnProtocolExtension extension = new OwnProtocolExtension();
 
-        Assertions.assertNull(new OwnProtocolExtension().createSessionRules(network));
+        Assertions.assertNull(extension.createSessionRules(network));
         Assertions.assertNull(ScrNetworkExtensionUtils.createSessionRules(network));
+        Assertions.assertNull(extension.createWaitingTimes(network));
+        Assertions.assertNull(ScrNetworkExtensionUtils.createWaitingTimes(network));
     }
 
     @Test
