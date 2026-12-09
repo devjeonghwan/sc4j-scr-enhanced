@@ -45,9 +45,9 @@ import java.util.Set;
 
 /**
  * Checks the switch of SC:R Enhanced's network play ({@link OwnProtocolExtension}): a Beacon.Link network plays on the engine lobby and network
- * protocol with tick-stamped inputs in delay mode and the engine's standard waiting times, its rooms send maps up to 2 GiB and refuse a plain
- * SC:R joiner, while a network without a Beacon.Link session keeps the native lobby with SC:R Enhanced's own LAN join version and the native
- * map transfer.
+ * protocol with tick-stamped inputs in delay or rollback mode and the engine's standard waiting times, its rooms send maps up to 2 GiB and
+ * refuse a plain SC:R joiner, while a network without a Beacon.Link session keeps the native lobby with SC:R Enhanced's own LAN join version
+ * and the native map transfer.
  */
 final class OwnProtocolExtensionTest {
     private static final int ENHANCED_JOIN_VERSION = 0xE005;
@@ -135,7 +135,7 @@ final class OwnProtocolExtensionTest {
     }
 
     @Test
-    void answers_should_switch_a_beacon_link_network_to_delay_rules_standard_waiting_times_and_large_maps() throws Exception {
+    void answers_should_switch_a_beacon_link_network_to_rollback_rules_standard_waiting_times_and_large_maps() throws Exception {
         try (LinkRoomScenario scenario = new LinkRoomScenario();
              BeaconLinkProvider provider = scenario.openProvider(LinkRoomScenario.createIdentity(LinkRoomScenario.ENHANCED_MOD_ID),
                                                                  UdpDatagramEndpoint.open(new InetSocketAddress(ClientScenario.LOOPBACK, 0)))) {
@@ -144,7 +144,7 @@ final class OwnProtocolExtensionTest {
 
             Assertions.assertNotNull(rules);
             Assertions.assertEquals(SessionKind.TICK_STAMPED, rules.getKind());
-            Assertions.assertEquals(Set.of(InputMode.DELAY), rules.getAllowedModes());
+            Assertions.assertEquals(Set.of(InputMode.DELAY, InputMode.ROLLBACK), rules.getAllowedModes());
             Assertions.assertEquals(SessionRules.DEFAULT_MAXIMUM_DELAY, rules.getMaximumDelay());
             Assertions.assertEquals(SessionRules.DEFAULT_HASH_INTERVAL, rules.getHashInterval());
             Assertions.assertSame(rules, ScrNetworkExtensionUtils.createSessionRules(provider), "the mod's services name the extension");

@@ -12,17 +12,19 @@ import java.util.EnumSet;
 
 /**
  * Plays the games of a Beacon.Link network on the SC4J engine's network protocol: the rooms run on the engine lobby, which also transfers maps
- * up to {@link #MAXIMUM_MAP_LENGTH}, and the games on the engine's network game with tick-stamped inputs in delay mode ({@link #RULES}), which
- * waits for a silent player by the engine's standard waiting times ({@link WaitingTimes#STANDARD}). Every member of such a room runs SC:R
- * Enhanced, as the room refuses a joiner of another session identity. A network without a Beacon.Link session keeps the native lobby and
- * session.
+ * up to {@link #MAXIMUM_MAP_LENGTH}, and the games on the engine's network game with tick-stamped inputs in delay or rollback mode
+ * ({@link #RULES}), which waits for a silent player by the engine's standard waiting times ({@link WaitingTimes#STANDARD}). Each machine
+ * chooses its own delay and mode by the engine's adaptive delay policy; a game that cannot snapshot runs in delay mode. Every member of such a
+ * room runs SC:R Enhanced, as the room refuses a joiner of another session identity. A network without a Beacon.Link session keeps the native
+ * lobby and session.
  */
 public final class OwnProtocolExtension implements ScrNetworkExtension {
     /**
-     * The rules of the games on a Beacon.Link network: tick-stamped inputs in delay mode, with the engine's default longest delay, depth and
-     * hash interval.
+     * The rules of the games on a Beacon.Link network: tick-stamped inputs in delay or rollback mode, with the engine's default longest delay,
+     * depth and hash interval.
      */
-    public static final @NotNull SessionRules RULES = SessionRules.tickStamped(SessionRules.DEFAULT_MAXIMUM_DELAY, EnumSet.of(InputMode.DELAY),
+    public static final @NotNull SessionRules RULES = SessionRules.tickStamped(SessionRules.DEFAULT_MAXIMUM_DELAY,
+                                                                               EnumSet.of(InputMode.DELAY, InputMode.ROLLBACK),
                                                                                SessionRules.DEFAULT_MAXIMUM_ROLLBACK_TICKS,
                                                                                SessionRules.DEFAULT_HASH_INTERVAL);
 
