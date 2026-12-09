@@ -410,4 +410,33 @@ final class ScriptStorageUtilsTest {
         Assertions.assertEquals(1, index.getEntries().size());
         Assertions.assertNull(ScriptStorageUtils.readResourceIndex(plainMap));
     }
+
+    @Test
+    void read_trailer_of_an_archive_reads_the_trailer_from_its_file_or_its_contents(@TempDir @NotNull Path folder) throws IOException {
+        Map<String, byte[]> resources = Map.of(RESOURCE_NAME, createIncompressible());
+        ScriptPackage scriptPackage = createPackage("Archive", Map.of(MAIN_SCRIPT, "require('lib/module.js');", MODULE_SCRIPT, "2;"), resources);
+        byte[] packed = ScriptStorageUtils.writePackage(createMap(), MAP_NAME, scriptPackage);
+        byte[] otherVersion = packed.clone();
+        Path packedMap = Files.write(folder.resolve("packed.scx"), packed);
+        Path plainMap = Files.write(folder.resolve("plain.scx"), createMap());
+        Path otherVersionMap = folder.resolve("other-version.scx");
+
+        otherVersion[otherVersion.length - ScriptStorageUtils.FOOTER_SIZE] = 2;
+        Files.write(otherVersionMap, otherVersion);
+
+        for (MpqArchive archive : List.of(MpqArchive.open(packedMap), MpqArchive.open(packed, MAP_NAME))) {
+            ScriptTrailer trailer = ScriptStorageUtils.readTrailer(archive, MAP_NAME);
+
+            Assertions.assertNotNull(trailer);
+
+            ScriptPackage readPackage = trailer.createPackage();
+
+            Assertions.assertArrayEquals(scriptPackage.getManifest().getContent(), readPackage.getManifest().getContent());
+            Assertions.assertEquals(toTexts(scriptPackage.getScripts()), toTexts(readPackage.getScripts()));
+            Assertions.assertArrayEquals(resources.get(RESOURCE_NAME), readPackage.getResources().get(RESOURCE_NAME));
+        }
+
+        Assertions.assertNull(ScriptStorageUtils.readTrailer(MpqArchive.open(plainMap), MAP_NAME));
+        Assertions.assertThrows(IOException.class, () -> ScriptStorageUtils.readTrailer(MpqArchive.open(otherVersionMap), MAP_NAME));
+    }
 }

@@ -1,5 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.net;
 
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.session.PauseNotice;
@@ -7,6 +9,7 @@ import org.fogofwarlabs.sc4j.scr.game.session.PauseRule;
 import org.fogofwarlabs.sc4j.scr.game.session.PauseState;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -17,7 +20,8 @@ import java.util.Arrays;
  * rate in effect. Outside a network game, and with one human present (the other players computers or departed), a player pauses and resumes
  * with no limit, as in single player.
  * <p>
- * The rule's state changes only when a pause or resume executes, so every peer decides the same; it is not part of the game's saved or hashed
+ * The rule's state changes only when a pause or resume executes, so every peer decides the same. The state snapshot holds it
+ * ({@link #writeSnapshot}), so a tick that runs again decides from the state of the restored tick; it is not part of the game's saved or hashed
  * state.
  */
 public final class CooldownPauseRule implements PauseRule {
@@ -165,6 +169,42 @@ public final class CooldownPauseRule implements PauseRule {
     @Override
     public int getPausesLeft(int slot) {
         return PauseNotice.UNCOUNTED;
+    }
+
+    /**
+     * Tests whether this rule can write and read its state in a state snapshot.
+     *
+     * @return {@code true}: the rule writes and reads its state
+     */
+    @Override
+    public boolean canSnapshot() {
+        return true;
+    }
+
+    /**
+     * Writes the rule's state, the values {@link #onPaused}, {@link #onResumed} and {@link #shouldResume} change.
+     * <p>
+     * Writes the end frame of each player slot's own last pause, then the executed turn steps at the start of the pause in effect.
+     *
+     * @param writer the writer of the snapshot
+     */
+    @Override
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        writer.writeInts(this.pauseEndFrames);
+        writer.writeLong(this.pauseStartTurnSteps);
+    }
+
+    /**
+     * Reads the rule's state back, replacing the current values.
+     *
+     * @param reader the reader of the snapshot
+     * @throws IOException if the snapshot ends early or holds the end frames of another number of player slots
+     */
+    @Override
+    public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        reader.readInts(this.pauseEndFrames);
+
+        this.pauseStartTurnSteps = reader.readLong();
     }
 
     /**
