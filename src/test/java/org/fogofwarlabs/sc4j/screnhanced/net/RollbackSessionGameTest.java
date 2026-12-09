@@ -34,7 +34,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 
 /**
  * Checks SC:R Enhanced session games in rollback mode, as {@link OwnProtocolExtension#RULES} allow them, over simulated links with uneven
@@ -42,10 +41,7 @@ import java.util.TreeSet;
  * shared code prints, plays sounds and draws script random numbers, a game in rollback mode and a game in mixed modes confirm the hashes,
  * record the replay, present the effects and end with the script state of the same game on a perfect network in delay mode with the same
  * delays; a game whose players pause and resume by the cooldown pause rule does the same; and machines with the delay policy of the Enhanced
- * network games play the same game.
- * <p>
- * The text reports are compared as the distinct texts presented: a text report has no cancel, and its effect key holds the line it took, so a
- * run again of its tick after an earlier text changed presents a text on its new line again.
+ * network games play the same game. Every presented text counts, so a text that a run again of its tick after a rollback presents twice fails.
  */
 @RequiresInstallation
 final class RollbackSessionGameTest {
@@ -273,16 +269,9 @@ final class RollbackSessionGameTest {
     }
 
     /**
-     * Checks that a peer presented the distinct texts of the peer of the reference game.
-     */
-    private static void assertTexts(@NotNull RollbackSessionScenario reference, @NotNull RollbackSessionScenario game, int peer) {
-        Assertions.assertEquals(new TreeSet<>(reference.getPresentedTexts(peer)), new TreeSet<>(game.getPresentedTexts(peer)), "peer " + peer);
-    }
-
-    /**
      * Plays a game over the simulated links and the same game on the perfect network in delay mode with the same delays, settles both and
      * checks that every peer confirmed the same hashes, recorded the same replay, presented the same effects and texts and holds the same state
-     * of its game plugins, local state included, as the peer of the reference game; and that the game over the simulated links rolled back.
+     * of its game plugins, local state included, as the peer of the reference game, and that the game over the simulated links rolled back.
      */
     private static void assertReferenceGame(@NotNull Path folder, int @NotNull [] delays, @NotNull InputMode @NotNull [] modes) throws IOException {
         Path map = packMap(folder, SCRIPT);
@@ -321,8 +310,7 @@ final class RollbackSessionGameTest {
                 Assertions.assertArrayEquals(reference.writeReplay(0, frames), game.writeReplay(peer, frames), "peer " + peer);
                 Assertions.assertEquals(presented, game.getPresented(peer), "peer " + peer);
                 Assertions.assertTrue(presented.stream().anyMatch(line -> line.startsWith(SOUND)), "peer " + peer + " " + presented);
-                Assertions.assertTrue(reference.getPresentedTexts(peer).stream().anyMatch(line -> line.contains(GOT_TEXT)), "peer " + peer);
-                assertTexts(reference, game, peer);
+                Assertions.assertTrue(presented.stream().anyMatch(line -> line.contains(GOT_TEXT)), "peer " + peer + " " + presented);
                 Assertions.assertArrayEquals(reference.capturePluginState(peer), game.capturePluginState(peer), "peer " + peer);
                 Assertions.assertEquals(0, game.getLiveGame(peer).getSyncMismatches(), "peer " + peer);
             }
@@ -383,7 +371,6 @@ final class RollbackSessionGameTest {
                 Assertions.assertArrayEquals(reference.writeReplay(peer, frames), game.writeReplay(peer, frames), "peer " + peer);
                 Assertions.assertEquals(presented, game.getPresented(peer), "peer " + peer);
                 Assertions.assertEquals(2, presented.stream().filter(line -> line.endsWith(PAUSED)).count(), "peer " + peer + " " + presented);
-                assertTexts(reference, game, peer);
                 Assertions.assertArrayEquals(rule, SystemSnapshotScenario.captureSnapshot(game.getLiveGame(peer).getPauseRule()), "peer " + peer);
                 Assertions.assertEquals(0, game.getLiveGame(peer).getSyncMismatches(), "peer " + peer);
             }

@@ -49,6 +49,8 @@ import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.fogofwarlabs.sc4j.scr.game.test.RunningGameScenario;
 import org.fogofwarlabs.sc4j.scr.game.test.SystemSnapshotScenario;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.LocalInterfaceState;
+import org.fogofwarlabs.sc4j.scr.game.unit.UnitSystem;
+import org.fogofwarlabs.sc4j.scr.game.unit.finder.SearchCounter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
@@ -69,8 +71,9 @@ import java.util.function.IntConsumer;
  * <p>
  * Each peer's runtime presents through a recording sink ({@link ReplayRuntime#setPresentationSink}) and plays its sounds through a recording
  * player, both at the play step after each game loop; the sink tells the game plugins of every played frame, as the client does, so that the
- * map script's local hooks run. The peer keeps the confirmed shared state hash of every hash tick, and what it presented: the pause and
- * latency notices, trigger sounds and sounds, less the ones a rollback took back, and apart from them the text reports, which have no cancel.
+ * map script's local hooks run. The peer keeps the confirmed shared state hash of every hash tick, and what it presented: the text reports,
+ * pause and latency notices, trigger sounds and sounds, less the ones a rollback took back. Each game has a unit finder search counter of its
+ * own, as each machine has.
  */
 final class RollbackSessionScenario implements AutoCloseable {
     /**
@@ -225,7 +228,6 @@ final class RollbackSessionScenario implements AutoCloseable {
         private final @NotNull LiveGame live;
         private final @NotNull List<@NotNull String> played;
         private final @NotNull List<@NotNull String> cancelled;
-        private final @NotNull List<@NotNull String> texts;
 
         private @Nullable Game game;
 
@@ -233,7 +235,6 @@ final class RollbackSessionScenario implements AutoCloseable {
             this.live      = live;
             this.played    = new ArrayList<>();
             this.cancelled = new ArrayList<>();
-            this.texts     = new ArrayList<>();
 
             this.game = null;
         }
@@ -246,7 +247,7 @@ final class RollbackSessionScenario implements AutoCloseable {
 
         @Override
         public void presentText(@NotNull TextReport report) {
-            this.texts.add(TEXT + report.getKind() + " " + new String(report.getText(), StandardCharsets.ISO_8859_1));
+            this.played.add(TEXT + report.getKind() + " " + new String(report.getText(), StandardCharsets.ISO_8859_1));
         }
 
         @Override
@@ -488,6 +489,7 @@ final class RollbackSessionScenario implements AutoCloseable {
         sink.game = runtime.getGame();
 
         prepareInterface(runtime.getGame());
+        separateSearchCounter(runtime.getGame());
 
         runtime.setSourceFile(GameSourceFile.read(mapPath));
         runtime.setSimulationDriver(driver);
@@ -504,6 +506,18 @@ final class RollbackSessionScenario implements AutoCloseable {
         live.attachReplaySession(session);
 
         return runtime;
+    }
+
+    /**
+     * Gives a game a unit finder search counter of its own, at the value of the counter it shared so far: the counter belongs to the process
+     * and a restore sets it to the value of the game's snapshot, so games that stand for several machines in one process each need their own.
+     */
+    private static void separateSearchCounter(@NotNull Game game) {
+        UnitSystem units = game.getUnitSystem();
+        SearchCounter counter = new SearchCounter();
+
+        counter.setValue(units.getUnitFinderSearchCounter().getValue());
+        units.setUnitFinderSearchCounter(counter);
     }
 
     /**
@@ -653,7 +667,7 @@ final class RollbackSessionScenario implements AutoCloseable {
 
     /**
      * @param peer the peer's index in execution order
-     * @return what the peer presented and kept but the text reports, sorted: every presentation it played less those a rollback took back
+     * @return what the peer presented and kept, sorted: every presentation it played less those a rollback took back
      */
     @NotNull List<@NotNull String> getPresented(int peer) {
         RecordingSink sink = this.peers.get(peer).sink;
@@ -666,14 +680,6 @@ final class RollbackSessionScenario implements AutoCloseable {
         Collections.sort(presented);
 
         return presented;
-    }
-
-    /**
-     * @param peer the peer's index in execution order
-     * @return every text report the peer presented, its kind and text, in the order the peer presented them
-     */
-    @NotNull List<@NotNull String> getPresentedTexts(int peer) {
-        return Collections.unmodifiableList(this.peers.get(peer).sink.texts);
     }
 
     /**
