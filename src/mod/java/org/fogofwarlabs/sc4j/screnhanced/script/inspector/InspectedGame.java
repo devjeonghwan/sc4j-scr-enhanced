@@ -51,8 +51,8 @@ final class InspectedGame implements ScriptInspectorTarget {
         }
 
         /**
-         * Runs console code in the scope object of the context. The inspector calls it on the host's thread between the calls of the machine,
-         * or on any thread within a pause of the debugger.
+         * Runs console code in the scope object of the context. The inspector calls it on the host's thread between the calls of the machine, or
+         * on any thread within a pause of the debugger.
          *
          * @param debugger   the debugger of the target's machine
          * @param inspection whether the code only reads values

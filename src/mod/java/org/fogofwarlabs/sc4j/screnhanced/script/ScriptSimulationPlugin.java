@@ -279,9 +279,13 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     }
 
     /**
-     * Tests whether this part can write and read its state in its game: while the runtime is open.
+     * Tests whether this part can write and read its state in its game. If any part returns {@code false}, the game takes no snapshot
+     * ({@link org.fogofwarlabs.sc4j.engine.game.Game#canSnapshot()}). A part made of other contributors answers for them too. The answer does not
+     * change once the game's systems are attached.
+     * <p>
+     * Returns {@code true} while the script runtime is open.
      *
-     * @return {@code true} if the runtime is open, {@code false} once it is closed
+     * @return {@code true} if this part can write and read its state, {@code false} otherwise
      */
     @Override
     public boolean canSnapshot() {
@@ -308,7 +312,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * Reads this part of the simulation state back, replacing the current values.
      *
      * @param reader the reader of the snapshot
-     * @throws IOException if the snapshot ends early or the state of the runtime does not fit it
+     * @throws IOException if the snapshot ends early or its values do not fit this part
      */
     @Override
     public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
@@ -319,9 +323,10 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     }
 
     /**
-     * Mixes this part of the simulation state into the hash: whether the script started and the frame number of the last frame start that ran
-     * the script's frame, then the shared state of the runtime that the game's own state leaves out ({@link ScriptRuntime#contributeStateHash}),
-     * without the machine's memory.
+     * Mixes this part of the simulation state into the hash.
+     * <p>
+     * Mixes whether the script started and the frame number of the last frame start that ran the script's frame, then the shared state of
+     * the runtime that the game's own state leaves out ({@link ScriptRuntime#contributeStateHash}), without the machine's memory.
      *
      * @param hash the hash being computed
      */

@@ -229,11 +229,13 @@ public final class ClassicScreenGraphics implements ScrGamePlugin, SnapshotContr
     }
 
     /**
-     * Reads this part of the simulation state back, replacing the current values; the pixels of local code stay shown over the read ones. An
-     * overlay of the written size is reused, so its change count grows; another size gets a new overlay without pixels of local code.
+     * Reads this part of the simulation state back, replacing the current values.
+     * <p>
+     * The pixels of local code stay shown over the read pixels. An overlay of the read size is reused and its change count grows; another size
+     * gets a new overlay without pixels of local code.
      *
      * @param reader the reader of the snapshot
-     * @throws IOException if the snapshot ends early or holds a screen size that is not positive or a run outside the screen
+     * @throws IOException if the snapshot ends early or its values do not fit this part
      */
     @Override
     public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
@@ -275,11 +277,10 @@ public final class ClassicScreenGraphics implements ScrGamePlugin, SnapshotContr
     }
 
     /**
-     * Reads the local values of this part back from the local section of a state snapshot, replacing the current values, over the shared state
-     * read before.
+     * Reads the local values of this part back from the local section of a state snapshot, replacing the current values.
      *
      * @param reader the reader of the snapshot
-     * @throws IOException if the local section ends early, holds pixels of local code for a screen without an overlay or a run outside the screen
+     * @throws IOException if the local section ends early or its values do not fit this part
      */
     @Override
     public void readLocalSnapshot(@NotNull StateSnapshotReader reader) throws IOException {

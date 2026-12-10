@@ -320,11 +320,12 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
     }
 
     /**
-     * Reads this part of the simulation state back, replacing the current values. The game's address space must be restored first; a snapshot
-     * without an address space forgets the observed dialogs. The placement and the resource icons are made again at their next use.
+     * Reads this part of the simulation state back, replacing the current values.
+     * <p>
+     * The game's address space must be restored first. A snapshot without an address space clears the observed dialogs.
      *
      * @param reader the reader of the snapshot
-     * @throws IOException if the snapshot ends early, holds observed dialogs where the game has no address space or other dialogs, or bytes that do not fit them
+     * @throws IOException if the snapshot ends early or its values do not fit this part
      */
     @Override
     public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {

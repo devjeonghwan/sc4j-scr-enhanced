@@ -170,9 +170,11 @@ public final class CooldownPauseRule implements PauseRule {
     }
 
     /**
-     * Tests whether this rule can write and read its state in a state snapshot.
+     * Tests whether this part can write and read its state in its game. If any part returns {@code false}, the game takes no snapshot
+     * ({@link org.fogofwarlabs.sc4j.engine.game.Game#canSnapshot()}). A part made of other contributors answers for them too. The answer does not
+     * change once the game's systems are attached.
      *
-     * @return {@code true}: the rule writes and reads its state
+     * @return {@code true}
      */
     @Override
     public boolean canSnapshot() {
@@ -180,7 +182,7 @@ public final class CooldownPauseRule implements PauseRule {
     }
 
     /**
-     * Writes the rule's state, the values {@link #onPaused}, {@link #onResumed} and {@link #shouldResume} change.
+     * Writes this part of the simulation state.
      * <p>
      * Writes the end frame of each player slot's own last pause, then the executed turn steps at the start of the pause in effect.
      *
@@ -193,10 +195,10 @@ public final class CooldownPauseRule implements PauseRule {
     }
 
     /**
-     * Reads the rule's state back, replacing the current values.
+     * Reads this part of the simulation state back, replacing the current values.
      *
      * @param reader the reader of the snapshot
-     * @throws IOException if the snapshot ends early or holds the end frames of another number of player slots
+     * @throws IOException if the snapshot ends early or its values do not fit this part
      */
     @Override
     public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {

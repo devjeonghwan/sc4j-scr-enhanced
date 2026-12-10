@@ -227,11 +227,10 @@ public final class ClassicTerrainGraphics implements ScrGamePlugin, SnapshotCont
     }
 
     /**
-     * Reads this part of the simulation state back, replacing the current values. The pictures are composed again at their next use; a picture
-     * equal to the last one keeps its array.
+     * Reads this part of the simulation state back, replacing the current values.
      *
      * @param reader the reader of the snapshot
-     * @throws IOException if the snapshot ends early or holds a minitile or megatile entry of another size
+     * @throws IOException if the snapshot ends early or its values do not fit this part
      */
     @Override
     public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
