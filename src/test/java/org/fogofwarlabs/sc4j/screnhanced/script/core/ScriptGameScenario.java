@@ -52,7 +52,7 @@ final class ScriptGameScenario implements ScriptLogOutput, AutoCloseable {
 
         this.lines = new ArrayList<>();
 
-        this.runtime =ScriptRuntime.create(scriptPackage, game, resources, SEED, stepLimit, this);
+        this.runtime = ScriptRuntime.create(scriptPackage, game, resources, SEED, stepLimit, this);
     }
 
     /**

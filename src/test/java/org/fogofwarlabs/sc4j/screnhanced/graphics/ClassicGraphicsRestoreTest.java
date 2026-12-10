@@ -87,7 +87,8 @@ final class ClassicGraphicsRestoreTest {
                     case ClassicTerrainGraphics observer -> this.observers.add(observer);
                     case ClassicScreenGraphics observer -> this.observers.add(observer);
                     case ClassicConsoleGraphics observer -> this.observers.add(observer);
-                    default -> { }
+                    default -> {
+                    }
                 }
             }
 

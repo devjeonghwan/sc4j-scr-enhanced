@@ -26,13 +26,7 @@ import org.fogofwarlabs.sc4j.scr.game.test.RunningGameScenario;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
 import org.fogofwarlabs.sc4j.scr.net.beaconlink.BeaconLinkProvider;
-import org.fogofwarlabs.sc4j.scr.net.room.EngineGameRoom;
-import org.fogofwarlabs.sc4j.scr.net.room.EngineRoomClient;
-import org.fogofwarlabs.sc4j.scr.net.room.RoomGameOptions;
-import org.fogofwarlabs.sc4j.scr.net.room.ScrGameStartSource;
-import org.fogofwarlabs.sc4j.scr.net.room.ScrNetworkGameFactory;
-import org.fogofwarlabs.sc4j.scr.net.room.ScrRoomClient;
-import org.fogofwarlabs.sc4j.scr.net.room.ScrRoomResolution;
+import org.fogofwarlabs.sc4j.scr.net.room.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -788,9 +782,9 @@ final class LinkSessionGameTest {
         LinkRoomScenario link = this.scenario;
 
         List<ClientSession> sessions = this.machines.stream()
-                                               .filter(machine -> machine.session != null)
-                                               .map(Machine::requireSession)
-                                               .toList();
+                                                    .filter(machine -> machine.session != null)
+                                                    .map(Machine::requireSession)
+                                                    .toList();
 
         for (ClientSession session : sessions) {
             session.leaveNetwork();

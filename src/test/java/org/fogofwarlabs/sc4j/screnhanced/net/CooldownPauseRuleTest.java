@@ -417,14 +417,16 @@ final class CooldownPauseRuleTest {
             long rollbacks = scenario.getSession(LEADING_PEER).getStatistics().getRollbackCount();
 
             pausing.requestPause();
-            scenario.runAhead(PAUSED_TICK, round -> { });
+            scenario.runAhead(PAUSED_TICK, round -> {
+            });
 
             Assertions.assertTrue(scenario.getSession(LEADING_PEER).getStatistics().getRollbackCount() > rollbacks,
                                   "the earlier pause makes the leading peer run ticks again");
             assertPaused(scenario, true, "the earlier pause");
 
             pausing.requestResume();
-            scenario.runAhead(RESUMED_TICK, round -> { });
+            scenario.runAhead(RESUMED_TICK, round -> {
+            });
             assertPaused(scenario, false, "the resume of the pausing player");
 
             byte[] rule = SystemSnapshotScenario.captureSnapshot(pausing.getPauseRule());
@@ -437,11 +439,13 @@ final class CooldownPauseRuleTest {
             }
 
             leading.requestPause();
-            scenario.runAhead(PAUSED_AGAIN_TICK, round -> { });
+            scenario.runAhead(PAUSED_AGAIN_TICK, round -> {
+            });
             assertPaused(scenario, true, "the pause of the leading player");
 
             leading.requestResume();
-            scenario.runAhead(RESUMED_AGAIN_TICK, round -> { });
+            scenario.runAhead(RESUMED_AGAIN_TICK, round -> {
+            });
             assertPaused(scenario, false, "the resume of the leading player");
 
             scenario.runTicks(LAST_TICK);

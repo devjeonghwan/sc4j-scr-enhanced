@@ -17,11 +17,7 @@ import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePluginSystem;
-import org.fogofwarlabs.sc4j.scr.game.presentation.CommandErrorEvents;
-import org.fogofwarlabs.sc4j.scr.game.presentation.NotificationEvents;
-import org.fogofwarlabs.sc4j.scr.game.presentation.PresentationSink;
-import org.fogofwarlabs.sc4j.scr.game.presentation.PresentedUnit;
-import org.fogofwarlabs.sc4j.scr.game.presentation.TextReport;
+import org.fogofwarlabs.sc4j.scr.game.presentation.*;
 import org.fogofwarlabs.sc4j.scr.game.replay.ReplayRuntime;
 import org.fogofwarlabs.sc4j.scr.game.session.LatencyNotice;
 import org.fogofwarlabs.sc4j.scr.game.session.PauseNotice;
@@ -45,11 +41,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Checks that SC:R Enhanced session games with a map script over uneven lossy links, in rollback or mixed modes, with cooldown pauses or with the

@@ -106,7 +106,7 @@ final class ScriptReplaySeekTest {
 
     @Test
     void a_replay_with_a_script_seeks_back_by_a_restore_of_the_script_state(@NotNull InstallationTestResources resources,
-                                                                           @TempDir @NotNull Path folder) throws IOException {
+                                                                            @TempDir @NotNull Path folder) throws IOException {
         ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, SCRIPT);
         GamePlayback playback = playLive(resources, scenario);
 
