@@ -27,7 +27,6 @@ public final class OwnProtocolExtension implements ScrNetworkExtension {
                                                                                EnumSet.of(InputMode.DELAY, InputMode.ROLLBACK),
                                                                                SessionRules.DEFAULT_MAXIMUM_ROLLBACK_TICKS,
                                                                                SessionRules.DEFAULT_HASH_INTERVAL);
-
     /**
      * The longest map a joiner of a room on a Beacon.Link network receives, in bytes: 2 GiB, the largest map SC:R Enhanced reads.
      */

@@ -19,9 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Tests the state of a script runtime in a state snapshot and in the state hash: a restore runs the script on as the captured runtime ran it,
- * a snapshot before the start returns the runtime to its set-up machine, the hash covers the shared state outside the machine and not the
- * changes of local code, and the local calls run again from the game's local action journal after a restore with their effects held back.
+ * Tests the state of a script runtime in a state snapshot and in the state hash, including local calls that run again after a restore.
  */
 final class ScriptSnapshotTest {
     private static final int MAP_TILE_WIDTH = 4;

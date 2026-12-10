@@ -30,7 +30,7 @@ import java.io.IOException;
  * peer and in every replay, and starts it at the first frame start. The runtime writes to the SC:R Enhanced log, and its log output also goes
  * to the client's DevTools console ({@link ScriptGameInspector}). The runtime runs on the release build of the script host; at the first frame
  * start, when the game type is known, it moves to the debug build only if the console's server runs and the game is a single-player game or a
- * replay ({@link ScriptGameInspector#isDebuggable}), so that a live multiplayer game always runs the release build.
+ * replay ({@link ScriptGameInspector#isDebuggable}); a live multiplayer game runs the release build.
  * <p>
  * The events of the game go into the runtime's queue with their frame, the events from before the first frame (the units the map and the
  * game start create) as well, and the runtime delivers them at the next frame start, before the triggers. A frame start whose frame number
@@ -44,13 +44,12 @@ import java.io.IOException;
  * graphics the terrain pictures it replaces ({@link #getTerrainReplacements()}); every frame start first forgets the image replacements of units
  * whose slot was freed. The classic console of the game merges the console settings of the script ({@link #getConsoleSettings()}). The
  * adjustments of the simulation answer with the stats the script gives single units ({@link ScriptRuntime#getUnitStats()}). A game the plugin
- * runs cannot be saved: a saved game would lose the script's state.
+ * runs cannot be saved.
  * <p>
  * The plugin's state is part of the game's state snapshot ({@link #writeSnapshot}): the runtime writes the machine's memory, which holds the
- * state of shared and of local code, and the state of the game binding, whose graphics it writes as numbers valid in this process, so the
- * snapshot serves a restore of the game in the same process, as a rollback or a replay seek does. The game's state hash covers the shared
- * state of the runtime outside the machine ({@link #contributeStateHash}); the machine's memory is left out, since local code changes its
- * layout. The runtime closes with the plugin ({@link #close()}).
+ * state of shared and of local code, and the state of the game binding, whose graphics it writes as numbers valid in this process; the
+ * snapshot serves a restore of the game in the same process only. The game's state hash covers the shared state of the runtime outside the
+ * machine ({@link #contributeStateHash}); the machine's memory is left out. The runtime closes with the plugin ({@link #close()}).
  */
 public final class ScriptSimulationPlugin implements ScrSimulationPlugin, SnapshotContributor, StateHashContributor, ImageReplacementSource,
                                                      TerrainReplacementSource, ConsoleSettingsSource {
@@ -112,12 +111,12 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * Called once per frame when the frame's trigger step runs, before the triggers, with the random generator enabled as for the triggers; the
      * trigger step also runs while the game is paused.
      * <p>
-     * Every call forgets the image replacements of units whose slot was freed; the first call moves the runtime to the debug build when the
-     * DevTools console may debug the game ({@link ScriptGameInspector#isDebuggable}) and starts the script; the first call, every call whose frame
-     * number advanced and every call while Pause Game holds the game, when the triggers run without a frame, run the script's frame; every call
-     * then runs the console code of the client's DevTools console ({@link ScriptGameInspector#onFrameStarted}), hands the waiting script commands
-     * to the game's mod command submitter, which drops them in a replay or for an observer, plays the sounds the script's local code played
-     * since the previous call, and last applies the map tile changes the script queued, before the triggers.
+     * Forgets the image replacements of units whose slot was freed. The first call moves the runtime to the debug build when the DevTools
+     * console may debug the game ({@link ScriptGameInspector#isDebuggable}) and starts the script. The first call, a call whose frame number
+     * advanced and a call while Pause Game holds the game run the script's frame. Every call then runs the code of the client's DevTools console
+     * ({@link ScriptGameInspector#onFrameStarted}), hands the waiting script commands to the game's mod command submitter, which drops them in a
+     * replay or for an observer, plays the sounds the script's local code played since the previous call, and applies the map tile changes the
+     * script queued.
      */
     @Override
     public void onFrameStarted() {
@@ -270,7 +269,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * ({@link Game#isSaveAllowed()}), so a plugin whose state a saved game would lose returns {@code false}. The SC:R mod asks when it offers a
      * save, when it sends a save command and when it writes a saved game.
      * <p>
-     * The game cannot be saved: a saved game would lose the script's state.
+     * The game cannot be saved.
      *
      * @return {@code false}
      */
@@ -320,8 +319,9 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     }
 
     /**
-     * Mixes this part of the simulation state into the hash: whether the script started, then the shared state of the runtime that the game's
-     * own state leaves out ({@link ScriptRuntime#contributeStateHash}), without the machine's memory, whose layout local code changes.
+     * Mixes this part of the simulation state into the hash: whether the script started and the frame number of the last frame start that ran
+     * the script's frame, then the shared state of the runtime that the game's own state leaves out ({@link ScriptRuntime#contributeStateHash}),
+     * without the machine's memory.
      *
      * @param hash the hash being computed
      */

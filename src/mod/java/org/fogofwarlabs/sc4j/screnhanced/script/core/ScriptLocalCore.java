@@ -23,19 +23,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Defines {@code core.local}: what only the local machine knows, which differs from peer to peer, so that every function throws a
- * {@code TypeError} outside local code ({@link ScriptGame#checkLocal()}).
+ * Defines {@code core.local}: what only the local machine knows, which differs from peer to peer. Every function throws a {@code TypeError}
+ * outside local code ({@link ScriptGame#checkLocal()}).
  * <p>
  * {@code getPlayer()} (the slot id of the local player, {@code -1} in a replay and for an observer), {@code isReplay()}, {@code isChatOpen()}
  * (the chat box is open), {@code isViewKnown()} (the client supplied the screen and pointer positions), {@code getScreenX()} and
  * {@code getScreenY()} (the map position of the screen's top left), {@code getMouseX()} and {@code getMouseY()} (the map position under the
- * pointer: the screen position plus the pointer's screen position), {@code isPointerKnown()}, {@code getPointerX()} and {@code getPointerY()} (the
- * pointer in interface units, the units of {@code core.screen}, at any interface size and camera zoom; {@code 0} while unknown,
- * {@link LocalDisplay#setPointer}), and {@code getSelection()} (the ids of the live units of the local
- * interface's selection, up to its first empty slot). {@code setScreenPosition(x, y)} moves the local screen's top left at once, as the camera
- * move of Center View does ({@link LocalView#moveScreen}), and returns {@code false} while the view or its display geometry is unknown; it
- * changes no game state. While the local code's effects are held back ({@link ScriptGame#isEffectsHeldBack()}) it moves nothing and returns
- * whether the view is known.
+ * pointer: the screen position plus the pointer's screen position), {@code isPointerKnown()}, {@code getPointerX()} and {@code getPointerY()}
+ * (the pointer in interface units, the units of {@code core.screen}, at any interface size and camera zoom; {@code 0} while unknown,
+ * {@link LocalDisplay#setPointer}), and {@code getSelection()} (the ids of the live units of the local interface's selection, up to its first
+ * empty slot). {@code setScreenPosition(x, y)} moves the local screen's top left at once, as the camera move of Center View does
+ * ({@link LocalView#moveScreen}), and returns {@code false} while the view or its display geometry is unknown; it changes no game state. While
+ * the local code's effects are held back ({@link ScriptGame#isEffectsHeldBack()}) it moves nothing and returns whether the view is known.
  * <p>
  * The camera lock: {@code setCameraInputEnabled(input, enabled)} lets a kind of the local player's camera input move the camera or blocks it,
  * and {@code isCameraInputEnabled(input)} tells which, by the ids of {@link ScrCameraInput} ({@code 0} the edge scroll, {@code 1} the key

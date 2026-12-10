@@ -80,7 +80,8 @@ public final class SnapshotReferences {
         Object object = number >= 0 && number < this.objects.size() ? this.objects.get(number) : null;
 
         if (!type.isInstance(object)) {
-            throw Exceptions.newIOException("The state snapshot refers to the object {0}, which is no {1} of this game.", number, type.getSimpleName());
+            throw Exceptions.newIOException("The state snapshot refers to the object {0}, which is no {1} of this game.",
+                                            number, type.getSimpleName());
         }
 
         return type.cast(object);

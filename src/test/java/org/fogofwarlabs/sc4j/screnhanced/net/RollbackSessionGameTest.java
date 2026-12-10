@@ -52,16 +52,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Checks SC:R Enhanced session games in rollback mode, as {@link OwnProtocolExtension#RULES} allow them, over simulated links with uneven
- * latencies, jitter and loss ({@link SessionMapGameScenario}): on a map with a script whose local hooks send over a channel, play local sounds
- * and take a chat line, and whose shared code prints, plays sounds and draws script random numbers, a game in rollback mode and a game in mixed
- * modes confirm the hashes, record the replay, present the effects and end with the script state of the same game on a perfect network in
- * delay mode with the same delays; a game whose players pause and resume by the cooldown pause rule does the same; and machines with the delay
- * policy of the Enhanced network games play the same game.
- * <p>
- * Each peer presents through a recording sink and plays its sounds through a recording player, as a client does; the sink tells the game
- * plugins of every played frame, so that the script's local hooks run. Every presented text counts, so a text that a run again of its tick
- * after a rollback presents twice fails.
+ * Checks that SC:R Enhanced session games with a map script over uneven lossy links, in rollback or mixed modes, with cooldown pauses or with the
+ * delay policy of the network games, match the same game on a perfect network in hashes, replay, presented effects and script state.
  */
 @RequiresInstallation
 final class RollbackSessionGameTest {
@@ -166,7 +158,7 @@ final class RollbackSessionGameTest {
     private static final @NotNull String GAME_NAME = "rollback";
     private static final int @NotNull [] PLAYER_IDS = {0, 1, 2};
     /**
-     * The remaining time of a recorded sound, so that a rollback that takes it back stops it.
+     * The remaining time of a recorded sound that a rollback has not stopped.
      */
     private static final long SOUND_REMAINING_NANOS = Long.MAX_VALUE;
 
@@ -193,7 +185,6 @@ final class RollbackSessionGameTest {
             this.resumed    = false;
         }
     }
-
 
     /**
      * Records what a peer presents and the sounds it plays, and tells the game plugins of every played frame.
@@ -399,8 +390,7 @@ final class RollbackSessionGameTest {
     }
 
     /**
-     * Gives the links of a simulated network mixed one-way latencies, jitter and loss: the latency of each direction depends on both peers, so
-     * that the two directions between two peers may differ.
+     * Gives the links of a simulated network mixed one-way latencies, jitter and loss; the latency of each direction depends on both peers.
      *
      * @return the network
      */

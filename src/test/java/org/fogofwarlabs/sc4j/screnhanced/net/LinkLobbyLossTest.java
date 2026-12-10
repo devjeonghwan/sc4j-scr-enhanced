@@ -27,9 +27,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Checks SC:R Enhanced rooms on the engine lobby in a Beacon.Link room on 127.0.0.1 whose datagrams are lost and arrive in another order:
- * three joiners join one after another while the map downloads through the engine lobby's map transfer, the second leaves during its download
- * and joins again, and every joiner ends with the map, every room shows every player and the host sees every download at {@code 100} percent.
+ * Checks that in a Beacon.Link room with lost and reordered datagrams, joiners, one of them leaving and joining again during its download, end
+ * with the map, every room shows every player and the host sees every download complete.
  */
 final class LinkLobbyLossTest {
     private static final @NotNull String ROOM_NAME = "s4jlossyroom";
@@ -149,6 +148,7 @@ final class LinkLobbyLossTest {
 
         return true;
     }
+
 
     @Test
     void joiners_download_the_map_and_see_every_player_in_a_lossy_room(@TempDir @NotNull Path folder) throws Exception {

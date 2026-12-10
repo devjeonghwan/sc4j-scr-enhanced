@@ -51,13 +51,8 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Plays SC:R Enhanced games from a Beacon.Link room to the end on the SC4J engine's lobby and network protocol, each player behind an emulated
- * NAT on 127.0.0.1 and each machine's game a headless {@link ClientSession} on its room's network game: every machine runs the same commands at
- * the same frames with the same shared state hashes and no desync, a chat line reaches the other machines, and a player that leaves is recorded
- * as Leave Game. A player the others wait for is awaited by the engine's standard waiting times ({@link WaitingTimes#STANDARD}), with its
- * connection state in the waiting dialog: a silent player whose connection stays may be dropped by a person after the connected drop request
- * time and is never dropped by itself, a reconnecting player may be dropped at once, and a player whose program ended reads as reconnecting
- * until the reopen of its channel fails, then as disconnected, and is dropped by itself after the disconnected drop time.
+ * Checks that SC:R Enhanced games from a Beacon.Link room, each player behind an emulated NAT, play alike to the end with chat and Leave Game, and
+ * wait for silent, reconnecting and gone players by {@link WaitingTimes#STANDARD} with their connection states in the waiting dialog.
  */
 @RequiresInstallation
 final class LinkSessionGameTest {
@@ -387,6 +382,7 @@ final class LinkSessionGameTest {
         }
     }
 
+
     @Test
     void two_players_behind_nats_play_a_melee_game_from_the_room_alike(@TempDir @NotNull Path folder) throws Exception {
         this.openRoom(folder, NatType.PORT_RESTRICTED, NatType.ADDRESS_RESTRICTED);
@@ -420,8 +416,7 @@ final class LinkSessionGameTest {
     }
 
     @Test
-    void a_silent_player_whose_connection_stays_may_be_dropped_after_the_connected_drop_request_time_and_never_by_itself(
-            @TempDir @NotNull Path folder) throws Exception {
+    void silent_connected_player_may_be_dropped_after_the_drop_request_time_and_never_by_itself(@TempDir @NotNull Path folder) throws Exception {
         this.openRoom(folder, NatType.PORT_RESTRICTED, NatType.ADDRESS_RESTRICTED);
         this.startGames();
 
@@ -460,8 +455,7 @@ final class LinkSessionGameTest {
     }
 
     @Test
-    void a_player_whose_program_ends_may_be_dropped_at_once_and_is_dropped_by_itself_after_the_disconnected_drop_time(@TempDir @NotNull Path folder)
-            throws Exception {
+    void a_gone_player_may_be_dropped_at_once_and_is_dropped_by_itself_after_the_disconnected_drop_time(@TempDir @NotNull Path folder) throws Exception {
         this.openRoom(folder, NatType.FULL_CONE, NatType.PORT_RESTRICTED, NatType.ADDRESS_RESTRICTED);
         this.startGames();
 
@@ -485,6 +479,7 @@ final class LinkSessionGameTest {
 
         this.assertSameGame(MOVES * COMMANDS_PER_MOVE * 2 + COMMANDS_PER_MOVE);
     }
+
 
     /**
      * Opens a machine behind a NAT of each given type, hosts a room on the melee map on the first and lets the others join it and receive the
@@ -633,8 +628,7 @@ final class LinkSessionGameTest {
     /**
      * Runs a machine's part of a round of {@link #play}.
      *
-     * @return {@code true} if the machine is done: its game reached {@value #FRAMES} frames, it left and its network game closed, or it is
-     *         gone for good
+     * @return {@code true} if the game reached {@value #FRAMES} frames, the machine left and its network game closed, or it is gone, {@code false} otherwise
      */
     private boolean playFrame(@NotNull Machine machine, @Nullable Machine leaver) {
         ClientSession session = machine.requireSession();

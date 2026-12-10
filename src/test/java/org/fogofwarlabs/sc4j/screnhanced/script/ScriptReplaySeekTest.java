@@ -22,9 +22,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 /**
- * Tests seeking back in the replays of live SC:R Enhanced games: the replay of a game without a map script and the replay of a game with a
- * script both seek back by a restore of a snapshot that holds the state of the mod's game plugins, the script runtime included
- * ({@link ScriptSimulationPlugin#canSnapshot()}), and reach the state hash and the plugin state of a straight playback.
+ * Tests that replays of SC:R Enhanced games with and without a map script seek back by a snapshot restore to the state of a straight playback.
  */
 @RequiresInstallation
 @ExtendWith(GameResourcesExtension.class)

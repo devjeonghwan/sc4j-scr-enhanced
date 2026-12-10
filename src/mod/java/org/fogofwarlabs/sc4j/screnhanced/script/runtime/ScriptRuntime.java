@@ -86,16 +86,15 @@ import java.util.*;
  */
 public final class ScriptRuntime implements AutoCloseable {
     /**
-     * The step limit of one call that SC:R Enhanced gives a script ({@link ScriptBudget#withStepLimit}): the step count of the largest reference
-     * workload, rounded up.
+     * The step limit of one call that SC:R Enhanced gives a script ({@link ScriptBudget#withStepLimit}).
      */
     public static final long STEP_LIMIT = 500_000L;
     /**
      * The hard fuel limit of one call for each step of its step limit ({@link ScriptBudget#withFuelLimits}), which traps code that takes no
-     * steps, such as one long call of a built-in function. The calls have no soft fuel limit: the fuel of a call also depends on the history of
-     * the heap, which differs between peers, so only the step limit ends a call cleanly.
+     * steps, such as one long call of a built-in function. The calls have no soft fuel limit.
      */
     public static final long HARD_FUEL_PER_STEP = 40_000L;
+
     /**
      * The share of the step limit or of the hard fuel limit above which a guarded call is warned of as heavy.
      */
@@ -552,7 +551,7 @@ public final class ScriptRuntime implements AutoCloseable {
     }
 
     /**
-     * Sets whether the game API's functions that change the game state throw a {@code TypeError}, as they must while a decision runs.
+     * Sets whether the game API's functions that change the game state throw a {@code TypeError}.
      *
      * @param readOnly {@code true} to make the game read-only
      */
@@ -589,8 +588,7 @@ public final class ScriptRuntime implements AutoCloseable {
     }
 
     /**
-     * @return the fog level the script draws explored tiles that are not visible at ({@code core.vision.setExploredBrightness}), {@code 0} to
-     *         {@code 255}, or {@value ScriptGame#NATIVE_EXPLORED_FOG_LEVEL} for the native level
+     * @return the fog level the script draws explored tiles that are not visible at ({@code core.vision.setExploredBrightness}), {@code 0} to {@code 255}, or {@value ScriptGame#NATIVE_EXPLORED_FOG_LEVEL} for the native level
      */
     public int getExploredFogLevel() {
         return this.scriptGame.getExploredFogLevel();
@@ -605,16 +603,14 @@ public final class ScriptRuntime implements AutoCloseable {
     }
 
     /**
-     * @return {@code true} if {@code core.local.setKeyInputWhilePaused} lets key presses reach the local input hooks while the triggers pause the
-     *         game, also after the script stopped, {@code false} otherwise
+     * @return {@code true} if {@code core.local.setKeyInputWhilePaused} lets key presses reach the local input hooks while the triggers pause the game, also after the script stopped, {@code false} otherwise
      */
     public boolean isKeyInputWhilePaused() {
         return this.scriptGame.isKeyInputWhilePaused();
     }
 
     /**
-     * @return {@code true} if the pointer moves to the middle of the game screen when the triggers resume the game, {@code false} if
-     *         {@code core.local.setPointerRecentredAtResume} keeps it where it is, also after the script stopped
+     * @return {@code true} if the pointer moves to the middle of the game screen when the triggers resume the game, {@code false} if {@code core.local.setPointerRecentredAtResume} keeps it where it is, also after the script stopped
      */
     public boolean isPointerRecentredAtResume() {
         return this.scriptGame.isPointerRecentredAtResume();
@@ -776,8 +772,8 @@ public final class ScriptRuntime implements AutoCloseable {
             this.scriptGame.queueCommand(message);
         } catch (IllegalArgumentException exception) {
             this.logOutput.write(LogLevel.WARNING, this.mainName,
-                                 Exceptions.format("A script command of player {0} whose value does not decode is dropped: {1}", player,
-                                                   exception.getMessage()));
+                                 Exceptions.format("A script command of player {0} whose value does not decode is dropped: {1}",
+                                                   player, exception.getMessage()));
         }
     }
 
@@ -864,7 +860,7 @@ public final class ScriptRuntime implements AutoCloseable {
      * <p>
      * The call runs as an action of the game's local action journal ({@link ScriptGame#getLocalActions()}): between ticks the journal keeps it,
      * and after a restore of the game to an earlier tick it runs it again before the run of the tick it came before, with its effects held back
-     * ({@link ScriptGame#isEffectsHeldBack()}), so that the script's local state is rebuilt. The result is that of the first run.
+     * ({@link ScriptGame#isEffectsHeldBack()}), which rebuilds the script's local state. The result is that of the first run.
      *
      * @param input the local input
      * @return {@code true} if a hook consumed the input, {@code false} otherwise
@@ -1001,8 +997,7 @@ public final class ScriptRuntime implements AutoCloseable {
      * machine while the script runs ({@link ScriptMachine#writeSnapshot}), which holds the state of shared and of local code; the state of the
      * script RNG; which decision kinds have hooks; the counts of the local inputs and frames; the frame; and the state of the game binding
      * ({@link ScriptGame#writeSnapshot}). A snapshot before the start holds no machine state: its read returns the machine to its state after
-     * the set-up. A snapshot after the script stopped holds none either, since no entry point runs again. The snapshot serves a restore of the
-     * same game in this process.
+     * the set-up. A snapshot after the script stopped holds none either. The snapshot serves a restore of the same game in this process.
      *
      * @param writer the writer of the snapshot
      * @throws IllegalStateException if the runtime is closed
@@ -1040,8 +1035,7 @@ public final class ScriptRuntime implements AutoCloseable {
      * The next local call marks the recovery point again.
      *
      * @param reader the reader of the snapshot
-     * @throws IOException           if the snapshot ends early, is of the release build while the runtime runs the debug build, or its machine
-     *                               or game state do not fit the runtime
+     * @throws IOException           if the snapshot ends early, is of the release build while the runtime runs the debug build, or its machine or game state do not fit the runtime
      * @throws IllegalStateException if the runtime is closed or a call runs
      */
     public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
@@ -1105,8 +1099,7 @@ public final class ScriptRuntime implements AutoCloseable {
     /**
      * Mixes the shared state of the script that the game's state hash does not cover into a state hash: whether it started and stopped, the
      * state of the script RNG, which decision kinds have hooks, and the shared state of the game binding ({@link ScriptGame#contributeStateHash}).
-     * The memory of the machine is left out: local code, which runs on the local machine only, changes its layout. Local code changes none of
-     * the mixed state.
+     * The memory of the machine is left out. Local code changes none of the mixed state.
      *
      * @param hash the hash being computed
      * @throws IllegalStateException if the runtime is closed

@@ -44,10 +44,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Checks the switch of SC:R Enhanced's network play ({@link OwnProtocolExtension}): a Beacon.Link network plays on the engine lobby and network
- * protocol with tick-stamped inputs in delay or rollback mode and the engine's standard waiting times, its rooms send maps up to 2 GiB and
- * refuse a plain SC:R joiner, while a network without a Beacon.Link session keeps the native lobby with SC:R Enhanced's own LAN join version
- * and the native map transfer.
+ * Checks that {@link OwnProtocolExtension} puts a Beacon.Link network on the engine lobby and protocol with large maps and no plain SC:R joiners,
+ * and keeps the native lobby on other networks.
  */
 final class OwnProtocolExtensionTest {
     private static final int ENHANCED_JOIN_VERSION = 0xE005;
@@ -224,6 +222,7 @@ final class OwnProtocolExtensionTest {
             }
         }
     }
+
 
     /**
      * Finds the test's room among the rooms a Beacon.Link network found.

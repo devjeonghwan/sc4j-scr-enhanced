@@ -24,10 +24,9 @@ import java.util.Objects;
  * The simulation events wait from the moment they happen ({@link #queue}); each frame start ({@link #startFrame()}) makes the waiting events
  * the frame's events, in the order they happened. {@code getFrameEvents()} returns a new array of the records of the frame's events, read-only
  * plain objects of numbers and booleans: the {@code kind} (the ordinal of {@link ScriptEventKind}), the {@code frame} the event happened in
- * and the event's values ({@link ScriptSimulationUtils}); a death also holds the position the unit had when the event was queued, since the
- * unit is gone by the frame start. Reading does not take the events: every call of a frame returns the same records,
- * and the events that happen meanwhile wait for the next frame start. It works in shared code only. {@code getKindCount()} and
- * {@code getKindName(kind)} name the kinds.
+ * and the event's values ({@link ScriptSimulationUtils}); a death also holds the position the unit had when the event was queued. Reading does
+ * not take the events: every call of a frame returns the same records, and the events that happen meanwhile wait for the next frame start. It
+ * works in shared code only. {@code getKindCount()} and {@code getKindName(kind)} name the kinds.
  */
 final class ScriptEventCore {
     /**

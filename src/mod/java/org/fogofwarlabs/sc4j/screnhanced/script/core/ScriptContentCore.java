@@ -39,16 +39,16 @@ import java.util.function.Function;
  * registered type has the next id after the native types and the types registered before; {@code getCount()} and {@code getName(id)} count and
  * name it, and {@code core.dat} reads and writes its values.
  * <p>
- * {@code core.imageType.create(sheet, name, script, scriptImageType, frameSets, drawFunction, animationFrameSets, animationFrameTime)} registers an
- * image type that draws a sheet ({@code core.resources.getSheet}). Its iscript is a generic script ({@code script} {@value #STILL_SCRIPT} for
- * {@code Still}, {@value #PROJECTILE_SCRIPT} for {@code Projectile}, {@value #UNIT_SCRIPT} for {@code Unit}, which needs
- * {@link ScriptContentExtension#UNIT_FRAME_SETS} frame sets of {@value SheetLayout#TURNING_DIRECTIONS} directions and makes the image clickable)
- * or that of an image type ({@code scriptImageType}, {@code script} {@code -1}), whose iscript, draw function, color shift, Clickable, Use Full
- * Iscript, Draw If Cloaked and overlay files it copies.
- * {@code frameSets} ({@code null} for the sheet's own order) names for each frame set the script plays the frame set of the sheet that draws it;
- * the game's frames of the type, which the simulation reads, are the sheet's frames in that order, quantized in shared code from the map's
- * resource bytes and the layout ({@link org.fogofwarlabs.sc4j.screnhanced.graphics.PictureSheetConverter}). {@code drawFunction} is {@code -1}
- * for that of the script; {@code animationFrameSets} ({@code null} for none) loop for every image of the type, each for
+ * {@code core.imageType.create(sheet, name, script, scriptImageType, frameSets, drawFunction, animationFrameSets, animationFrameTime)}
+ * registers an image type that draws a sheet ({@code core.resources.getSheet}). Its iscript is a generic script ({@code script}
+ * {@value #STILL_SCRIPT} for {@code Still}, {@value #PROJECTILE_SCRIPT} for {@code Projectile}, {@value #UNIT_SCRIPT} for {@code Unit}, which
+ * needs {@link ScriptContentExtension#UNIT_FRAME_SETS} frame sets of {@value SheetLayout#TURNING_DIRECTIONS} directions and makes the image
+ * clickable) or that of an image type ({@code scriptImageType}, {@code script} {@code -1}), whose iscript, draw function, color shift,
+ * Clickable, Use Full Iscript, Draw If Cloaked and overlay files it copies.
+ * {@code frameSets} ({@code null} for the sheet's own order) names for each frame set the script plays the frame set of the sheet that draws
+ * it; the game's frames of the type, which the simulation reads, are the sheet's frames in that order, quantized in shared code from the
+ * map's resource bytes and the layout ({@link org.fogofwarlabs.sc4j.screnhanced.graphics.PictureSheetConverter}). {@code drawFunction} is
+ * {@code -1} for that of the script; {@code animationFrameSets} ({@code null} for none) loop for every image of the type, each for
  * {@code animationFrameTime} game frames, as presentation.
  * <p>
  * {@code core.spriteType.create(image, name, selectionCircle, selectionCircleOffset, healthBarWidth, visible)} and
@@ -74,6 +74,7 @@ final class ScriptContentCore {
     private static final @NotNull String IMAGE_NAME_PREFIX = "Image";
     private static final @NotNull String SPRITE_NAME_PREFIX = "Sprite";
     private static final @NotNull String FLINGY_NAME_PREFIX = "Flingy";
+
     /**
      * The {@code images.dat} fields an image type copies from the image type whose iscript it takes.
      */
@@ -87,8 +88,10 @@ final class ScriptContentCore {
      */
     private static final @NotNull List<String> MOTION_FIELDS = List.of(FlingyDat.TOP_SPEED, FlingyDat.ACCELERATION, FlingyDat.HALT_DISTANCE,
                                                                        FlingyDat.TURN_RATE, FlingyDat.UNUSED, FlingyDat.MOVEMENT_CONTROL);
+
     private static final int BYTE_MAXIMUM = 0xFF;
     private static final int WORD_MAXIMUM = 0xFFFF;
+
     /**
      * The motion fields {@code core.flingyType.create} takes, in argument order, and their largest values.
      */
@@ -99,6 +102,7 @@ final class ScriptContentCore {
      * The argument of {@code core.flingyType.create} of the first motion field.
      */
     private static final int FIRST_MOTION_ARGUMENT = 3;
+
     /**
      * The largest selection circle size, the solid circles from {@code 0}.
      */
@@ -134,8 +138,8 @@ final class ScriptContentCore {
         int readCount = reader.readCount(Integer.BYTES);
 
         if (readCount > maximumCount) {
-            throw Exceptions.newIOException("The state snapshot holds {0} registered types, more than the {1} reserved entries.", readCount,
-                                            maximumCount);
+            throw Exceptions.newIOException("The state snapshot holds {0} registered types, more than the {1} reserved entries.",
+                                            readCount, maximumCount);
         }
 
         names.subList(names.size() - count, names.size()).clear();
@@ -478,7 +482,8 @@ final class ScriptContentCore {
     }
 
     private int readImageValue(@NotNull GameData gameData, @NotNull String field, int imageType) {
-        return imageType < ImagesDat.IMAGE_COUNT ? gameData.getImages().get(field, imageType) : this.readValue(ScrDatKind.IMAGES, field, imageType);
+        return imageType < ImagesDat.IMAGE_COUNT ? gameData.getImages().get(field, imageType)
+                                                 : this.readValue(ScrDatKind.IMAGES, field, imageType);
     }
 
     private @NotNull Function<String, @NotNull DatColumn> findAddedColumns(@NotNull ScrDatKind kind) {

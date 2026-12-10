@@ -16,17 +16,17 @@ import java.util.function.Supplier;
 /**
  * The stats a game's script gives single units ({@code core.unit}): a weapon range bonus added to the maximum range of the unit's weapons, a speed
  * percentage of its movement speeds and acceleration, and its maximum hit points. The simulation reads them through the adjustments of the
- * script's simulation plugin, so they answer without allocating.
+ * script's simulation plugin; the reads do not allocate.
  * <p>
  * A unit's stats last while its unit pool slot holds the same unit (the slot is allocated and keeps its generation); a slot that holds another
- * unit has the native stats. The stats are written in shared code only, so every peer and every replay holds the same stats; a game with a
- * script cannot be saved, so the stats are not saved.
+ * unit has the native stats. The stats are written in shared code only. They are not saved; a game with a script cannot be saved.
  */
 public final class ScriptUnitStats {
     /**
      * The speed percentage of a unit without one: the native speeds.
      */
     public static final int NATIVE_SPEED_PERCENT = 100;
+
     /**
      * The maximum hit points of a unit without its own: those of its type.
      */
@@ -117,8 +117,7 @@ public final class ScriptUnitStats {
      * Sets the unit's own maximum hit points.
      *
      * @param unit             a live unit
-     * @param maximumHitPoints the maximum hit points with eight fractional bits, at least {@code 1}, or {@link #TYPE_MAXIMUM_HIT_POINTS} for
-     *                         those of its type
+     * @param maximumHitPoints the maximum hit points with eight fractional bits, at least {@code 1}, or {@link #TYPE_MAXIMUM_HIT_POINTS} for those of its type
      */
     public void setMaximumHitPoints(@NotNull Unit unit, int maximumHitPoints) {
         int index = this.claimIndex(unit);

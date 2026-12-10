@@ -34,7 +34,7 @@ import java.util.zip.Deflater;
  * zlib stream is not smaller.
  * <p>
  * The padding keeps every MPQ range that the map reader reads past the end of the map, the header, the hash table and the block table, read as
- * zeros as before, and the trailer outside the archive size of the header; it is empty for a map whose archive ends at its last byte. An archive
+ * zeros, and the trailer outside the archive size of the header; it is empty for a map whose archive ends at its last byte. An archive
  * size more than {@value #MAXIMUM_PADDING} bytes past the end of the map gets no padding.
  * <p>
  * A replay section ({@value #REPLAY_SECTION}) holds a trailer with the flag {@value #REFERENCED_RESOURCES_FLAG}, no padding and the resources

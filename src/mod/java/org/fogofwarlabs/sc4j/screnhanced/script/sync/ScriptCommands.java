@@ -20,9 +20,9 @@ import java.util.List;
  * <p>
  * The data of a command is the tag {@value #TAG}, the flags (bit {@code 0}: more commands of the value follow; bit {@code 1}: the command
  * continues the value of the previous one) and a part of the encoded value, at most {@value #MAXIMUM_PART_LENGTH} bytes. The commands of a
- * value follow each other in the sending player's command stream, since the sender submits its commands in order; a value is complete with
- * the command without the more flag. A command with another tag is no script command; a first command while a value is open drops that value,
- * and a continuing command without an open value is dropped.
+ * value follow each other in the sending player's command stream; a value is complete with the command without the more flag. A command with
+ * another tag is no script command; a first command while a value is open drops that value, and a continuing command without an open value
+ * is dropped.
  */
 public final class ScriptCommands {
     /**
@@ -39,8 +39,10 @@ public final class ScriptCommands {
     public static final int MAXIMUM_PART_LENGTH = ReplayModCommand.MAXIMUM_DATA_LENGTH - HEADER_LENGTH;
 
     private static final int BYTE_MASK = 0xFF;
+
     private static final int TAG_OFFSET = 0;
     private static final int FLAGS_OFFSET = 1;
+
     private static final int MORE_FLAG = 1;
     private static final int CONTINUATION_FLAG = 2;
     private static final int KNOWN_FLAGS = MORE_FLAG | CONTINUATION_FLAG;

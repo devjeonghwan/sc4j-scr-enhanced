@@ -136,6 +136,16 @@ public final class ScriptGame {
         return scriptGame;
     }
 
+    /**
+     * Counts the image types that may take graphics: the native ones and the entries {@link ScriptContentExtension} reserved.
+     */
+    private static int countImageTypes(@NotNull Game game) {
+        GameData gameData = game.getGameData();
+        ScriptContentExtension.Entries entries = gameData == null ? null : ScriptContentExtension.findEntries(gameData.getAddedGraphics());
+
+        return entries == null ? ScrImages.COUNT : entries.getFirstImage() + ScriptContentExtension.IMAGE_COUNT;
+    }
+
 
     private final @NotNull Game game;
     private final @NotNull ScriptCoreNamespace core;
@@ -158,6 +168,7 @@ public final class ScriptGame {
      * The numbers of the graphics, units and images the snapshots of the replacements refer to.
      */
     private final @NotNull SnapshotReferences snapshotReferences;
+
     /**
      * The kinds of the local player's camera input that local code blocks ({@code core.local}), which stay blocked after the script stops.
      */
@@ -212,8 +223,9 @@ public final class ScriptGame {
         this.screenCore  = null;
         this.contentCore = null;
 
-        this.registeredTexts          = new HashMap<>();
-        this.snapshotReferences       = new SnapshotReferences();
+        this.registeredTexts    = new HashMap<>();
+        this.snapshotReferences = new SnapshotReferences();
+
         this.blockedCameraInputs      = EnumSet.noneOf(ScrCameraInput.class);
         this.keyInputWhilePaused      = false;
         this.pointerRecentredAtResume = true;
@@ -223,16 +235,6 @@ public final class ScriptGame {
         this.readOnly         = false;
         this.local            = false;
         this.typeRegistration = false;
-    }
-
-    /**
-     * Counts the image types that may take graphics: the native ones and the entries {@link ScriptContentExtension} reserved.
-     */
-    private static int countImageTypes(@NotNull Game game) {
-        GameData gameData = game.getGameData();
-        ScriptContentExtension.Entries entries = gameData == null ? null : ScriptContentExtension.findEntries(gameData.getAddedGraphics());
-
-        return entries == null ? ScrImages.COUNT : entries.getFirstImage() + ScriptContentExtension.IMAGE_COUNT;
     }
 
     /**
@@ -318,7 +320,7 @@ public final class ScriptGame {
     }
 
     /**
-     * Ends a render call: its draw list becomes the drawn one, or is dropped so that nothing is drawn.
+     * Ends a render call: its draw list becomes the drawn one, or is dropped and nothing is drawn.
      *
      * @param completed {@code true} to draw the call's list, {@code false} to drop it
      */
@@ -728,8 +730,8 @@ public final class ScriptGame {
      * Finds the map string index of a text for the routines that show a map string: the empty text has no map string, any other text is
      * registered in the map strings ({@link MapStringSection#registerString}) as UTF-8, the encoding the map strings decode first.
      * <p>
-     * An identical text registers once and keeps its index for the whole game, so a text set every frame does not grow the map strings. The
-     * indices follow the order of the first registrations, the same on every peer.
+     * An identical text registers once and keeps its index for the whole game. The indices follow the order of the first registrations, the
+     * same on every peer.
      *
      * @param text the text
      * @return the map string index, {@code 0} for the empty text

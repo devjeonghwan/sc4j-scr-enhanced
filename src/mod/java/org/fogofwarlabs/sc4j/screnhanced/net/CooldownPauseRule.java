@@ -14,15 +14,13 @@ import java.util.Arrays;
 
 /**
  * The pause rule of SC:R Enhanced. In a network game with more than one human present a human player pauses any number of times, but again only
- * 30 seconds of game time after the end of the player's own last pause, counted in played frames; frames do not run while the game is paused,
- * so the wait is played time. The player who paused resumes at any time, the others after 10 seconds of executed turn steps, and the game
- * resumes by itself after 60 seconds of executed turn steps; the turn steps continue while the game is paused and count in seconds at the turn
- * rate in effect. Outside a network game, and with one human present (the other players computers or departed), a player pauses and resumes
- * with no limit, as in single player.
+ * 30 seconds of played frames after the end of the player's own last pause. The player who paused resumes at any time, the others after 10
+ * seconds of executed turn steps, and the game resumes by itself after 60 seconds of executed turn steps; the turn steps continue while the game
+ * is paused and count in seconds at the turn rate in effect. Outside a network game, and with one human present (the other players computers or
+ * departed), a player pauses and resumes with no limit.
  * <p>
- * The rule's state changes only when a pause or resume executes, so every peer decides the same. The state snapshot holds it
- * ({@link #writeSnapshot}), so a tick that runs again decides from the state of the restored tick; it is not part of the game's saved or hashed
- * state.
+ * The rule's state changes only when a pause or resume executes. The state snapshot holds it ({@link #writeSnapshot}); it is not part of the
+ * game's saved or hashed state.
  */
 public final class CooldownPauseRule implements PauseRule {
     /**

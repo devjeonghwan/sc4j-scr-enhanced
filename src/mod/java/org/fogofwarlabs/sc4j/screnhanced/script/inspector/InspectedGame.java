@@ -23,8 +23,10 @@ import java.util.Map;
  */
 final class InspectedGame implements ScriptInspectorTarget {
     private static final @NotNull String NAME = "SC:R Enhanced script";
+
     private static final @NotNull String SHARED_NAME = "Shared code";
     private static final @NotNull String LOCAL_NAME = "Local code";
+
     private static final @NotNull String PRELUDE_FOLDER = "prelude/";
 
     /**

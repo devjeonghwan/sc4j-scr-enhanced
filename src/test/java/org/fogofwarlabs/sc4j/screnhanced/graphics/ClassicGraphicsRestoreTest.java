@@ -26,8 +26,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Checks the classic graphics observers of a game through a restore of the game: memory writes between the ticks of a replay reach the image,
- * terrain, screen and console graphics, and after a restore and a run again with other writes each observer holds the records of a straight run
+ * Checks that after a restore and a run with other memory writes, each classic graphics observer of a replay holds the records of a straight run
  * with those writes.
  */
 @RequiresInstallation
@@ -172,6 +171,7 @@ final class ClassicGraphicsRestoreTest {
             Assertions.assertArrayEquals(expected.get(index), actual.get(index), message + ", observer " + index);
         }
     }
+
 
     @Test
     void graphics_observers_match_the_restored_memory() throws IOException {

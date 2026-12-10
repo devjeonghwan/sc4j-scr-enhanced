@@ -21,10 +21,8 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * Checks SC:R Enhanced's pause rule ({@link CooldownPauseRule}): the cooldown counts played frames and not the time paused, one human present
- * pauses and resumes with no limit, the pausing player resumes at once, the others after the grace and the game by itself after the maximum
- * pause, and two games fed the same turns decide the same. A restore of the rule's snapshot gives back its state, and a session game in rollback
- * mode decides a pause from the rule's state of the tick it runs again.
+ * Checks the cooldown, grace and maximum pause of {@link CooldownPauseRule}, its deterministic decisions, and its state after a restore and in a
+ * rollback session game.
  */
 final class CooldownPauseRuleTest {
     /**
@@ -265,10 +263,12 @@ final class CooldownPauseRuleTest {
             Assertions.assertEquals(paused, scenario.getLiveGame(peer).isPaused(), "peer " + peer + ": " + message);
 
             if (paused) {
-                Assertions.assertEquals(scenario.getGame(0).getCurrentFrame(), scenario.getGame(peer).getCurrentFrame(), "peer " + peer + ": " + message);
+                Assertions.assertEquals(scenario.getGame(0).getCurrentFrame(), scenario.getGame(peer).getCurrentFrame(),
+                                        "peer " + peer + ": " + message);
             }
         }
     }
+
 
     @Test
     void cooldown_counts_played_frames_and_not_the_time_paused() {

@@ -21,8 +21,8 @@ import java.util.Map;
  * and of the controls of a dialog in the classic screen, the interface edge the classic screen of a dialog stands at
  * ({@link ScrConsolePlacement.Anchor}), the size of the minimap area, the pictures drawn instead of the console art files ({@link ScrConsoleArt})
  * and the pictures of the resource icons. The console is shown while any part is shown ({@link #isConsoleVisible}). An item the script never set,
- * or restored, is unset, so that the classic console ({@link ClassicConsoleGraphics}) shows what EUD memory gives for it; an item the script set
- * wins over EUD memory from then on. The change count grows with every change.
+ * or restored, is unset: the classic console ({@link ClassicConsoleGraphics}) shows what EUD memory gives for it. An item the script set wins
+ * over EUD memory. The change count grows with every change.
  */
 public final class ConsoleSettings {
     /**
@@ -57,6 +57,29 @@ public final class ConsoleSettings {
             this.top         = 0;
         }
     }
+
+    private static boolean isMinimapOnlyPart(ScrConsolePlacement.@NotNull Dialog dialog) {
+        return dialog == ScrConsolePlacement.Dialog.MINIMAP || dialog == ScrConsolePlacement.Dialog.TEXT_BOX;
+    }
+
+    /**
+     * Reads an enum ordinal below a count.
+     *
+     * @param reader the reader of the snapshot
+     * @param count  the number of enum constants
+     * @return the ordinal
+     * @throws IOException if the snapshot ends early or the ordinal is not below the count
+     */
+    private static int readOrdinal(@NotNull StateSnapshotReader reader, int count) throws IOException {
+        int ordinal = reader.readInt();
+
+        if (ordinal < 0 || ordinal >= count) {
+            throw Exceptions.newIOException("The state snapshot holds the console value {0}, out of 0..{1}.", ordinal, count - 1);
+        }
+
+        return ordinal;
+    }
+
 
     private boolean artVisible;
 
@@ -117,7 +140,7 @@ public final class ConsoleSettings {
     }
 
     /**
-     * @return {@code true} if any console part is shown: the art, a dialog or a readout ({@link #isDialogVisible}, {@link #isReadoutVisible}), {@code false} if the script hid every part
+     * @return {@code true} if the art, a dialog or a readout is shown ({@link #isDialogVisible}, {@link #isReadoutVisible}), {@code false} otherwise
      */
     public boolean isConsoleVisible() {
         if (this.artVisible) {
@@ -206,23 +229,6 @@ public final class ConsoleSettings {
                 this.setReadoutVisible(readout, true);
             }
         }
-    }
-
-    private static boolean isMinimapOnlyPart(ScrConsolePlacement.@NotNull Dialog dialog) {
-        return dialog == ScrConsolePlacement.Dialog.MINIMAP || dialog == ScrConsolePlacement.Dialog.TEXT_BOX;
-    }
-
-    /**
-     * Reads an enum ordinal below a count.
-     */
-    private static int readOrdinal(@NotNull StateSnapshotReader reader, int count) throws IOException {
-        int ordinal = reader.readInt();
-
-        if (ordinal < 0 || ordinal >= count) {
-            throw Exceptions.newIOException("The state snapshot holds the console value {0}, out of 0..{1}.", ordinal, count - 1);
-        }
-
-        return ordinal;
     }
 
     /**
@@ -487,7 +493,7 @@ public final class ConsoleSettings {
     }
 
     /**
-     * Forgets what the script set on a control of a dialog, so that EUD memory drives it again, or it keeps its place in its dialog.
+     * Forgets what the script set on a control of a dialog: EUD memory drives the control again, or it keeps its place in its dialog.
      *
      * @param dialog  the dialog
      * @param control the control ID in the dialog's definition

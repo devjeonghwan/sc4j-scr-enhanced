@@ -20,9 +20,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Checks SC:R Enhanced's handling of the waiting-for-players dialog ({@link WaitExtension}): the plugin keeps the waiting rule of the game's
- * network, the Leave button leaves the game and no other control does, the player lines show the connection state, and the mod's overlay of
- * the dialog adds the Leave button in a taller dialog, with the mod's own text and no hotkey.
+ * Checks that {@link WaitExtension} keeps the network's waiting rule, shows the connection states, and adds a Leave button without a hotkey to
+ * a taller waiting-for-players dialog that only that button leaves the game from.
  */
 final class WaitExtensionTest {
     private static final @NotNull Locale ENGLISH = Locale.of("en", "US");
@@ -72,6 +71,7 @@ final class WaitExtensionTest {
             this.drops++;
         }
     }
+
 
     @Test
     void find_wait_policy_should_keep_the_waiting_rule_of_the_network() {

@@ -22,7 +22,7 @@ import java.util.Map;
  * whether the players see the position or not. {@code playResourceAt(sound, x, y)} plays a sound file of the map's resources, a handle of
  * {@code core.resources.getSound} ({@link ScriptGraphicsCore}), at a map position the same way, on the channels of the map sound files that
  * Play WAV plays on: each sound file takes a sound id past the sound table on its first play, which the game's plugin answers with the file
- * ({@link #findSoundFile}). The game plays the sounds of a game loop iteration after it, so a sound of local code, which runs between the
+ * ({@link #findSoundFile}). The game plays the sounds of a game loop iteration after it; a sound of local code, which runs between the
  * iterations, waits for the next frame start ({@link #playLocalSounds()}). A sound of local code that runs again after a restore of the game,
  * with its effects held back ({@link ScriptGame#isEffectsHeldBack()}), waits again: the run again of that frame start raises it again, and the
  * game's tick effects play it once, as a sound the first run raised.

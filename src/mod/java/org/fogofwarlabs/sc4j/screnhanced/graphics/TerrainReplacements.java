@@ -65,8 +65,8 @@ public final class TerrainReplacements {
      */
     public void replaceTile(int megatile, @NotNull Picture picture, byte @NotNull [] pixels, byte @NotNull [] coverage) {
         if (pixels.length != TILE_PIXELS || coverage.length != TILE_PIXELS) {
-            throw Exceptions.newIllegalArgumentException("A megatile picture has {0} pixels, not {1} and {2}.", TILE_PIXELS, pixels.length,
-                                                         coverage.length);
+            throw Exceptions.newIllegalArgumentException("A megatile picture has {0} pixels, not {1} and {2}.",
+                                                         TILE_PIXELS, pixels.length, coverage.length);
         }
 
         this.replacements.put(megatile, new Replacement(picture, pixels, coverage));

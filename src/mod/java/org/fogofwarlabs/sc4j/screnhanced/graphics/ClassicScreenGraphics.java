@@ -36,6 +36,7 @@ public final class ClassicScreenGraphics implements ScrGamePlugin, SnapshotContr
     private static final int HEADER_SIZE = 8;
     private static final int HEIGHT_OFFSET = 2;
     private static final int PIXELS_OFFSET = 4;
+
     private static final int BYTE_SHIFT = 8;
     private static final int BYTE_MASK = 0xFF;
 

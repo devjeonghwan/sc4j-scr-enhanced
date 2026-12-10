@@ -302,6 +302,17 @@ public final class ImageReplacements {
         return slot < pool.getCapacity() && pool.isAllocated(slot) && pool.getGeneration(slot) == remains.generation;
     }
 
+    /**
+     * Checks whether an override's image is still in its slot.
+     *
+     * @param override the override
+     * @param slot     the image pool slot of the override
+     * @return {@code true} if the slot is allocated and keeps the generation of the override's image, {@code false} otherwise
+     */
+    private static boolean isHeld(@NotNull ImageOverride override, int slot) {
+        return slot < override.pool.getCapacity() && override.pool.isAllocated(slot) && override.pool.getGeneration(slot) == override.generation;
+    }
+
     private static @NotNull Playback createPlayback(int @NotNull [] frameSets, int frameTime, int startFrame, boolean loop,
                                                     @Nullable ImageGraphics graphics) {
         if (frameSets.length == 0) {
@@ -655,7 +666,7 @@ public final class ImageReplacements {
      * @param imageTypeId the image type
      * @param frameSets   the frame sets, drawn one after another
      * @param frameTime   the game frames each frame set is drawn, at least {@code 1}
-     * @throws IllegalArgumentException if the image type is outside the image types, there is no frame set, a frame set is negative or the frame time is below {@code 1}
+     * @throws IllegalArgumentException if the image type is out of range, the frame sets are empty or one is negative, or the frame time is below {@code 1}
      */
     public void setTypeAnimation(int imageTypeId, int @NotNull [] frameSets, int frameTime) {
         this.typeAnimations[this.requireImageTypeId(imageTypeId)] = createPlayback(frameSets, frameTime, 0, true, null);
@@ -670,7 +681,7 @@ public final class ImageReplacements {
      * @param frameTime the game frames each frame set is drawn, at least {@code 1}
      * @param loop      whether the frame sets start over after the last one until {@link #stopPlayingImage}
      * @param graphics  the graphics drawn meanwhile, or {@code null} for the image's own
-     * @throws IllegalArgumentException if the image's slot is not allocated, there is no frame set, a frame set is negative or the frame time is below {@code 1}
+     * @throws IllegalArgumentException if the image's slot is not allocated, the frame sets are empty or one is negative, or the frame time is below {@code 1}
      */
     public void playImage(@NotNull SpriteImage image, int @NotNull [] frameSets, int frameTime, boolean loop, @Nullable ImageGraphics graphics) {
         Playback playback = createPlayback(frameSets, frameTime, this.frames.getAsInt(), loop, graphics);
@@ -691,6 +702,7 @@ public final class ImageReplacements {
 
         if (override != null) {
             override.playback = null;
+
             this.removeIfEmpty(image, override);
         }
     }
@@ -825,6 +837,7 @@ public final class ImageReplacements {
 
         if (parts == null) {
             parts = new UnitParts(unit, pool.getGeneration(unit.getIndex()));
+
             this.unitParts.add(parts);
         }
 
@@ -917,6 +930,7 @@ public final class ImageReplacements {
 
         if (override != null) {
             override.graphics = null;
+
             this.removeIfEmpty(image, override);
         }
     }
@@ -950,6 +964,7 @@ public final class ImageReplacements {
                 override.frame     = NONE;
                 override.frameHeld = false;
                 override.playback  = null;
+
                 this.removeIfEmpty(image, override);
             }
 
@@ -976,6 +991,7 @@ public final class ImageReplacements {
 
             if (override != null) {
                 override.drawFunction = NONE;
+
                 this.removeIfEmpty(image, override);
             }
 
@@ -1336,17 +1352,6 @@ public final class ImageReplacements {
     }
 
     /**
-     * Checks whether an override's image is still in its slot.
-     *
-     * @param override the override
-     * @param slot     the image pool slot of the override
-     * @return {@code true} if the slot is allocated and keeps the generation of the override's image, {@code false} otherwise
-     */
-    private static boolean isHeld(@NotNull ImageOverride override, int slot) {
-        return slot < override.pool.getCapacity() && override.pool.isAllocated(slot) && override.pool.getGeneration(slot) == override.generation;
-    }
-
-    /**
      * Finds the override of an image while its slot holds it.
      */
     private @Nullable ImageOverride findImageOverride(@NotNull SpriteImage image) {
@@ -1379,6 +1384,7 @@ public final class ImageReplacements {
 
         if (override == null) {
             override = new ImageOverride(pool, pool.getGeneration(slot));
+
             this.imageOverrides.put(slot, override);
         }
 
