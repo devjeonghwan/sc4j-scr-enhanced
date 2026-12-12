@@ -64,8 +64,9 @@ public final class ClassicMemory implements ClassicMemorySource {
     }
 
     /**
-     * Lists the served structures, in heap order: the buffers, the dialogs ({@link ClassicDialogStructure#DIALOGS}), the console areas and the image
-     * GRP table.
+     * Lists the served structures, in heap order: the buffers, the dialogs ({@link ClassicDialogStructure#DIALOGS}), the image GRP table and the
+     * console areas. The console areas come last, as their blocks follow the machine ({@link ClassicConsoleAreaStructure}), so every other
+     * structure gets the same heap addresses on every machine.
      *
      * @param resourceIcons the initial bytes of the resource icons, at most {@link #RESOURCE_ICONS_SIZE}
      * @return the structures
@@ -82,8 +83,8 @@ public final class ClassicMemory implements ClassicMemorySource {
                 ClassicDialogStructure.MINIMAP,
                 ClassicDialogStructure.MENU,
                 ClassicDialogStructure.TEXT_BOX,
-                new ClassicConsoleAreaStructure(),
-                new ClassicGrpTableStructure()
+                new ClassicGrpTableStructure(),
+                new ClassicConsoleAreaStructure()
         );
     }
 

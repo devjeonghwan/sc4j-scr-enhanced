@@ -17,7 +17,7 @@ import java.util.Set;
 
 /**
  * Checks that the served classic structures read in the classic layout, take writes up to their last byte, get the same heap addresses in every
- * game, enter the state hash and come back from a restore.
+ * game and on every machine, enter the state hash and come back from a restore.
  */
 final class ClassicMemoryTest {
     private static final int VALUE = 0x5A5AA5A5;
@@ -54,10 +54,24 @@ final class ClassicMemoryTest {
             444, 354, 52, 13,
             466, 325, 174, 29
     };
+    /**
+     * The Zerg console area table and its six areas.
+     */
+    private static final int ZERG_CONSOLE_AREAS = 0x5152A8;
+    private static final int ZERG_CONSOLE_AREAS_SIZE = 0x54;
+    private static final int @NotNull [] ZERG_AREAS = {
+            0, 293, 23, 22,
+            138, 315, 28, 52,
+            138, 367, 358, 21,
+            444, 354, 52, 13,
+            466, 325, 174, 29,
+            496, 300, 20, 20
+    };
     private static final int AREA_VALUES = 4;
     private static final int AREA_TOP = 1;
     private static final int AREA_WIDTH = 2;
     private static final int AREA_HEIGHT = 3;
+    private static final int CONSOLE_AREA_TABLE_ROW_SIZE = 2;
     /**
      * The first bytes of the installed resource icons of the tests.
      */
@@ -69,21 +83,52 @@ final class ClassicMemoryTest {
         space.add(ClassicStorageRegion.createImageTableRegion());
         space.addAll(ClassicStorageRegion.createEmulatorStorageRegions());
         space.addAll(ClassicDynamicRegionsUtils.create(null));
-        space.add(ClassicStorageRegion.createEmulatorStorageRegion(CONSOLE_AREAS, createConsoleAreas()));
+        space.add(ClassicStorageRegion.createEmulatorStorageRegion(CONSOLE_AREAS, createConsoleAreas(CONSOLE_AREAS_SIZE, AREAS)));
         new ClassicMemory(ICONS::clone).provideRegions(new ClassicMemorySink(space));
 
         return space;
     }
 
     /**
-     * Creates the Terran console area table as SC:R fills it: every area's owner is the resource display node, then the end entry.
+     * Creates the address space of one machine: the console area tables as SC:R serves them, with the table of the machine's console race filled,
+     * and the classic memory.
+     *
+     * @param consoleAreas the filled console area table
+     * @param filledAreas  the bytes of the filled table
+     * @return the created address space
      */
-    private static byte @NotNull [] createConsoleAreas() {
-        ByteBuffer table = ByteBuffer.allocate(CONSOLE_AREAS_SIZE).order(ByteOrder.LITTLE_ENDIAN);
+    private static @NotNull ClassicAddressSpace createMachineSpace(int consoleAreas, byte @NotNull [] filledAreas) {
+        ClassicAddressSpace space = new ClassicAddressSpace();
 
-        for (int area = 0; area < AREAS.length; area += AREA_VALUES) {
-            table.putShort((short) AREAS[area]).putShort((short) AREAS[area + AREA_TOP]).putShort((short) AREAS[area + AREA_WIDTH])
-                 .putShort((short) AREAS[area + AREA_HEIGHT]).putInt(RESOURCES_NODE);
+        space.add(ClassicStorageRegion.createImageTableRegion());
+        space.addAll(ClassicStorageRegion.createEmulatorStorageRegions());
+        space.addAll(ClassicDynamicRegionsUtils.create(null));
+
+        for (int row = 0; row < ClassicConsoleAreaStructure.TABLES.length; row += CONSOLE_AREA_TABLE_ROW_SIZE) {
+            int table = ClassicConsoleAreaStructure.TABLES[row];
+            byte[] bytes = table == consoleAreas ? filledAreas : new byte[ClassicConsoleAreaStructure.TABLES[row + 1]];
+
+            space.add(ClassicStorageRegion.createMachineEmulatorStorageRegion(table, bytes));
+        }
+
+        new ClassicMemory(ICONS::clone).provideRegions(new ClassicMemorySink(space));
+
+        return space;
+    }
+
+    /**
+     * Creates a console area table as SC:R fills it: every area's owner is the resource display node, then the end entry.
+     *
+     * @param size  the size of the table
+     * @param areas the left, top, width and height of each area
+     * @return the table bytes
+     */
+    private static byte @NotNull [] createConsoleAreas(int size, int @NotNull [] areas) {
+        ByteBuffer table = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN);
+
+        for (int area = 0; area < areas.length; area += AREA_VALUES) {
+            table.putShort((short) areas[area]).putShort((short) areas[area + AREA_TOP]).putShort((short) areas[area + AREA_WIDTH])
+                 .putShort((short) areas[area + AREA_HEIGHT]).putInt(RESOURCES_NODE);
         }
 
         table.putInt(-1).putInt(-1).putInt(0);
@@ -247,6 +292,31 @@ final class ClassicMemoryTest {
         first.writeDword(first.readDword(ClassicMemory.RESOURCE_ICONS), VALUE);
 
         Assertions.assertNotEquals(first.computeProvidedStateHash(HASH_SEED), second.computeProvidedStateHash(HASH_SEED));
+    }
+
+    @Test
+    void machines_with_other_console_races_get_the_same_shared_addresses_and_state_hash() {
+        ClassicAddressSpace terran = createMachineSpace(CONSOLE_AREAS, createConsoleAreas(CONSOLE_AREAS_SIZE, AREAS));
+        ClassicAddressSpace zerg = createMachineSpace(ZERG_CONSOLE_AREAS, createConsoleAreas(ZERG_CONSOLE_AREAS_SIZE, ZERG_AREAS));
+
+        Assertions.assertNotEquals(0, terran.readDword(CONSOLE_AREAS + ClassicConsoleAreaStructure.OWNER_OFFSET));
+        Assertions.assertEquals(0, zerg.readDword(CONSOLE_AREAS + ClassicConsoleAreaStructure.OWNER_OFFSET));
+        Assertions.assertNotEquals(0, zerg.readDword(ZERG_CONSOLE_AREAS + ClassicConsoleAreaStructure.OWNER_OFFSET));
+
+        for (int image = 0; image < ClassicGrpTableStructure.GRP_TABLE_ENTRIES; image++) {
+            int entry = ClassicGrpTableStructure.GRP_TABLE + image * Integer.BYTES;
+
+            Assertions.assertEquals(terran.readDword(entry), zerg.readDword(entry), "image " + image);
+        }
+
+        Assertions.assertEquals(terran.readDword(ClassicMemory.GAME_SCREEN + Integer.BYTES),
+                                zerg.readDword(ClassicMemory.GAME_SCREEN + Integer.BYTES));
+        Assertions.assertEquals(terran.computeStateHash(HASH_SEED), zerg.computeStateHash(HASH_SEED));
+        Assertions.assertNotEquals(terran.computeMachineStateHash(HASH_SEED), zerg.computeMachineStateHash(HASH_SEED));
+
+        terran.writeDword(ClassicGrpTableStructure.GRP_TABLE, VALUE);
+
+        Assertions.assertNotEquals(terran.computeStateHash(HASH_SEED), zerg.computeStateHash(HASH_SEED), "the shared structures stay in the hash");
     }
 
     @Test

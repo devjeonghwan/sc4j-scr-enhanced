@@ -13,6 +13,10 @@ import org.jetbrains.annotations.NotNull;
  * {@link ClassicDialogStructure#PICTURE_SIZE_OFFSET}, the address of a zeroed picture buffer of {@link #PICTURE_BUFFER_SIZE} bytes at
  * {@link ClassicDialogStructure#PICTURE_OFFSET} and {@link ClassicDialogStructure#VISIBLE_FLAG} set. The structure serves the tables whose owners
  * SC:R filled, each entry with a filled owner pointing at its own owner on the heap; the other tables keep what SC:R serves.
+ * <p>
+ * SC:R fills the table of the local player's console race, so the served tables, the owners and the pictures follow the machine
+ * ({@link ClassicMemoryBlock#isMachineState()}), and so does the heap after the owners: the structure places its blocks after every other
+ * structure ({@link ClassicMemory#createStructures}).
  */
 public final class ClassicConsoleAreaStructure implements ClassicStructure {
     /**
@@ -107,12 +111,12 @@ public final class ClassicConsoleAreaStructure implements ClassicStructure {
                 int picture = heap.allocate(PICTURE_BUFFER_SIZE);
 
                 writeOwner(entries, entry * ClassicDialogStructure.ENTRY_SIZE, table, offset, picture);
-                sink.add(new ClassicMemoryBlock(picture, PICTURE_BUFFER_SIZE));
+                sink.add(new ClassicMemoryBlock(picture, new byte[PICTURE_BUFFER_SIZE], true));
                 LittleEndianUtils.writeInt32(table, offset + OWNER_OFFSET, owners + entry * ClassicDialogStructure.ENTRY_SIZE);
             }
 
-            sink.add(new ClassicMemoryBlock(TABLES[row], table));
-            sink.add(new ClassicMemoryBlock(owners, entries));
+            sink.add(new ClassicMemoryBlock(TABLES[row], table, true));
+            sink.add(new ClassicMemoryBlock(owners, entries, true));
         }
     }
 }
