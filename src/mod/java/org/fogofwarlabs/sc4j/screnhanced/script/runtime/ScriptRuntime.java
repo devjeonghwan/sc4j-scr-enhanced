@@ -1103,7 +1103,7 @@ public final class ScriptRuntime implements AutoCloseable {
      * The memory of the machine is left out. Local code changes none of the mixed state.
      *
      * @param hash  the hash being computed
-     * @param scope the scope of the pass
+     * @param scope the scope of the pass, {@link StateScope#SHARED} for the shared state hash or {@link StateScope#MACHINE} for the full one
      * @throws IllegalStateException if the runtime is closed
      */
     public void contributeStateHash(@NotNull StateHash hash, @NotNull StateScope scope) {

@@ -330,7 +330,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * the runtime that the game's own state leaves out ({@link ScriptRuntime#contributeStateHash}), without the machine's memory.
      *
      * @param hash  the hash being computed
-     * @param scope the scope of the pass
+     * @param scope the scope of the pass, {@link StateScope#SHARED} for the shared state hash or {@link StateScope#MACHINE} for the full one
      */
     @Override
     public void contributeStateHash(@NotNull StateHash hash, @NotNull StateScope scope) {
