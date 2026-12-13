@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
+import org.fogofwarlabs.sc4j.engine.state.StateScope;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotBuffer;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
@@ -82,7 +83,7 @@ final class ScriptSnapshotTest {
     private static long computeHash(@NotNull ScriptRuntime runtime) {
         StateHash hash = new StateHash();
 
-        runtime.contributeStateHash(hash);
+        runtime.contributeStateHash(hash, StateScope.MACHINE);
 
         return hash.getValue();
     }

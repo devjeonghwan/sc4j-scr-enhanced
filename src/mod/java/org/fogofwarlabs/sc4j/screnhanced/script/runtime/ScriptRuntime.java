@@ -6,6 +6,7 @@ import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.base.log.Logger;
 import org.fogofwarlabs.sc4j.engine.script.*;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
+import org.fogofwarlabs.sc4j.engine.state.StateScope;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.LocalAction;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
@@ -1101,16 +1102,17 @@ public final class ScriptRuntime implements AutoCloseable {
      * state of the script RNG, which decision kinds have hooks, and the shared state of the game binding ({@link ScriptGame#contributeStateHash}).
      * The memory of the machine is left out. Local code changes none of the mixed state.
      *
-     * @param hash the hash being computed
+     * @param hash  the hash being computed
+     * @param scope the scope of the pass
      * @throws IllegalStateException if the runtime is closed
      */
-    public void contributeStateHash(@NotNull StateHash hash) {
+    public void contributeStateHash(@NotNull StateHash hash, @NotNull StateScope scope) {
         this.checkNotClosed();
 
         hash.mixBoolean(this.started);
         hash.mixBoolean(this.stopped);
 
-        this.random.getGenerator().contributeStateHash(hash);
+        this.random.getGenerator().contributeStateHash(hash, scope);
 
         boolean[] hooked = this.hookedDecisions;
 

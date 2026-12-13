@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
 import org.fogofwarlabs.sc4j.engine.state.StateHashContributor;
+import org.fogofwarlabs.sc4j.engine.state.StateScope;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
@@ -328,14 +329,15 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * Mixes whether the script started and the frame number of the last frame start that ran the script's frame, then the shared state of
      * the runtime that the game's own state leaves out ({@link ScriptRuntime#contributeStateHash}), without the machine's memory.
      *
-     * @param hash the hash being computed
+     * @param hash  the hash being computed
+     * @param scope the scope of the pass
      */
     @Override
-    public void contributeStateHash(@NotNull StateHash hash) {
+    public void contributeStateHash(@NotNull StateHash hash, @NotNull StateScope scope) {
         hash.mixBoolean(this.started);
         hash.mix(this.lastFrame);
 
-        this.runtime.contributeStateHash(hash);
+        this.runtime.contributeStateHash(hash, scope);
     }
 
     /**
