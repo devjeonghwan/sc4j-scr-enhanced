@@ -67,11 +67,13 @@ final class ClassicMemoryTest {
             466, 325, 174, 29,
             496, 300, 20, 20
     };
+
     private static final int AREA_VALUES = 4;
     private static final int AREA_TOP = 1;
     private static final int AREA_WIDTH = 2;
     private static final int AREA_HEIGHT = 3;
     private static final int CONSOLE_AREA_TABLE_ROW_SIZE = 2;
+
     /**
      * The first bytes of the installed resource icons of the tests.
      */
@@ -84,6 +86,7 @@ final class ClassicMemoryTest {
         space.addAll(ClassicStorageRegion.createEmulatorStorageRegions());
         space.addAll(ClassicDynamicRegionsUtils.create(null));
         space.add(ClassicStorageRegion.createEmulatorStorageRegion(CONSOLE_AREAS, createConsoleAreas(CONSOLE_AREAS_SIZE, AREAS)));
+
         new ClassicMemory(ICONS::clone).provideRegions(new ClassicMemorySink(space));
 
         return space;
