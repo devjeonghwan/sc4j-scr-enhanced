@@ -87,6 +87,10 @@ In a Use Map Settings game, the player slots a map leaves to humans can also hol
 
 Such a computer has the slot's map race; where the map lets the player choose, it starts as Random and its race can be changed. It has no AI of its own and acts only through the map's triggers (Run AI Script).
 
+### 8. Chat line keys
+
+In the in-game chat line, Left and Right move the caret, Home and End jump to the start and the end, and Shift extends the selection, as in other edit boxes. While the chat line takes these keys, they do not scroll the map.
+
 ## Layout
 
 | Path | Contents |
