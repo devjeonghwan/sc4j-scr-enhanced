@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.extension.*;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
@@ -262,7 +263,8 @@ final class ScriptInputPluginTest {
         ScriptPackage scriptPackage = ScriptPackage.create(ScriptManifest.parse(MANIFEST.getBytes(StandardCharsets.UTF_8)),
                                                            Map.of("main.js", script.getBytes(StandardCharsets.UTF_8)), Map.of());
         ScriptLogOutput logOutput = (level, moduleName, message) -> messages.add(level == LogLevel.INFO ? message : level + " " + message);
-        ScriptRuntime runtime = ScriptRuntime.create(scriptPackage, game, ScriptResources.EMPTY, SEED, stepLimit, logOutput);
+        ScriptRuntime runtime = ScriptRuntime.create(TestWorkUtils.getScope(),
+                                                     scriptPackage, game, ScriptResources.EMPTY, SEED, stepLimit, logOutput);
 
         runtime.start();
 

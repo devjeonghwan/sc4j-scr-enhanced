@@ -280,6 +280,19 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
     }
 
     /**
+     * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}. A part made of other
+     * contributors answers for them too.
+     * <p>
+     * Writing reads only this part's own state and changes only the kept digests of its observed bytes ({@link ClassicStorageChanges}).
+     *
+     * @return {@code true}
+     */
+    @Override
+    public boolean canCaptureConcurrently() {
+        return true;
+    }
+
+    /**
      * Writes this part of the simulation state.
      * <p>
      * Writes whether the game's address space exists; with it, the observed dialogs, their number, then per dialog its address, what the map wrote

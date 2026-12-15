@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.syntax;
 
 import org.fogofwarlabs.sc4j.engine.script.*;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptProjectUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -260,7 +261,7 @@ final class ScriptParserTest {
         ScriptRuntime host = scriptHost;
 
         if (host == null) {
-            host       = ScriptRuntime.open();
+            host       = ScriptRuntime.open(TestWorkUtils.getScope());
             scriptHost = host;
         }
 

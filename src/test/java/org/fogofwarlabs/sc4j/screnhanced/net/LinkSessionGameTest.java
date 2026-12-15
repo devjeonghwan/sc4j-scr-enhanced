@@ -12,6 +12,7 @@ import org.fogofwarlabs.sc4j.scr.client.ui.menu.NetworkWaitDialog;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.ReplayCommand;
@@ -352,7 +353,7 @@ final class LinkSessionGameTest {
     @BeforeEach
     void setUp() throws IOException {
         this.scenario     = new LinkRoomScenario();
-        this.installation = ScrInstallation.open(ExternalInput.INSTALLATION.getPath());
+        this.installation = ScrInstallation.open(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute());
     }
 
     @AfterEach
@@ -545,7 +546,8 @@ final class LinkSessionGameTest {
 
             setup.setMapArchive(mapArchive);
 
-            ClientSession session = ClientSession.startSession(ExternalInput.INSTALLATION.getPath(), opened, mapPath, setup, resolution.getSeed(),
+            ClientSession session = ClientSession.startSession(TestWorkUtils.getScope(),
+                                                               ExternalInput.INSTALLATION.getPath(), opened, mapPath, setup, resolution.getSeed(),
                                                                machine.client, peerIds, null);
 
             machine.session = session;

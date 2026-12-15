@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
 import org.fogofwarlabs.sc4j.engine.state.StateHashContributor;
 import org.fogofwarlabs.sc4j.engine.state.StateScope;
@@ -55,6 +56,7 @@ import java.io.IOException;
 public final class ScriptSimulationPlugin implements ScrSimulationPlugin, SnapshotContributor, StateHashContributor, ImageReplacementSource,
                                                      TerrainReplacementSource, ConsoleSettingsSource {
     private final @NotNull Game game;
+    private final @NotNull ScriptGameInspector inspector;
     private final @NotNull ScriptRuntime runtime;
 
     private boolean started;
@@ -63,14 +65,18 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     /**
      * Creates a {@link ScriptSimulationPlugin} instance whose script has not started.
      *
+     * @param work          the work scope of the script machines' threads and of the client's DevTools console
+     *                      ({@link ScriptGameInspector#getShared(WorkScope)}), such as the mod run's scope
      * @param game          the game
      * @param scriptPackage the script package of the game's scenario
      * @param resources     the resources of the game's map
      */
-    public ScriptSimulationPlugin(@NotNull Game game, @NotNull ScriptPackage scriptPackage, @NotNull ScriptResources resources) {
-        this.game    = game;
-        this.runtime = ScriptRuntime.create(scriptPackage, game, resources, Integer.toUnsignedLong(game.getSetup().getSeed()),
-                                            ScriptRuntime.STEP_LIMIT, ScriptGameInspector.getShared().createLogOutput(game));
+    public ScriptSimulationPlugin(@NotNull WorkScope work, @NotNull Game game,
+                                  @NotNull ScriptPackage scriptPackage, @NotNull ScriptResources resources) {
+        this.game      = game;
+        this.inspector = ScriptGameInspector.getShared(work);
+        this.runtime   = ScriptRuntime.create(work, scriptPackage, game, resources, Integer.toUnsignedLong(game.getSetup().getSeed()),
+                                              ScriptRuntime.STEP_LIMIT, this.inspector.createLogOutput(game));
 
         this.started   = false;
         this.lastFrame = 0;
@@ -131,7 +137,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
         if (first) {
             this.started = true;
 
-            if (ScriptGameInspector.getShared().isDebuggable(this.game)) {
+            if (this.inspector.isDebuggable(this.game)) {
                 this.runtime.useDebugBuild();
             }
 
@@ -144,7 +150,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
             this.runtime.runFrame(frame);
         }
 
-        ScriptGameInspector.getShared().onFrameStarted(this.game, this.runtime);
+        this.inspector.onFrameStarted(this.game, this.runtime);
         this.runtime.submitCommands(this.game.getInterfaceLink().getModCommandSubmitter());
         this.runtime.playLocalSounds();
         this.runtime.applyTerrainChanges();
@@ -291,6 +297,21 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     @Override
     public boolean canSnapshot() {
         return !this.runtime.isClosed();
+    }
+
+    /**
+     * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}. A part made of other
+     * contributors answers for them too.
+     * <p>
+     * Writing reads this part's state, the game binding's state and the units its queued events name, and changes only memos of this part: the
+     * records of the queued events and the numbers of the objects the replacements refer to ({@link SnapshotReferences}). The script runtime must
+     * be ready ({@link ScriptRuntime#canCaptureConcurrently()}).
+     *
+     * @return {@code true} if this part can write its state concurrently with other parts, {@code false} otherwise
+     */
+    @Override
+    public boolean canCaptureConcurrently() {
+        return this.runtime.canCaptureConcurrently();
     }
 
     /**

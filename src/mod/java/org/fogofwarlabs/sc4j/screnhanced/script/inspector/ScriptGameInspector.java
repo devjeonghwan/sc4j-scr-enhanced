@@ -3,9 +3,11 @@ package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.base.log.Logger;
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
+import org.fogofwarlabs.sc4j.screnhanced.ModWorkUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptConsole;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptLogOutput;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
@@ -44,22 +46,53 @@ public final class ScriptGameInspector {
 
     private static final @NotNull Logger LOGGER = Logger.of(ScriptGameInspector.class);
     private static final @NotNull String NAME = "SC:R Enhanced script";
-    private static final @NotNull ScriptGameInspector SHARED = createShared();
 
     /**
      * The time the message area shows the console's address.
      */
     private static final int ANNOUNCE_MILLISECONDS = 20_000;
 
+    private static volatile @Nullable ScriptGameInspector shared;
+
     /**
-     * @return the inspector of the client, which the games share; its server runs when {@value #PORT_PROPERTY} names a port
+     * Returns the inspector of the client, which the games share: the inspector of the mod run's work scope ({@link ModWorkUtils#requireWork()}),
+     * created at the first call for the scope. Its server runs in that scope when {@value #PORT_PROPERTY} names a port.
+     *
+     * @return the inspector of the client
+     * @throws IllegalStateException if SC:R Enhanced has no open work scope of a mod run
      */
     public static @NotNull ScriptGameInspector getShared() {
-        return SHARED;
+        return getShared(ModWorkUtils.requireWork());
     }
 
-    private static @NotNull ScriptGameInspector createShared() {
-        ScriptGameInspector inspector = new ScriptGameInspector();
+    /**
+     * Returns the inspector of the client for a work scope, which the games of the scope share: created at the first call for the scope, it
+     * replaces the inspector of the scope asked for before. Its server runs in that scope when {@value #PORT_PROPERTY} names a port.
+     *
+     * @param work the work scope of the mod's run
+     * @return the inspector of the client
+     */
+    public static @NotNull ScriptGameInspector getShared(@NotNull WorkScope work) {
+        ScriptGameInspector current = shared;
+
+        if (current != null && current.work == work) {
+            return current;
+        }
+
+        synchronized (ScriptGameInspector.class) {
+            current = shared;
+
+            if (current == null || current.work != work) {
+                current = createShared(work);
+                shared  = current;
+            }
+
+            return current;
+        }
+    }
+
+    private static @NotNull ScriptGameInspector createShared(@NotNull WorkScope work) {
+        ScriptGameInspector inspector = new ScriptGameInspector(work);
         String port = System.getProperty(PORT_PROPERTY);
 
         if (port != null) {
@@ -99,13 +132,17 @@ public final class ScriptGameInspector {
     }
 
 
+    private final @NotNull WorkScope work;
     private final @NotNull ScriptInspector inspector;
 
     /**
      * Creates a {@link ScriptGameInspector} instance whose server does not run.
+     *
+     * @param work the work scope the server runs in
      */
-    public ScriptGameInspector() {
-        this.inspector = new ScriptInspector(NAME);
+    public ScriptGameInspector(@NotNull WorkScope work) {
+        this.work      = work;
+        this.inspector = new ScriptInspector(NAME, work);
     }
 
     /**

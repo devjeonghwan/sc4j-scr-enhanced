@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
@@ -70,12 +71,12 @@ final class InspectedRuntimeScenario implements AutoCloseable {
 
     private InspectedRuntimeScenario(@NotNull ScriptPackage scriptPackage, long stepLimit) throws IOException {
         this.game      = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
-        this.inspector = new ScriptGameInspector();
+        this.inspector = new ScriptGameInspector(TestWorkUtils.getScope());
 
         this.game.setTriggerContext(new ScrTriggerContext());
         this.game.setReplayPlayback(true);
 
-        this.runtime = ScriptRuntime.create(scriptPackage, this.game, ScriptResources.EMPTY, SEED, stepLimit,
+        this.runtime = ScriptRuntime.create(TestWorkUtils.getScope(), scriptPackage, this.game, ScriptResources.EMPTY, SEED, stepLimit,
                                             this.inspector.createLogOutput(this.game), true);
         this.port    = this.inspector.getInspector().start(0);
 

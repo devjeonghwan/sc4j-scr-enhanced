@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.translation;
 
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.casc.CascStorage;
 import org.fogofwarlabs.sc4j.translate.GlossaryEntry;
 import org.jetbrains.annotations.NotNull;
@@ -115,7 +116,7 @@ final class GameTermsTest {
     void read_should_name_the_units_upgrades_and_technologies_of_the_installed_languages() throws IOException {
         GameTerms terms;
 
-        try (CascStorage storage = CascStorage.open(ExternalInput.INSTALLATION.getPath())) {
+        try (CascStorage storage = CascStorage.open(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute())) {
             terms = GameTerms.read(storage);
         }
 

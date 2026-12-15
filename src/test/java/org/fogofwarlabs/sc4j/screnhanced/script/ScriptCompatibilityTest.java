@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
@@ -58,7 +59,7 @@ final class ScriptCompatibilityTest {
 
         arguments.addAll(List.of(options));
 
-        int exit = ScriptTool.run(arguments.toArray(String[]::new), new PrintStream(lines, true, StandardCharsets.UTF_8),
+        int exit = ScriptTool.run(TestWorkUtils.getScope(), arguments.toArray(String[]::new), new PrintStream(lines, true, StandardCharsets.UTF_8),
                                   new PrintStream(errors, true, StandardCharsets.UTF_8));
 
         Assertions.assertEquals(0, exit, errors.toString(StandardCharsets.UTF_8));
@@ -132,10 +133,12 @@ final class ScriptCompatibilityTest {
         Path scriptFolder = writeFolder(folder, "", DISPLAY_SCRIPT);
         PrintStream discarded = new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8);
 
-        Assertions.assertEquals(1, ScriptTool.run(new String[]{ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
+        Assertions.assertEquals(1, ScriptTool.run(TestWorkUtils.getScope(),
+                                                  new String[]{ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
                                                                badManifestFolder.toString(), ScriptTool.OUTPUT_OPTION,
                                                                folder.resolve("Out.scx").toString()}, discarded, discarded));
-        Assertions.assertEquals(1, ScriptTool.run(new String[]{ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
+        Assertions.assertEquals(1, ScriptTool.run(TestWorkUtils.getScope(),
+                                                  new String[]{ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
                                                                scriptFolder.toString(), ScriptTool.OUTPUT_OPTION, folder.resolve("Out.scx").toString(),
                                                                ScriptTool.COMPATIBILITY_OPTION, "maybe"}, discarded, discarded));
         Assertions.assertFalse(Files.exists(folder.resolve("Out.scx")));
@@ -150,7 +153,8 @@ final class ScriptCompatibilityTest {
 
         pack(map, scriptFolder, folder.resolve("Packed.sce"));
 
-        Assertions.assertEquals(0, ScriptTool.run(new String[]{ScriptTool.UNPACK_COMMAND, folder.resolve("Packed.sce").toString(),
+        Assertions.assertEquals(0, ScriptTool.run(TestWorkUtils.getScope(),
+                                                  new String[]{ScriptTool.UNPACK_COMMAND, folder.resolve("Packed.sce").toString(),
                                                                ScriptTool.OUTPUT_OPTION, unpackedFolder.toString()}, discarded, discarded));
         Assertions.assertEquals(ScriptMapScenario.readFolder(scriptFolder), ScriptMapScenario.readFolder(unpackedFolder));
     }

@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptManifest;
@@ -95,7 +96,7 @@ final class ScriptRuntimeScenario implements ScriptLogOutput, AutoCloseable {
      */
     ScriptRuntimeScenario(@NotNull ScriptPackage scriptPackage, @NotNull Game game, long seed, long stepLimit) {
         this.lines   = new ArrayList<>();
-        this.runtime = ScriptRuntime.create(scriptPackage, game, ScriptResources.EMPTY, seed, stepLimit, this);
+        this.runtime = ScriptRuntime.create(TestWorkUtils.getScope(), scriptPackage, game, ScriptResources.EMPTY, seed, stepLimit, this);
     }
 
     @NotNull ScriptRuntime getRuntime() {

@@ -1,9 +1,11 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.work.WorkLane;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.TextureSheet;
 import org.fogofwarlabs.sc4j.scr.data.format.image.AnimFile;
 import org.fogofwarlabs.sc4j.scr.data.resource.importer.AnimTextureUtils;
+import org.fogofwarlabs.sc4j.screnhanced.ModWorkUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,16 +13,19 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.SequencedMap;
-import java.util.concurrent.*;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 
 /**
  * An SC:R anim in game memory at an address: a single-entry anim of asset scale {@code 4} or {@code 2} with a canvas and a block-compressed
- * {@code diffuse} layer. Its bytes are read through the memory view when its sheet is first asked for and parsed into a texture sheet on a worker
- * thread; a write to the bytes read reads them again on the next use, and the sheet parsed last stays the result until the new one is ready. Bytes
- * that are no such anim give no sheet until they are written again.
+ * {@code diffuse} layer. Its bytes are read through the memory view when its sheet is first asked for and parsed into a texture sheet by the
+ * parser of its cache; a write to the bytes read reads them again on the next use, and the sheet parsed last stays the result until the new one
+ * is ready. Bytes that are no such anim give no sheet until they are written again.
  * <p>
- * An anim made by a builder instead ({@link #EmbeddedAnim(Callable, Cache)}) is built on the worker thread when its sheet is first asked for; the
- * built bytes are kept, and a dropped sheet is parsed from them again.
+ * An anim made by a builder instead ({@link #EmbeddedAnim(Callable, Cache)}) is built by the parser when its sheet is first asked for; the built
+ * bytes are kept, and a dropped sheet is parsed from them again.
  */
 final class EmbeddedAnim {
     /**
@@ -45,21 +50,19 @@ final class EmbeddedAnim {
      */
     private static final int MAXIMUM_SIZE = 0x10000000;
     private static final @NotNull String DIFFUSE_LAYER_NAME = "diffuse";
-
-    /**
-     * The worker thread that parses anims, shared by every game.
-     */
-    private static final @NotNull ExecutorService PARSER;
+    private static final @NotNull String PARSER_NAME = "embedded-anim-parser";
 
     /**
      * The parsed sheets of one game, bounded by their bytes: past the budget, the anim used least recently drops its sheet and reads its bytes
-     * again on its next use.
+     * again on its next use. Its parser runs the parses of its anims one at a time on the background lane of the mod run's work scope
+     * ({@link ModWorkUtils#requireWork()}), taken at the first parse and again at the first parse after that scope closed.
      */
     static final class Cache {
         private final long budget;
         private final @NotNull SequencedMap<EmbeddedAnim, Long> sizes;
 
         private long size;
+        private @Nullable WorkLane parser;
 
         /**
          * Creates a {@link Cache} instance.
@@ -70,7 +73,29 @@ final class EmbeddedAnim {
             this.budget = budget;
             this.sizes  = new LinkedHashMap<>();
 
-            this.size = 0;
+            this.size   = 0;
+            this.parser = null;
+        }
+
+        /**
+         * Runs a parse on the cache's parser.
+         *
+         * @param parse the parse
+         * @return the future of the parsed sheet, or {@code null} if SC:R Enhanced has no open work scope of a mod run
+         */
+        private @Nullable Future<TextureSheet> submit(@NotNull Callable<TextureSheet> parse) {
+            try {
+                WorkLane lane = this.parser;
+
+                if (lane == null || lane.getScope().isClosed()) {
+                    lane        = ModWorkUtils.requireWork().getBackground().createSerial(PARSER_NAME);
+                    this.parser = lane;
+                }
+
+                return lane.submit(PARSER_NAME, parse);
+            } catch (IllegalStateException exception) {
+                return null;
+            }
         }
 
         /**
@@ -100,17 +125,6 @@ final class EmbeddedAnim {
                 this.size -= previous;
             }
         }
-    }
-
-    static {
-        PARSER = Executors.newSingleThreadExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "Embedded anim parser");
-
-            thread.setDaemon(true);
-            thread.setPriority(Thread.NORM_PRIORITY - 1);
-
-            return thread;
-        });
     }
 
     /**
@@ -210,7 +224,7 @@ final class EmbeddedAnim {
     private @Nullable TextureSheet sheet;
 
     /**
-     * The bytes the builder made, {@code null} before; read and written on the worker thread only.
+     * The bytes the builder made, {@code null} before; read and written by the parser only.
      */
     private byte @Nullable [] built;
 
@@ -226,7 +240,7 @@ final class EmbeddedAnim {
     }
 
     /**
-     * Creates an {@link EmbeddedAnim} instance whose bytes a builder makes on the worker thread when its sheet is first asked for.
+     * Creates an {@link EmbeddedAnim} instance whose bytes a builder makes on the parser when its sheet is first asked for.
      *
      * @param builder makes the anim bytes; a builder that throws gives no sheet
      * @param cache   the parsed sheets of the game
@@ -254,7 +268,8 @@ final class EmbeddedAnim {
     }
 
     /**
-     * Finds the anim's texture sheet: the sheet parsed last, reading and parsing the bytes again first if they were written since.
+     * Finds the anim's texture sheet: the sheet parsed last, reading and parsing the bytes again first if they were written since. A parse the
+     * cache's parser cannot run, without an open work scope of a mod run, runs at a later use.
      *
      * @return the texture sheet, or {@code null} until one is ready or when the bytes are no anim
      */
@@ -267,7 +282,7 @@ final class EmbeddedAnim {
             try {
                 this.sheet = current.get();
                 this.cache.use(this, this.parsedSize);
-            } catch (ExecutionException exception) {
+            } catch (ExecutionException | CancellationException exception) {
                 this.sheet = null;
                 this.cache.remove(this);
             } catch (InterruptedException exception) {
@@ -278,19 +293,22 @@ final class EmbeddedAnim {
         }
 
         if (this.changed && this.parsing == null && this.builder != null) {
-            this.changed = false;
-            this.parsing = PARSER.submit(this::build);
+            this.parsing = this.cache.submit(this::build);
+            this.changed = this.parsing == null;
         } else if (this.changed && this.parsing == null) {
-            this.changed = false;
-
             byte[] data = this.read();
 
             if (data == null) {
-                this.sheet = null;
+                this.changed = false;
+                this.sheet   = null;
                 this.cache.remove(this);
             } else {
-                this.parsedSize = data.length;
-                this.parsing    = PARSER.submit(() -> parse(data));
+                this.parsing = this.cache.submit(() -> parse(data));
+
+                if (this.parsing != null) {
+                    this.changed    = false;
+                    this.parsedSize = data.length;
+                }
             }
         }
 
@@ -312,7 +330,7 @@ final class EmbeddedAnim {
     }
 
     /**
-     * Builds the anim bytes once, on the worker thread, and parses them.
+     * Builds the anim bytes once, on the parser, and parses them.
      *
      * @return the texture sheet
      * @throws Exception if the builder throws or the bytes are no anim

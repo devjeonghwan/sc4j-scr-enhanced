@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachineSettings;
@@ -109,11 +110,12 @@ public final class ScriptCheckUtils {
     /**
      * Checks a script folder.
      *
+     * @param work   the work scope of the script machine's thread
      * @param folder the script folder
      * @return the findings: the manifest and the folder first, then the scripts and the resources by name, each by line
      * @throws IOException if the path is not a folder or a file of it cannot be read
      */
-    public static @NotNull List<@NotNull ScriptFinding> check(@NotNull Path folder) throws IOException {
+    public static @NotNull List<@NotNull ScriptFinding> check(@NotNull WorkScope work, @NotNull Path folder) throws IOException {
         if (!Files.isDirectory(folder)) {
             throw Exceptions.newIOException("The script folder {0} is not a folder.", folder);
         }
@@ -148,7 +150,7 @@ public final class ScriptCheckUtils {
             checkSizes(ScriptPackage.create(manifest, scripts, resources), findings);
         }
 
-        checkScripts(scripts, sourceMapErrors, findings);
+        checkScripts(work, scripts, sourceMapErrors, findings);
         checkResources(resources, findings);
 
         return findings;
@@ -226,9 +228,9 @@ public final class ScriptCheckUtils {
     /**
      * Checks every script with one script machine; a script with a source map error gets it as an error of the whole script.
      */
-    private static void checkScripts(@NotNull Map<String, byte[]> scripts, @NotNull Map<String, String> sourceMapErrors,
+    private static void checkScripts(@NotNull WorkScope work, @NotNull Map<String, byte[]> scripts, @NotNull Map<String, String> sourceMapErrors,
                                      @NotNull List<ScriptFinding> findings) {
-        try (ScriptMachine machine = ScriptMachineUtils.createMachine(new ScriptMachineSettings.Builder(MACHINE_SEED).build())) {
+        try (ScriptMachine machine = ScriptMachineUtils.createMachine(work, new ScriptMachineSettings.Builder(MACHINE_SEED).build())) {
             for (Map.Entry<String, byte[]> script : scripts.entrySet()) {
                 List<ScriptFinding> scriptFindings = new ArrayList<>();
                 String sourceMapError = sourceMapErrors.get(script.getKey());

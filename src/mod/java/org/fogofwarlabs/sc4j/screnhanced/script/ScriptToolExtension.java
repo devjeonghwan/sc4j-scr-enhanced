@@ -33,6 +33,6 @@ public final class ScriptToolExtension implements ScrToolExtension {
      */
     @Override
     public int run(@NotNull ModRun run, @NotNull List<@NotNull String> arguments) {
-        return ScriptTool.run(arguments.toArray(String[]::new), System.out, System.err);
+        return ScriptTool.run(run.getContext().getWork(), arguments.toArray(String[]::new), System.out, System.err);
     }
 }

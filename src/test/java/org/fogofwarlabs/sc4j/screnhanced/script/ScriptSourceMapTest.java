@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
@@ -43,7 +44,8 @@ final class ScriptSourceMapTest {
                                                            Map.of(MAIN_SCRIPT, source.getBytes(StandardCharsets.UTF_8)), Map.of());
         Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
 
-        try (ScriptRuntime runtime = ScriptRuntime.create(scriptPackage, game, ScriptResources.EMPTY, SEED, ScriptRuntime.STEP_LIMIT,
+        try (ScriptRuntime runtime = ScriptRuntime.create(TestWorkUtils.getScope(),
+                                                          scriptPackage, game, ScriptResources.EMPTY, SEED, ScriptRuntime.STEP_LIMIT,
                                                           (level, moduleName, message) -> messages.add(message))) {
             runtime.start();
         }

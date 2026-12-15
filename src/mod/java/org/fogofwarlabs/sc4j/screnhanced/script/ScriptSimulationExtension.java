@@ -7,6 +7,7 @@ import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationExtension;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.state.GameSetup;
+import org.fogofwarlabs.sc4j.screnhanced.ModWorkUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -88,7 +89,7 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
 
                 game.setReplaySection(ScriptStorageUtils.REPLAY_SECTION, ScriptStorageUtils.createReplaySection(trailer));
 
-                return new ScriptSimulationPlugin(game, trailer.getScripts(), trailer.getResources());
+                return new ScriptSimulationPlugin(ModWorkUtils.requireWork(), game, trailer.getScripts(), trailer.getResources());
             }
 
             byte[] section = setup.readReplaySection(ScriptStorageUtils.REPLAY_SECTION);
@@ -99,7 +100,8 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
 
             ScriptTrailer recorded = ScriptStorageUtils.readReplaySection(section);
 
-            return new ScriptSimulationPlugin(game, recorded.getScripts(), this.findMapResources(recorded.getResources()));
+            return new ScriptSimulationPlugin(ModWorkUtils.requireWork(), game,
+                                              recorded.getScripts(), this.findMapResources(recorded.getResources()));
         } catch (IOException exception) {
             throw Exceptions.newIllegalStateException(exception, "The map script of the game cannot be loaded: {0}", exception.getMessage());
         }

@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -280,7 +281,8 @@ final class ScriptRunnerTest {
 
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
 
-        int exit = ScriptTool.run(new String[]{ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+        int exit = ScriptTool.run(TestWorkUtils.getScope(),
+                                  new String[]{ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
                                                ScriptTool.WATCH_OPTION, ScriptTool.INSTALL_OPTION, install.toString()},
                                   new PrintStream(output, true, StandardCharsets.UTF_8),
                                   new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8), starter);
@@ -289,7 +291,8 @@ final class ScriptRunnerTest {
         Assertions.assertEquals(1, starter.builders.size());
         Assertions.assertEquals("--ums", starter.builders.getFirst().command().get(starter.builders.getFirst().command().size() - 2));
         Assertions.assertTrue(Files.isRegularFile(install.resolve("userdata/mods/scr-enhanced/script-run").resolve(MAP_NAME)));
-        Assertions.assertEquals(0, ScriptTool.run(new String[]{ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
+        Assertions.assertEquals(0, ScriptTool.run(TestWorkUtils.getScope(),
+                                                  new String[]{ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
                                                                scriptFolder.toString(), ScriptTool.MELEE_OPTION, ScriptTool.INSTALL_OPTION,
                                                                install.toString()},
                                                   new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
@@ -301,7 +304,8 @@ final class ScriptRunnerTest {
         Assertions.assertEquals(2, starter.builders.size());
         Assertions.assertEquals(List.of("--melee", packedMap.toString(), "--computer", "random"),
                                 meleeCommand.subList(meleeCommand.size() - 4, meleeCommand.size()));
-        Assertions.assertEquals(1, ScriptTool.run(new String[]{ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
+        Assertions.assertEquals(1, ScriptTool.run(TestWorkUtils.getScope(),
+                                                  new String[]{ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
                                                                scriptFolder.toString(), ScriptTool.INSTALL_OPTION, install.toString()},
                                                   new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
                                                   new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
@@ -318,7 +322,8 @@ final class ScriptRunnerTest {
 
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
 
-        Assertions.assertEquals(0, ScriptTool.run(new String[]{ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
+        Assertions.assertEquals(0, ScriptTool.run(TestWorkUtils.getScope(),
+                                                  new String[]{ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
                                                                scriptFolder.toString(), ScriptTool.INSTALL_OPTION, install.toString()},
                                                   discarded, discarded, starter));
 
