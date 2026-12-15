@@ -891,7 +891,7 @@ SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --log sc4j.
 - Script buttons: at most 256 per game.
 - Types of your own: 256 image types, 256 sprite types and 128 flingy types per game. A sheet's canvas is at most 255 by 255 map pixels, a picture at most 4096 by 4096 pixels, and the graphics made of a map's sheets at most 256 MiB, one byte per texel and layer of each distinct frame they show (frames no graphics shows take nothing).
 - Effects take sprite, image and effect slots that spells and dust use too; `createEffect` returns `null` when they are full.
-- Saved games: a game with a script cannot be saved.
+- Saved games: a game can be saved once the script has started. The save holds the scripts and their state, not the resources: loading reads them from the map file the game was played on, or from a map in `<install>/userdata/mods/scr-enhanced/maps/`. A save loads only in the same SC:R Enhanced and SC4J version; regular SC:R does not load it. A loaded game records no replay.
 - Start units: as in StarCraft, a Use Map Settings game gives every player whose race in the map is User Selectable a town hall and four workers, with or without triggers, and keeps only the neutral preplaced units of those players. Set fixed races in the map, or remove the units in `onStart`.
 
 ## 8. Map compatibility

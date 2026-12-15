@@ -23,6 +23,8 @@ import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ConsoleSettings;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageReplacements;
+import org.fogofwarlabs.sc4j.screnhanced.graphics.ReplacementReferences;
+import org.fogofwarlabs.sc4j.screnhanced.graphics.SavedReferences;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.SnapshotReferences;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.TerrainReplacements;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptContentExtension;
@@ -35,6 +37,8 @@ import org.fogofwarlabs.sc4j.screnhanced.script.sync.ScriptValueUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -133,7 +137,8 @@ public final class ScriptGame {
         textCore.defineMessages(core.createNamespace("messages"));
         scriptGame.soundCore.define(core.createNamespace("sound"), graphicsCore);
         new ScriptButtonCore(scriptGame).define(core.createNamespace("buttons"));
-        scriptGame.screenCore = screenCore;
+        scriptGame.screenCore   = screenCore;
+        scriptGame.graphicsCore = graphicsCore;
 
         return scriptGame;
     }
@@ -164,6 +169,7 @@ public final class ScriptGame {
     private final @NotNull ScriptSoundCore soundCore;
     private @Nullable ScriptScreenCore screenCore;
     private @Nullable ScriptContentCore contentCore;
+    private @Nullable ScriptGraphicsCore graphicsCore;
 
     private final @NotNull Map<String, Integer> registeredTexts;
     /**
@@ -220,12 +226,13 @@ public final class ScriptGame {
         this.unitStats           = new ScriptUnitStats(() -> game.getUnitSystem().getUnitPool());
         this.terrainChanges      = new ScriptTerrainChanges(game);
 
-        this.eventCore   = new ScriptEventCore(this);
-        this.commandCore = new ScriptCommandCore(this);
-        this.localCore   = new ScriptLocalCore(this);
-        this.soundCore   = new ScriptSoundCore(this);
-        this.screenCore  = null;
-        this.contentCore = null;
+        this.eventCore    = new ScriptEventCore(this);
+        this.commandCore  = new ScriptCommandCore(this);
+        this.localCore    = new ScriptLocalCore(this);
+        this.soundCore    = new ScriptSoundCore(this);
+        this.screenCore   = null;
+        this.contentCore  = null;
+        this.graphicsCore = null;
 
         this.registeredTexts    = new HashMap<>();
         this.snapshotReferences = new SnapshotReferences();
@@ -898,6 +905,90 @@ public final class ScriptGame {
      * @param writer the writer of the snapshot
      */
     public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        this.writeState(writer, this.snapshotReferences);
+    }
+
+    /**
+     * Reads the state of the game binding back from a state snapshot that {@link #writeSnapshot} wrote in this process, replacing the current
+     * one.
+     *
+     * @param reader the reader of the snapshot
+     * @throws IOException if the snapshot ends early or holds values that do not fit the game binding
+     */
+    public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        this.readState(reader, this.snapshotReferences);
+    }
+
+    /**
+     * Writes the graphics log of the game's script and the sound files it played for a saved game; a loaded game replays them
+     * ({@link #replaySavedGraphics}) before the state that refers to them is read.
+     *
+     * @param output the output
+     * @throws IOException           if the output fails
+     * @throws IllegalStateException if a played sound file is no logged resource
+     */
+    public void writeSavedGraphics(@NotNull DataOutputStream output) throws IOException {
+        ScriptGraphicsCore graphics = this.requireGraphicsCore();
+
+        graphics.writeLog(output);
+        this.soundCore.writeFiles(output, graphics);
+    }
+
+    /**
+     * Replays the graphics log and the played sound files of a saved game ({@link #writeSavedGraphics}).
+     *
+     * @param input the input
+     * @throws IOException           if the input ends early or an object is not created again
+     * @throws IllegalStateException if the script created graphics or played sound files already
+     */
+    public void replaySavedGraphics(@NotNull DataInputStream input) throws IOException {
+        ScriptGraphicsCore graphics = this.requireGraphicsCore();
+
+        graphics.replayLog(input);
+        this.soundCore.replayFiles(input, graphics);
+    }
+
+    /**
+     * Writes the state of the game binding for a saved game: whether the script may register types, then the state {@link #writeSnapshot}
+     * writes, with the graphics, units and images of the replacements and console settings as references of the saved game
+     * ({@link SavedReferences}), which name logged graphics ({@link #writeSavedGraphics}).
+     *
+     * @param writer the writer of the state
+     * @throws IllegalStateException if the replacements refer to an object that cannot be saved
+     */
+    public void writeSaveForm(@NotNull StateSnapshotWriter writer) {
+        writer.writeBoolean(this.typeRegistration);
+
+        this.writeState(writer, new SavedReferences(this.game, this.requireGraphicsCore()));
+    }
+
+    /**
+     * Reads the state of the game binding back from a saved game ({@link #writeSaveForm}), after its graphics were replayed
+     * ({@link #replaySavedGraphics}), replacing the current one.
+     *
+     * @param reader the reader of the state
+     * @throws IOException if the state ends early or holds values or references that do not fit the game binding
+     */
+    public void readSaveForm(@NotNull StateSnapshotReader reader) throws IOException {
+        this.typeRegistration = reader.readBoolean();
+
+        this.readState(reader, new SavedReferences(this.game, this.requireGraphicsCore()));
+    }
+
+    private @NotNull ScriptGraphicsCore requireGraphicsCore() {
+        ScriptGraphicsCore graphics = this.graphicsCore;
+
+        if (graphics == null) {
+            throw Exceptions.newIllegalStateException("The game binding has no graphics functions.");
+        }
+
+        return graphics;
+    }
+
+    /**
+     * Writes the state of the game binding with the replacements' objects as references of a kind.
+     */
+    private void writeState(@NotNull StateSnapshotWriter writer, @NotNull ReplacementReferences references) {
         this.eventCore.writeSnapshot(writer);
         this.commandCore.writeSnapshot(writer);
         this.localCore.writeSnapshot(writer);
@@ -930,19 +1021,15 @@ public final class ScriptGame {
 
         writer.writeInt(this.exploredFogLevel);
 
-        this.imageReplacements.writeSnapshot(writer, this.snapshotReferences);
-        this.terrainReplacements.writeSnapshot(writer, this.snapshotReferences);
-        this.consoleSettings.writeSnapshot(writer, this.snapshotReferences);
+        this.imageReplacements.writeSnapshot(writer, references);
+        this.terrainReplacements.writeSnapshot(writer, references);
+        this.consoleSettings.writeSnapshot(writer, references);
     }
 
     /**
-     * Reads the state of the game binding back from a state snapshot that {@link #writeSnapshot} wrote in this process, replacing the current
-     * one.
-     *
-     * @param reader the reader of the snapshot
-     * @throws IOException if the snapshot ends early or holds values that do not fit the game binding
+     * Reads the state of the game binding with the replacements' objects as references of a kind.
      */
-    public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+    private void readState(@NotNull StateSnapshotReader reader, @NotNull ReplacementReferences references) throws IOException {
         this.eventCore.readSnapshot(reader);
         this.commandCore.readSnapshot(reader);
         this.localCore.readSnapshot(reader);
@@ -979,9 +1066,9 @@ public final class ScriptGame {
 
         this.exploredFogLevel = reader.readInt();
 
-        this.imageReplacements.readSnapshot(reader, this.snapshotReferences);
-        this.terrainReplacements.readSnapshot(reader, this.snapshotReferences);
-        this.consoleSettings.readSnapshot(reader, this.snapshotReferences);
+        this.imageReplacements.readSnapshot(reader, references);
+        this.terrainReplacements.readSnapshot(reader, references);
+        this.consoleSettings.readSnapshot(reader, references);
     }
 
     /**

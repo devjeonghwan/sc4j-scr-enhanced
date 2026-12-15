@@ -40,10 +40,11 @@ import java.util.Map;
  * <p>
  * The camera zoom of the client that shows the game ({@link ScrCameraZoom}), relative to the native scale: {@code isZoomKnown()} (the client
  * shows the game in a game view that has a size), {@code getZoom()}, {@code getMinimumZoom()} and {@code getMaximumZoom()} ({@code 0} while
- * unknown), and {@code setZoom(zoom, durationMilliseconds)}, which zooms about the middle of the game screen within the limits, at once for
- * {@code 0} and eased over the duration otherwise, and returns {@code false} while the zoom is unknown; it changes no game state. The camera lock
- * of the zoom does not block it, and the player's own zoom stops an eased zoom. While the local code's effects are held back it zooms nothing and
- * returns whether the zoom is known.
+ * unknown), and {@code setZoom(zoom, duration)}, which zooms about the middle of the game screen within the limits, at once for a duration
+ * of {@code 0} and eased over the duration in milliseconds otherwise, and returns {@code false} while the zoom is unknown; it changes no
+ * game state. A zoom that is not positive or a negative duration throws a {@code RangeError}. The camera lock of the zoom does not block it,
+ * and the player's own zoom stops an eased zoom. While the local code's effects are held back it zooms nothing and returns whether the zoom
+ * is known.
  * <p>
  * The camera lock: {@code setCameraInputEnabled(input, enabled)} lets a kind of the local player's camera input move the camera or blocks it,
  * and {@code isCameraInputEnabled(input)} tells which, by the ids of {@link ScrCameraInput} ({@code 0} the edge scroll, {@code 1} the key
@@ -437,6 +438,17 @@ final class ScriptLocalCore {
     }
 
     /**
+     * Finds the camera zoom of the client while it is known.
+     *
+     * @return the camera zoom, or {@code null} while the client has none or it is unknown
+     */
+    private @Nullable ScrCameraZoom findKnownZoom() {
+        ScrCameraZoom zoom = this.getInterfaceLink().getCameraZoom();
+
+        return zoom != null && zoom.isKnown() ? zoom : null;
+    }
+
+    /**
      * Defines the functions of {@code core.local} over the local command card.
      */
     private void defineCommandCardFunctions(@NotNull ScriptCoreNamespace namespace) {
@@ -492,14 +504,5 @@ final class ScriptLocalCore {
 
     private @NotNull InterfaceLink getInterfaceLink() {
         return this.scriptGame.getGame().getInterfaceLink();
-    }
-
-    /**
-     * Finds the camera zoom of the client while it is known.
-     */
-    private @Nullable ScrCameraZoom findKnownZoom() {
-        ScrCameraZoom zoom = this.getInterfaceLink().getCameraZoom();
-
-        return zoom != null && zoom.isKnown() ? zoom : null;
     }
 }

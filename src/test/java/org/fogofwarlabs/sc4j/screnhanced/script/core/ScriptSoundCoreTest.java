@@ -11,8 +11,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,41 +33,10 @@ final class ScriptSoundCoreTest {
     private static final int LOCAL_Y = 2;
 
     /**
-     * The sound resource: a RIFF WAVE of 8-bit mono PCM at 11025 Hz, and a resource that is no sound.
+     * The sound resource ({@link SoundFileScenario#createWave()}) and a resource that is no sound.
      */
     private static final @NotNull String SOUND_NAME = "sounds/hit.wav";
     private static final @NotNull String TEXT_NAME = "notes.txt";
-    private static final int SAMPLE_RATE = 11025;
-    private static final int SAMPLE_COUNT = 16;
-    private static final int SILENT_SAMPLE = 0x80;
-    private static final int WAVE_HEADER_SIZE = 44;
-    private static final int FORMAT_CHUNK_SIZE = 16;
-    private static final short PCM_FORMAT = 1;
-    private static final short MONO = 1;
-    private static final short SAMPLE_BITS = 8;
-    /**
-     * The bytes of the RIFF size field and of the RIFF chunk header before the WAVE form.
-     */
-    private static final int RIFF_HEADER_SIZE = 8;
-
-    /**
-     * Creates a RIFF WAVE of silent 8-bit mono PCM samples.
-     */
-    private static byte @NotNull [] createWave() {
-        ByteBuffer wave = ByteBuffer.allocate(WAVE_HEADER_SIZE + SAMPLE_COUNT).order(ByteOrder.LITTLE_ENDIAN);
-
-        wave.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(WAVE_HEADER_SIZE - RIFF_HEADER_SIZE + SAMPLE_COUNT)
-            .put("WAVE".getBytes(StandardCharsets.US_ASCII));
-        wave.put("fmt ".getBytes(StandardCharsets.US_ASCII)).putInt(FORMAT_CHUNK_SIZE).putShort(PCM_FORMAT).putShort(MONO).putInt(SAMPLE_RATE)
-            .putInt(SAMPLE_RATE * MONO * SAMPLE_BITS / Byte.SIZE).putShort((short) (MONO * SAMPLE_BITS / Byte.SIZE)).putShort(SAMPLE_BITS);
-        wave.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(SAMPLE_COUNT);
-
-        while (wave.hasRemaining()) {
-            wave.put((byte) SILENT_SAMPLE);
-        }
-
-        return wave.array();
-    }
 
     @Test
     void play_at_queues_shared_sounds_at_once_and_local_sounds_at_the_next_frame_start() throws IOException {
@@ -116,7 +83,7 @@ final class ScriptSoundCoreTest {
 
     @Test
     void play_at_queues_a_sound_file_of_the_resources() throws IOException {
-        byte[] wave = createWave();
+        byte[] wave = SoundFileScenario.createWave();
         Map<String, byte[]> files = new LinkedHashMap<>();
 
         files.put(SOUND_NAME, wave);

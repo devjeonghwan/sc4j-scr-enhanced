@@ -11,8 +11,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Saves a game whose running trigger records are more than the native WORD count holds in the extended layout ({@link ExtendedSaveLayout}),
- * and reads the files of that layout; every other game is saved in the native layout.
+ * Saves a game whose running trigger records are more than the native WORD count holds, or whose simulation plugin saves its state
+ * ({@link ExtendedSaveState}), in the extended layout ({@link ExtendedSaveLayout}), and reads the files of that layout; every other game is
+ * saved in the native layout.
  */
 public final class ExtendedSaveExtension implements ScrSimulationExtension {
     /**
@@ -31,13 +32,18 @@ public final class ExtendedSaveExtension implements ScrSimulationExtension {
      * ({@link SaveGameUtils#write}); the first extension in extension order that creates a layout decides. A layout's format mark differs from
      * the native mark, and the extension finds the layout again by that mark ({@link #findSaveLayout}) so that its files load.
      * <p>
-     * This extension creates the extended layout ({@link ExtendedSaveLayout}) for a game with more than {@code 65535} running trigger records.
+     * This extension creates the extended layout ({@link ExtendedSaveLayout}) for a game with more than {@code 65535} running trigger records
+     * and for a game whose simulation plugin saves its state ({@link ExtendedSaveState}).
      *
      * @param game the running game, after the save was allowed ({@link Game#isSaveAllowed()})
      * @return the created layout, or {@code null} for the next extension's layout or the native layout
      */
     @Override
     public @Nullable SaveLayout createSaveLayout(@NotNull Game game) {
+        if (ExtendedSaveLayout.findStateOwner(game) != null) {
+            return new ExtendedSaveLayout();
+        }
+
         ScrTriggerContext triggers = game.getTriggerContext();
 
         return triggers != null && triggers.getSavedRecordCount() > MAXIMUM_NATIVE_RECORD_COUNT ? new ExtendedSaveLayout() : null;

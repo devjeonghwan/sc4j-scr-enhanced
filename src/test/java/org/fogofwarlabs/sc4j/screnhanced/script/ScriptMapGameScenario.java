@@ -6,6 +6,7 @@ import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugins;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
 import org.fogofwarlabs.sc4j.scr.game.presentation.MessageLines;
 import org.fogofwarlabs.sc4j.scr.game.replay.ReplayRuntime;
+import org.fogofwarlabs.sc4j.scr.game.save.*;
 import org.fogofwarlabs.sc4j.scr.game.session.LiveGame;
 import org.fogofwarlabs.sc4j.scr.game.session.setup.MeleeGameSetup;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
@@ -45,6 +46,8 @@ final class ScriptMapGameScenario implements AutoCloseable {
     private static final @NotNull String COMPUTER_RACE = "zerg";
     private static final int HUMAN_SLOT = 0;
     private static final int GAME_SEED = 0x2F6A11;
+
+    private static final @NotNull String SAVED_GAME_NAME = "script";
 
     /**
      * Starts a melee game on the installed map with a packed main script, or on the installed map itself.
@@ -168,6 +171,7 @@ final class ScriptMapGameScenario implements AutoCloseable {
     }
 
 
+    private final @NotNull Path map;
     private final @NotNull LiveGame live;
     private final @NotNull ReplayRuntime gameRuntime;
     private final @NotNull Set<String> prints;
@@ -176,10 +180,16 @@ final class ScriptMapGameScenario implements AutoCloseable {
      * Creates a {@link ScriptMapGameScenario} instance: starts the game on the map.
      */
     private ScriptMapGameScenario(@NotNull GameData gameData, @NotNull Path map) throws IOException {
-        MeleeGameSetup setup = MeleeGameSetup.load(map, PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT, GameSpeed.FASTEST);
+        this(gameData, map, new LiveGame(MeleeGameSetup.load(map, PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT, GameSpeed.FASTEST), GAME_SEED));
+    }
 
-        this.live        = new LiveGame(setup, GAME_SEED);
-        this.gameRuntime = LiveMapGameScenario.startLive(gameData, this.live, map);
+    /**
+     * Creates a {@link ScriptMapGameScenario} instance: starts a live game on the map.
+     */
+    private ScriptMapGameScenario(@NotNull GameData gameData, @NotNull Path map, @NotNull LiveGame live) throws IOException {
+        this.map         = map;
+        this.live        = live;
+        this.gameRuntime = LiveMapGameScenario.startLive(gameData, live, map);
         this.prints      = new LinkedHashSet<>();
     }
 
@@ -206,6 +216,51 @@ final class ScriptMapGameScenario implements AutoCloseable {
      */
     byte @NotNull [] writeReplay() {
         return this.live.writeReplay(this.getGame().getCurrentFrame(), 0);
+    }
+
+    /**
+     * Saves the game with the scenario's map as the saved game's map.
+     *
+     * @return the saved game
+     * @throws IllegalStateException if the game cannot be saved now
+     */
+    @NotNull SaveGameFile save() {
+        SaveGameDescription description = new SaveGameDescription(SaveGameDescription.CLIENT_VERSION,
+                                                                   false,
+                                                                   SAVED_GAME_NAME.getBytes(StandardCharsets.UTF_8),
+                                                                   List.of(PLAYER_NAME),
+                                                                   SaveGameDescription.CUSTOM_GAME_TYPE,
+                                                                   "",
+                                                                   this.map.toString(),
+                                                                   0);
+
+        return SaveGameUtils.write(this.createContext(), description);
+    }
+
+    /**
+     * Starts a game from a saved game of this scenario on the scenario's map and reads the saved game into it.
+     *
+     * @param gameData the installed game data
+     * @param file     the saved game
+     * @return the loaded scenario
+     * @throws IOException           if the saved game cannot start a game
+     * @throws IllegalStateException if the saved game cannot be read into the started game
+     */
+    @NotNull ScriptMapGameScenario load(@NotNull GameData gameData, @NotNull SaveGameFile file) throws IOException {
+        ScriptMapGameScenario loaded = new ScriptMapGameScenario(gameData, this.map, SaveGameSession.read(file).createLiveGame());
+
+        SaveGameUtils.read(file, loaded.createContext());
+
+        return loaded;
+    }
+
+    /**
+     * Creates the context of the scenario's started game for its saved games.
+     *
+     * @return the created {@link SaveGameContext} instance
+     */
+    @NotNull SaveGameContext createContext() {
+        return new SaveGameContext(this.gameRuntime, this.live);
     }
 
     /**

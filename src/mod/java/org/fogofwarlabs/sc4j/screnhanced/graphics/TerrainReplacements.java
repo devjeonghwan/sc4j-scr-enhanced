@@ -104,13 +104,13 @@ public final class TerrainReplacements {
 
 
     /**
-     * Writes the replaced megatiles into a state snapshot in ascending order, each with its picture, pixels and coverage as numbers of the
-     * references, valid in this process.
+     * Writes the replaced megatiles into a state snapshot in ascending order, each with its picture, pixels and coverage as references
+     * ({@link ReplacementReferences}).
      *
      * @param writer     the writer of the snapshot
-     * @param references the numbers of the objects the replacements refer to
+     * @param references the references of the objects the replacements refer to
      */
-    public void writeSnapshot(@NotNull StateSnapshotWriter writer, @NotNull SnapshotReferences references) {
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer, @NotNull ReplacementReferences references) {
         List<Integer> megatiles = new ArrayList<>(this.replacements.keySet());
 
         Collections.sort(megatiles);
@@ -127,13 +127,13 @@ public final class TerrainReplacements {
     }
 
     /**
-     * Reads the replaced megatiles back from a state snapshot that {@link #writeSnapshot} wrote in this process, replacing the current ones.
+     * Reads the replaced megatiles back from a state snapshot that {@link #writeSnapshot} wrote, replacing the current ones.
      *
      * @param reader     the reader of the snapshot
-     * @param references the numbers of the objects the replacements refer to, those the writer used
-     * @throws IOException if the snapshot ends early or holds numbers that do not fit the replacements
+     * @param references the references of the objects the replacements refer to, of the kind the writer used
+     * @throws IOException if the snapshot ends early or holds references that do not fit the replacements
      */
-    public void readSnapshot(@NotNull StateSnapshotReader reader, @NotNull SnapshotReferences references) throws IOException {
+    public void readSnapshot(@NotNull StateSnapshotReader reader, @NotNull ReplacementReferences references) throws IOException {
         this.replacements.clear();
 
         int count = reader.readCount(Integer.BYTES);

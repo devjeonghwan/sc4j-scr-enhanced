@@ -83,8 +83,8 @@ public final class ExtendedTriggerSection implements SaveSection {
             int count = header.getInt();
 
             if (count < 0) {
-                throw SaveFileReader.createFailure("The saved game has {0} running trigger records of player {1}.", Integer.toUnsignedString(count),
-                                                   player);
+                throw SaveFileReader.createFailure("The saved game has {0} running trigger records of player {1}.",
+                                                   Integer.toUnsignedString(count), player);
             }
 
             triggers.clearPlayerRecords(player);

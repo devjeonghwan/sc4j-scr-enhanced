@@ -32,7 +32,11 @@ import org.fogofwarlabs.sc4j.screnhanced.script.sync.ScriptCommandMessage;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.*;
 
 /**
@@ -356,6 +360,19 @@ public final class ScriptRuntime implements AutoCloseable {
     }
 
     /**
+     * Adds a text and its length to a digest.
+     */
+    private static void updateIdentity(@NotNull MessageDigest digest, @NotNull String text) {
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+
+        digest.update((byte) (bytes.length >>> Integer.SIZE - Byte.SIZE));
+        digest.update((byte) (bytes.length >>> Short.SIZE));
+        digest.update((byte) (bytes.length >>> Byte.SIZE));
+        digest.update((byte) bytes.length);
+        digest.update(bytes);
+    }
+
+    /**
      * Creates the settings of a machine whose {@code Math.random()} draws from the generator of the script RNG.
      */
     private static @NotNull ScriptMachineSettings createSettings(long seed, @NotNull ScriptRandom random, boolean debuggable) {
@@ -452,6 +469,10 @@ public final class ScriptRuntime implements AutoCloseable {
     private final @NotNull ScriptGame scriptGame;
     private @NotNull ScriptPrelude prelude;
     private @Nullable ScriptConsole console;
+    /**
+     * The signatures of the machine's host functions in definition order ({@link ScriptHostFunctions#getSignatures()}).
+     */
+    private @NotNull List<@NotNull String> functionSignatures;
 
     private boolean @Nullable [] hookedDecisions;
     private @Nullable Map<String, Object> decisionRecord;
@@ -1032,6 +1053,92 @@ public final class ScriptRuntime implements AutoCloseable {
      * @throws IllegalStateException if the runtime is closed
      */
     public void writeSnapshot(@NotNull StateSnapshotWriter writer) {
+        this.writeState(writer);
+        this.scriptGame.writeSnapshot(writer);
+    }
+
+    /**
+     * Writes the state of the script for a saved game: the state {@link #writeSnapshot} writes, with the state of the game binding in its save
+     * form ({@link ScriptGame#writeSaveForm}). A saved game holds the graphics the state refers to as well ({@link #writeSavedGraphics}).
+     *
+     * @param writer the writer of the state
+     * @throws IllegalStateException if the runtime is closed, a call runs, or the state refers to an object that cannot be saved
+     */
+    public void writeSaveForm(@NotNull StateSnapshotWriter writer) {
+        if (this.callDepth > 0) {
+            throw Exceptions.newIllegalStateException("The script runtime runs a call.");
+        }
+
+        this.writeState(writer);
+        this.scriptGame.writeSaveForm(writer);
+    }
+
+    /**
+     * Writes the graphics log of the script and the sound files it played for a saved game ({@link ScriptGame#writeSavedGraphics}).
+     *
+     * @param output the output
+     * @throws IOException           if the output fails
+     * @throws IllegalStateException if the runtime is closed or a played sound file is no logged resource
+     */
+    public void writeSavedGraphics(@NotNull DataOutputStream output) throws IOException {
+        this.checkNotClosed();
+        this.scriptGame.writeSavedGraphics(output);
+    }
+
+    /**
+     * Replays the graphics log and the played sound files of a saved game ({@link ScriptGame#replaySavedGraphics}).
+     *
+     * @param input the input
+     * @throws IOException           if the input ends early or an object is not created again
+     * @throws IllegalStateException if the runtime is closed or the script created graphics already
+     */
+    public void replaySavedGraphics(@NotNull DataInputStream input) throws IOException {
+        this.checkNotClosed();
+        this.scriptGame.replaySavedGraphics(input);
+    }
+
+    /**
+     * Reads the state of the script back from a saved game ({@link #writeSaveForm}) as {@link #readSnapshot} reads a snapshot, with the state
+     * of the game binding in its save form ({@link ScriptGame#readSaveForm}).
+     *
+     * @param reader the reader of the state
+     * @throws IOException           if the state ends early or does not fit the runtime
+     * @throws IllegalStateException if the runtime is closed or a call runs
+     */
+    public void readSaveForm(@NotNull StateSnapshotReader reader) throws IOException {
+        this.readState(reader);
+        this.scriptGame.readSaveForm(reader);
+    }
+
+    /**
+     * Computes the digest of what the machine's memory of a saved game depends on besides the engine and mod versions: the names and argument
+     * counts of the machine's host functions in definition order, the sources of the prelude, the step limit and the machine's memory limit.
+     *
+     * @return the SHA-256 digest
+     */
+    public byte @NotNull [] computeSaveIdentity() {
+        MessageDigest digest = ScriptResources.createDigest();
+
+        for (String signature : this.functionSignatures) {
+            updateIdentity(digest, signature);
+        }
+
+        updateIdentity(digest, ScriptPrelude.readFile(ScriptPrelude.BOOTSTRAP_FILE_NAME));
+
+        for (String fileName : ScriptPrelude.FILE_NAMES) {
+            updateIdentity(digest, ScriptPrelude.readFile(fileName));
+        }
+
+        updateIdentity(digest, Long.toString(this.stepLimit));
+        updateIdentity(digest, Long.toString(this.machine.getSettings().getMemoryLimit()));
+
+        return digest.digest();
+    }
+
+    /**
+     * Writes the state of the script without the game binding's.
+     */
+    private void writeState(@NotNull StateSnapshotWriter writer) {
         this.checkNotClosed();
 
         writer.writeBoolean(this.started);
@@ -1054,8 +1161,6 @@ public final class ScriptRuntime implements AutoCloseable {
         writer.writeInt(this.waitingInputCount);
         writer.writeInt(this.localFrameCount);
         writer.writeInt(this.frame);
-
-        this.scriptGame.writeSnapshot(writer);
     }
 
     /**
@@ -1068,6 +1173,14 @@ public final class ScriptRuntime implements AutoCloseable {
      * @throws IllegalStateException if the runtime is closed or a call runs
      */
     public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+        this.readState(reader);
+        this.scriptGame.readSnapshot(reader);
+    }
+
+    /**
+     * Reads the state of the script without the game binding's.
+     */
+    private void readState(@NotNull StateSnapshotReader reader) throws IOException {
         this.checkNotClosed();
 
         if (this.callDepth > 0) {
@@ -1121,8 +1234,6 @@ public final class ScriptRuntime implements AutoCloseable {
         this.sharedSinceMark = true;
 
         this.frame = reader.readInt();
-
-        this.scriptGame.readSnapshot(reader);
     }
 
     /**
@@ -1157,8 +1268,8 @@ public final class ScriptRuntime implements AutoCloseable {
 
     /**
      * Sets up the machine: defines the host functions, runs the prelude, sets the limits of the calls, marks the recovery point and captures the
-     * state of the set-up machine, to which a snapshot of the runtime before its start returns; the prelude and the console change only when it
-     * completes.
+     * state of the set-up machine, to which a snapshot of the runtime before its start returns; the prelude, the console and the host function
+     * signatures ({@link #computeSaveIdentity}) change only when it completes.
      *
      * @throws ScriptException       if the prelude fails
      * @throws IllegalStateException if the prelude cannot be read
@@ -1169,13 +1280,14 @@ public final class ScriptRuntime implements AutoCloseable {
 
         current.setBudget(ScriptBudget.UNLIMITED);
 
-        Map<String, Object> coreLayout = ScriptGlobalUtils.defineCore(current, this.scriptGame.getCore());
+        ScriptHostFunctions functions = new ScriptHostFunctions(current);
+        Map<String, Object> coreLayout = ScriptGlobalUtils.defineCore(functions, this.scriptGame.getCore());
 
-        ScriptGlobalUtils.defineRandom(current, this.random);
-        this.defineHostFunctions(coreLayout);
-        this.moduleLoader.defineFunctions(current);
+        ScriptGlobalUtils.defineRandom(functions, this.random);
+        this.defineHostFunctions(functions, coreLayout);
+        this.moduleLoader.defineFunctions(functions);
 
-        ScriptPrelude loaded = ScriptPrelude.load(current);
+        ScriptPrelude loaded = ScriptPrelude.load(functions);
         ScriptDebugger debugger = current.findDebugger();
 
         if (debugger != null) {
@@ -1187,8 +1299,9 @@ public final class ScriptRuntime implements AutoCloseable {
         current.markRecoveryPoint();
         this.setupState.capture(current);
 
-        this.prelude = loaded;
-        this.console = debugger != null ? new ScriptConsole(this, loaded, debugger) : null;
+        this.prelude            = loaded;
+        this.console            = debugger != null ? new ScriptConsole(this, loaded, debugger) : null;
+        this.functionSignatures = functions.getSignatures();
     }
 
     /**
@@ -1200,7 +1313,7 @@ public final class ScriptRuntime implements AutoCloseable {
      * (which decision kinds have hooks, unknown without an argument), {@code sc4j.reportDecision(record)}, {@code sc4j.reportInput(record)} and
      * {@code sc4j.addInput(record)}, which adds a local input and returns its index among the waiting inputs.
      */
-    private void defineHostFunctions(@NotNull Map<String, Object> coreLayout) throws ScriptException {
+    private void defineHostFunctions(@NotNull ScriptHostFunctions functions, @NotNull Map<String, Object> coreLayout) throws ScriptException {
         Map<String, Object> setup = new LinkedHashMap<>();
         List<Object> hookNames = new ArrayList<>();
 
@@ -1212,8 +1325,8 @@ public final class ScriptRuntime implements AutoCloseable {
         setup.put(HOOK_NAMES_SETUP_KEY, hookNames);
         setup.put(DAT_TABLES_SETUP_KEY, ScriptDatTables.createPreludeTables());
 
-        this.machine.defineFunction("sc4j.getSetup", 0, call -> setup);
-        this.machine.defineFunction("sc4j.enterCall", 3, call -> {
+        functions.define("sc4j.getSetup", 0, call -> setup);
+        functions.define("sc4j.enterCall", 3, call -> {
             String callName = call.getString(0);
             String moduleName = call.isNull(1) ? null : call.getString(1);
             String usageName = call.isNull(2) ? callName : call.getString(2);
@@ -1222,7 +1335,7 @@ public final class ScriptRuntime implements AutoCloseable {
 
             return null;
         });
-        this.machine.defineFunction("sc4j.exitCall", 0, call -> {
+        functions.define("sc4j.exitCall", 0, call -> {
             GuardedCall guardedCall = this.findInnermostCall();
 
             if (this.callDepth <= 1) {
@@ -1234,7 +1347,7 @@ public final class ScriptRuntime implements AutoCloseable {
 
             return null;
         });
-        this.machine.defineFunction("sc4j.reportError", 3, call -> {
+        functions.define("sc4j.reportError", 3, call -> {
             GuardedCall guardedCall = this.findInnermostCall();
             String stack = call.getString(1);
 
@@ -1242,27 +1355,27 @@ public final class ScriptRuntime implements AutoCloseable {
 
             return null;
         });
-        this.machine.defineFunction("sc4j.setTypeRegistration", 1, call -> {
+        functions.define("sc4j.setTypeRegistration", 1, call -> {
             this.scriptGame.setTypeRegistration(call.getBoolean(0));
 
             return null;
         });
-        this.machine.defineFunction("sc4j.setDecisionHooks", 1, call -> {
+        functions.define("sc4j.setDecisionHooks", 1, call -> {
             this.hookedDecisions = call.isUndefined(0) ? null : readHookedDecisions(call.getPlainValue(0));
 
             return null;
         });
-        this.machine.defineFunction("sc4j.reportDecision", 1, call -> {
+        functions.define("sc4j.reportDecision", 1, call -> {
             this.decisionRecord = readRecord(call);
 
             return null;
         });
-        this.machine.defineFunction("sc4j.reportInput", 1, call -> {
+        functions.define("sc4j.reportInput", 1, call -> {
             this.inputRecord = readRecord(call);
 
             return null;
         });
-        this.machine.defineFunction("sc4j.addInput", 1, call -> {
+        functions.define("sc4j.addInput", 1, call -> {
             Map<String, Object> record = readRecord(call);
 
             this.inputRecord = record;

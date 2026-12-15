@@ -587,13 +587,13 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
 
         for (ScrConsolePlacement.Dialog dialog : PLACED_DIALOGS) {
             ObservedDialog observed = this.findObserved(dialog);
-            boolean scripted = current != null && current.isDialogVisibilitySet(dialog);
-            boolean covered = !scripted && observed != null && observed.pictureWritten;
+            boolean visibilitySet = current != null && current.isDialogVisibilitySet(dialog);
+            boolean covered = !visibilitySet && observed != null && observed.pictureWritten;
 
             // A covered dialog stands where its picture is drawn: at its rectangle in the centered classic screen.
             this.placement.setDialogAnchor(dialog, current == null || covered ? ScrConsolePlacement.Anchor.CENTER : current.getDialogAnchor(dialog));
 
-            if (scripted && !current.isDialogVisible(dialog)) {
+            if (visibilitySet && !current.isDialogVisible(dialog)) {
                 this.placement.hideDialog(dialog);
             } else if (!covered && current != null && current.isDialogPositionSet(dialog)) {
                 this.placement.moveDialog(dialog, current.getDialogLeft(dialog), current.getDialogTop(dialog));

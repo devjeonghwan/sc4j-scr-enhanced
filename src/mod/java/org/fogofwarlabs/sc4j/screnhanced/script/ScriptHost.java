@@ -2,15 +2,19 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.exception.IgnoreException;
+import org.fogofwarlabs.sc4j.base.version.Sc4jVersion;
 import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachineSettings;
 import org.fogofwarlabs.sc4j.engine.script.ScriptRuntime;
+import org.fogofwarlabs.sc4j.manifest.ManifestException;
+import org.fogofwarlabs.sc4j.manifest.ModManifestReader;
 import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -22,10 +26,38 @@ import java.util.Set;
  * <p>
  * A machine closes through the host ({@link #closeMachine}). The owner of the run closes the host with the run ({@link #close()}); the engine
  * runtime closes then, or, while machines are open, when the last of them closes.
+ * <p>
+ * The host names the version of the mod ({@link #getModVersion()}) and of the engine ({@link #getEngineVersion()}) that saved games of
+ * scripts are tied to.
  */
 public final class ScriptHost implements AutoCloseable {
+    /**
+     * The mod version of a run from classes without the mod's manifest ({@value ModManifestReader#FILE_NAME}).
+     */
+    public static final @NotNull String UNPACKAGED_VERSION = "unpackaged";
+
+    /**
+     * Reads the version of the mod's manifest ({@value ModManifestReader#FILE_NAME}) beside the classes of the host.
+     *
+     * @return the version, or {@link #UNPACKAGED_VERSION} if the classes have no manifest
+     * @throws IllegalStateException if the manifest cannot be read
+     */
+    private static @NotNull String readModVersion() {
+        try (InputStream input = ScriptHost.class.getResourceAsStream("/" + ModManifestReader.FILE_NAME)) {
+            if (input == null) {
+                return UNPACKAGED_VERSION;
+            }
+
+            return ModManifestReader.parse(input.readAllBytes()).getVersion().toString();
+        } catch (IOException | ManifestException exception) {
+            throw Exceptions.newIllegalStateException(exception, "The manifest of the mod cannot be read: {0}", exception.getMessage());
+        }
+    }
+
+
     private final @NotNull WorkScope work;
     private final @NotNull ScriptGameInspector inspector;
+    private final @NotNull String modVersion;
 
     private final @NotNull Object lock;
     private final @NotNull Set<@NotNull ScriptMachine> machines;
@@ -36,10 +68,12 @@ public final class ScriptHost implements AutoCloseable {
      * Creates a {@link ScriptHost} instance whose engine script runtime is not open and whose console's server does not run.
      *
      * @param work the work scope of the run
+     * @throws IllegalStateException if the mod's manifest cannot be read
      */
     public ScriptHost(@NotNull WorkScope work) {
-        this.work      = work;
-        this.inspector = new ScriptGameInspector(work);
+        this.work       = work;
+        this.inspector  = new ScriptGameInspector(work);
+        this.modVersion = readModVersion();
 
         this.lock          = new Object();
         this.machines      = new HashSet<>();
@@ -59,6 +93,20 @@ public final class ScriptHost implements AutoCloseable {
      */
     public @NotNull ScriptGameInspector getInspector() {
         return this.inspector;
+    }
+
+    /**
+     * @return the version of the mod's manifest, or {@link #UNPACKAGED_VERSION} for classes without a manifest
+     */
+    public @NotNull String getModVersion() {
+        return this.modVersion;
+    }
+
+    /**
+     * @return the version of the engine build ({@link Sc4jVersion#CURRENT})
+     */
+    public @NotNull String getEngineVersion() {
+        return Sc4jVersion.CURRENT.toString();
     }
 
 

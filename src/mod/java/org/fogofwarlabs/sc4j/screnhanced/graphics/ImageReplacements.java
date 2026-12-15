@@ -266,6 +266,29 @@ public final class ImageReplacements {
 
 
     /**
+     * Checks the frame sets and the frame time of a play ({@link #setTypeAnimation}, {@link #playImage}).
+     *
+     * @param frameSets the frame sets, drawn one after another
+     * @param frameTime the game frames each frame set is drawn
+     * @throws IllegalArgumentException if the frame sets are empty or one is negative, or the frame time is below {@code 1}
+     */
+    public static void checkPlay(int @NotNull [] frameSets, int frameTime) {
+        if (frameSets.length == 0) {
+            throw Exceptions.newIllegalArgumentException("A play needs a frame set.");
+        }
+
+        if (frameTime < 1) {
+            throw Exceptions.newIllegalArgumentException("The frame time {0} is below 1.", frameTime);
+        }
+
+        for (int frameSet : frameSets) {
+            if (frameSet < 0) {
+                throw Exceptions.newIllegalArgumentException("The frame set {0} is negative.", frameSet);
+            }
+        }
+    }
+
+    /**
      * Checks whether a replacement's unit is still in its slot.
      *
      * @param pool        the game's unit pool
@@ -316,27 +339,15 @@ public final class ImageReplacements {
 
     private static @NotNull Playback createPlayback(int @NotNull [] frameSets, int frameTime, int startFrame, boolean loop,
                                                     @Nullable ImageGraphics graphics) {
-        if (frameSets.length == 0) {
-            throw Exceptions.newIllegalArgumentException("A play needs a frame set.");
-        }
-
-        if (frameTime < 1) {
-            throw Exceptions.newIllegalArgumentException("The frame time {0} is below 1.", frameTime);
-        }
-
-        for (int frameSet : frameSets) {
-            if (frameSet < 0) {
-                throw Exceptions.newIllegalArgumentException("The frame set {0} is negative.", frameSet);
-            }
-        }
+        checkPlay(frameSets, frameTime);
 
         return new Playback(frameSets.clone(), frameTime, startFrame, loop, graphics);
     }
 
     /**
-     * Writes whether a play exists and its values, its graphics as a number of the references.
+     * Writes whether a play exists and its values, its graphics as a reference.
      */
-    private static void writePlayback(@NotNull StateSnapshotWriter writer, @NotNull SnapshotReferences references, @Nullable Playback playback) {
+    private static void writePlayback(@NotNull StateSnapshotWriter writer, @NotNull ReplacementReferences references, @Nullable Playback playback) {
         if (writer.writePresence(playback)) {
             writer.writeInts(playback.frameSets);
             writer.writeInt(playback.frameTime);
@@ -351,7 +362,7 @@ public final class ImageReplacements {
      *
      * @return the play, or {@code null} for none
      */
-    private static @Nullable Playback readPlayback(@NotNull StateSnapshotReader reader, @NotNull SnapshotReferences references) throws IOException {
+    private static @Nullable Playback readPlayback(@NotNull StateSnapshotReader reader, @NotNull ReplacementReferences references) throws IOException {
         if (!reader.readBoolean()) {
             return null;
         }
@@ -1044,12 +1055,12 @@ public final class ImageReplacements {
     /**
      * Writes the replacements into a state snapshot: the graphics, frame sets, shadows and remains of the image types, the replacements and parts
      * of the units with their slot generations, the sprites of remains and the overrides of single images by slot, the slots in ascending order.
-     * The graphics, the units, the images and the image pool are written as numbers of the references, valid in this process.
+     * The graphics, the units, the images and the image pool are written as references ({@link ReplacementReferences}).
      *
      * @param writer     the writer of the snapshot
-     * @param references the numbers of the objects the replacements refer to
+     * @param references the references of the objects the replacements refer to
      */
-    public void writeSnapshot(@NotNull StateSnapshotWriter writer, @NotNull SnapshotReferences references) {
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer, @NotNull ReplacementReferences references) {
         for (int index = 0; index < this.typeGraphics.length; index++) {
             references.write(writer, this.typeGraphics[index]);
             writePlayback(writer, references, this.typeAnimations[index]);
@@ -1117,13 +1128,13 @@ public final class ImageReplacements {
     }
 
     /**
-     * Reads the replacements back from a state snapshot that {@link #writeSnapshot} wrote in this process, replacing the current ones.
+     * Reads the replacements back from a state snapshot that {@link #writeSnapshot} wrote, replacing the current ones.
      *
      * @param reader     the reader of the snapshot
-     * @param references the numbers of the objects the replacements refer to, those the writer used
-     * @throws IOException if the snapshot ends early or holds values or numbers that do not fit the replacements
+     * @param references the references of the objects the replacements refer to, of the kind the writer used
+     * @throws IOException if the snapshot ends early or holds values or references that do not fit the replacements
      */
-    public void readSnapshot(@NotNull StateSnapshotReader reader, @NotNull SnapshotReferences references) throws IOException {
+    public void readSnapshot(@NotNull StateSnapshotReader reader, @NotNull ReplacementReferences references) throws IOException {
         this.typeRemainsCount = 0;
 
         for (int index = 0; index < this.typeGraphics.length; index++) {

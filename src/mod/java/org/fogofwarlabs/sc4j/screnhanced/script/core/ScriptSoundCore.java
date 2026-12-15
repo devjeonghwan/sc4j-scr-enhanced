@@ -1,12 +1,16 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
+import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.data.format.dat.SfxdataDat;
 import org.fogofwarlabs.sc4j.scr.game.presentation.UnitSounds;
+import org.fogofwarlabs.sc4j.screnhanced.graphics.SavedReferences;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -134,6 +138,57 @@ final class ScriptSoundCore {
 
         for (int index = 0; index < count; index++) {
             this.localSounds.add(new WaitingSound(reader.readInt(), reader.readInt(), reader.readInt()));
+        }
+    }
+
+    /**
+     * Writes the played sound files for a saved game: the log index of each file in sound id order ({@link SavedReferences.Log}).
+     *
+     * @param output the output
+     * @param log    the graphics log, which holds the sound files as resource handles
+     * @throws IOException           if the output fails
+     * @throws IllegalStateException if the log does not hold a played file
+     */
+    void writeFiles(@NotNull DataOutputStream output, @NotNull SavedReferences.Log log) throws IOException {
+        output.writeInt(this.files.size());
+
+        for (byte[] file : this.files) {
+            int logIndex = log.findLogIndex(file);
+
+            if (logIndex < 0) {
+                throw Exceptions.newIllegalStateException("The graphics log holds no sound file the script played.");
+            }
+
+            output.writeInt(logIndex);
+        }
+    }
+
+    /**
+     * Replays the played sound files of a saved game ({@link #writeFiles}), which take the same sound ids again.
+     *
+     * @param input the input
+     * @param log   the replayed graphics log
+     * @throws IOException           if the input ends early or a log index names no sound file
+     * @throws IllegalStateException if a sound file was played already
+     */
+    void replayFiles(@NotNull DataInputStream input, @NotNull SavedReferences.Log log) throws IOException {
+        if (!this.files.isEmpty()) {
+            throw Exceptions.newIllegalStateException("The script played sound files already.");
+        }
+
+        int count = input.readInt();
+
+        if (count < 0) {
+            throw Exceptions.newIOException("The saved game holds {0} played sound files.", count);
+        }
+
+        for (int index = 0; index < count; index++) {
+            if (!(log.findLogged(input.readInt()) instanceof byte[] file) || this.fileIndices.containsKey(file)) {
+                throw Exceptions.newIOException("The saved played sound file {0} is no sound file of the graphics log.", index);
+            }
+
+            this.files.add(file);
+            this.fileIndices.put(file, index);
         }
     }
 

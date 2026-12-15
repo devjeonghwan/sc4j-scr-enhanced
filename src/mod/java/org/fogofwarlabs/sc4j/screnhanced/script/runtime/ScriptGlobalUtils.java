@@ -42,16 +42,16 @@ final class ScriptGlobalUtils {
     /**
      * Defines the functions of the {@code core} namespace as dotted globals.
      *
-     * @param machine the script machine
-     * @param core    the {@code core} namespace
+     * @param functions the host functions of the script machine
+     * @param core      the {@code core} namespace
      * @return the layout of the namespace for the bootstrap: {@code {functions, namespaces}}, the names of its functions and the layouts of its inner namespaces, each with its {@code name}
      * @throws ScriptException if the machine refuses a global name
      */
-    static @NotNull Map<String, Object> defineCore(@NotNull ScriptMachine machine, @NotNull ScriptCoreNamespace core) throws ScriptException {
-        return defineNamespace(machine, core.getName(), core);
+    static @NotNull Map<String, Object> defineCore(@NotNull ScriptHostFunctions functions, @NotNull ScriptCoreNamespace core) throws ScriptException {
+        return defineNamespace(functions, core.getName(), core);
     }
 
-    private static @NotNull Map<String, Object> defineNamespace(@NotNull ScriptMachine machine, @NotNull String path,
+    private static @NotNull Map<String, Object> defineNamespace(@NotNull ScriptHostFunctions functions, @NotNull String path,
                                                                 @NotNull ScriptCoreNamespace namespace) throws ScriptException {
         List<Object> functionNames = new ArrayList<>();
         List<Object> namespaces = new ArrayList<>();
@@ -59,12 +59,12 @@ final class ScriptGlobalUtils {
         for (ScriptCoreDefinition definition : namespace.getFunctions()) {
             ScriptFunction function = definition.getFunction();
 
-            machine.defineFunction(path + NAME_SEPARATOR + definition.getName(), definition.getArgumentCount(), call -> callCore(function, call));
+            functions.define(path + NAME_SEPARATOR + definition.getName(), definition.getArgumentCount(), call -> callCore(function, call));
             functionNames.add(definition.getName());
         }
 
         for (ScriptCoreNamespace inner : namespace.getNamespaces()) {
-            Map<String, Object> layout = defineNamespace(machine, path + NAME_SEPARATOR + inner.getName(), inner);
+            Map<String, Object> layout = defineNamespace(functions, path + NAME_SEPARATOR + inner.getName(), inner);
 
             layout.put(NAME_KEY, inner.getName());
             namespaces.add(layout);
@@ -94,13 +94,13 @@ final class ScriptGlobalUtils {
      * {@code random.chance(probability)} ({@code true} with the probability) and {@code Math.random()}, which draws as {@code random.next()}.
      * A locked generator refuses each with a {@code TypeError}.
      *
-     * @param machine the script machine
-     * @param random  the script RNG
+     * @param functions the host functions of the script machine
+     * @param random    the script RNG
      * @throws ScriptException if the machine refuses a global name
      */
-    static void defineRandom(@NotNull ScriptMachine machine, @NotNull ScriptRandom random) throws ScriptException {
-        machine.defineFunction(RANDOM_PREFIX + "next", 0, call -> random.nextDouble());
-        machine.defineFunction(RANDOM_PREFIX + "nextInt", 1, call -> {
+    static void defineRandom(@NotNull ScriptHostFunctions functions, @NotNull ScriptRandom random) throws ScriptException {
+        functions.define(RANDOM_PREFIX + "next", 0, call -> random.nextDouble());
+        functions.define(RANDOM_PREFIX + "nextInt", 1, call -> {
             double bound = readNumber(call, 0);
 
             if (!(bound >= 1 && bound <= LARGEST_RANDOM_BOUND) || bound != StrictMath.floor(bound)) {
@@ -109,12 +109,12 @@ final class ScriptGlobalUtils {
 
             return (double) random.nextLong((long) bound);
         });
-        machine.defineFunction(RANDOM_PREFIX + "chance", 1, call -> {
+        functions.define(RANDOM_PREFIX + "chance", 1, call -> {
             double probability = readNumber(call, 0);
 
             return random.nextDouble() < probability;
         });
-        machine.defineFunction(MATH_RANDOM_NAME, 0, call -> random.nextDouble());
+        functions.define(MATH_RANDOM_NAME, 0, call -> random.nextDouble());
     }
 
     /**

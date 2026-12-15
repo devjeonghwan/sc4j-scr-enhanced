@@ -19,6 +19,9 @@ import java.util.Arrays;
  * Checks the saved-game layouts the registered {@link ExtendedSaveExtension} gives a running game and a file's format mark.
  */
 final class ExtendedSaveExtensionTest {
+    private static final int MAP_TILE_SIZE = 1;
+    private static final int MAP_TILESET = 0;
+
     /**
      * The running records of each player that make {@code 65536} records in all.
      */
@@ -26,7 +29,7 @@ final class ExtendedSaveExtensionTest {
 
     @Test
     void create_save_layout_should_create_the_extended_layout_only_above_65535_running_records() {
-        Game game = Game.create(null, new GameMap(1, 1, 0, new int[1]), 0);
+        Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, MAP_TILESET, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
         Player[] players = new Player[PlayerTable.PLAYABLE_PLAYER_SLOTS];
         ScrTriggerContext triggers = new ScrTriggerContext();
         byte[] records = new byte[PLAYER_RECORD_COUNT * TriggerRecordCodec.RECORD_SIZE];

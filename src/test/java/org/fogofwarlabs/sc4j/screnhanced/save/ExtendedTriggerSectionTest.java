@@ -28,22 +28,27 @@ final class ExtendedTriggerSectionTest {
      */
     private static final int RECORD_COUNT = WORD_RECORD_COUNT + 2;
     /**
-     * The running records of player 1, and those it has before the read.
+     * The running records of player 1.
      */
     private static final int OTHER_RECORD_COUNT = 3;
+    /**
+     * The running records player 1 has before the read.
+     */
     private static final int REPLACED_RECORD_COUNT = 1;
+
     /**
      * The amount DWORD of the first condition of a {@code TRIG} record, which holds the record's index.
      */
     private static final int CONDITION_AMOUNT_OFFSET = 8;
     /**
-     * The initially-active bytes of the saved context.
-     */
-    private static final byte @NotNull [] INITIALLY_ACTIVE = {1, 0, 1, 0, 1, 0, 1, 0x7E};
-    /**
      * The size of the first section of the part: the initially-active bytes and the DWORD record counts.
      */
     private static final int HEADER_SIZE = PlayerTable.PLAYABLE_PLAYER_SLOTS + PlayerTable.PLAYABLE_PLAYER_SLOTS * Integer.BYTES;
+
+    /**
+     * The initially-active bytes of the saved context.
+     */
+    private static final byte @NotNull [] INITIALLY_ACTIVE = {1, 0, 1, 0, 1, 0, 1, 0x7E};
 
     private static @NotNull ScrTriggerContext createContext() {
         Player[] players = new Player[PlayerTable.PLAYABLE_PLAYER_SLOTS];
