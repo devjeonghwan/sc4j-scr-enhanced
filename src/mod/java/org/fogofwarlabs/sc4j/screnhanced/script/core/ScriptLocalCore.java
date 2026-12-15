@@ -7,6 +7,7 @@ import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.ButtonSetIds;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrCameraInput;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrCameraZoom;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrPauseRequester;
 import org.fogofwarlabs.sc4j.scr.game.presentation.*;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.LocalView;
@@ -15,6 +16,7 @@ import org.fogofwarlabs.sc4j.screnhanced.script.input.ScriptInputKind;
 import org.fogofwarlabs.sc4j.screnhanced.script.input.ScriptLocalInput;
 import org.fogofwarlabs.sc4j.screnhanced.script.sync.ScriptValueUtils;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -35,6 +37,13 @@ import java.util.Map;
  * empty slot). {@code setScreenPosition(x, y)} moves the local screen's top left at once, as the camera move of Center View does
  * ({@link LocalView#moveScreen}), and returns {@code false} while the view or its display geometry is unknown; it changes no game state. While
  * the local code's effects are held back ({@link ScriptGame#isEffectsHeldBack()}) it moves nothing and returns whether the view is known.
+ * <p>
+ * The camera zoom of the client that shows the game ({@link ScrCameraZoom}), relative to the native scale: {@code isZoomKnown()} (the client
+ * shows the game in a game view that has a size), {@code getZoom()}, {@code getMinimumZoom()} and {@code getMaximumZoom()} ({@code 0} while
+ * unknown), and {@code setZoom(zoom, durationMilliseconds)}, which zooms about the middle of the game screen within the limits, at once for
+ * {@code 0} and eased over the duration otherwise, and returns {@code false} while the zoom is unknown; it changes no game state. The camera lock
+ * of the zoom does not block it, and the player's own zoom stops an eased zoom. While the local code's effects are held back it zooms nothing and
+ * returns whether the zoom is known.
  * <p>
  * The camera lock: {@code setCameraInputEnabled(input, enabled)} lets a kind of the local player's camera input move the camera or blocks it,
  * and {@code isCameraInputEnabled(input)} tells which, by the ids of {@link ScrCameraInput} ({@code 0} the edge scroll, {@code 1} the key
@@ -292,6 +301,9 @@ final class ScriptLocalCore {
 
             return this.scriptGame.isEffectsHeldBack() ? view.isKnown() : view.moveScreen(x, y);
         });
+
+        this.defineZoomFunctions(namespace);
+
         namespace.define("isCameraInputEnabled", 1, call -> {
             this.scriptGame.checkLocal();
 
@@ -371,6 +383,60 @@ final class ScriptLocalCore {
     }
 
     /**
+     * Defines the functions of {@code core.local} over the camera zoom.
+     */
+    private void defineZoomFunctions(@NotNull ScriptCoreNamespace namespace) {
+        namespace.define("isZoomKnown", 0, call -> {
+            this.scriptGame.checkLocal();
+
+            return this.findKnownZoom() != null;
+        });
+        namespace.define("getZoom", 0, call -> {
+            this.scriptGame.checkLocal();
+
+            ScrCameraZoom zoom = this.findKnownZoom();
+
+            return zoom == null ? 0.0 : (double) zoom.getZoom();
+        });
+        namespace.define("getMinimumZoom", 0, call -> {
+            this.scriptGame.checkLocal();
+
+            ScrCameraZoom zoom = this.findKnownZoom();
+
+            return zoom == null ? 0.0 : (double) zoom.getMinimumZoom();
+        });
+        namespace.define("getMaximumZoom", 0, call -> {
+            this.scriptGame.checkLocal();
+
+            ScrCameraZoom zoom = this.findKnownZoom();
+
+            return zoom == null ? 0.0 : (double) zoom.getMaximumZoom();
+        });
+        namespace.define("setZoom", 2, call -> {
+            this.scriptGame.checkLocal();
+
+            double value = ScriptCoreUtils.readDouble(call, 0);
+            double duration = ScriptCoreUtils.readDouble(call, 1);
+
+            if (value <= 0) {
+                throw ScriptCoreException.newRangeError("The zoom {0} is not positive.", value);
+            }
+
+            if (duration < 0) {
+                throw ScriptCoreException.newRangeError("The zoom duration {0} is negative.", duration);
+            }
+
+            ScrCameraZoom zoom = this.findKnownZoom();
+
+            if (zoom != null && !this.scriptGame.isEffectsHeldBack()) {
+                zoom.setZoom((float) Math.clamp(value, zoom.getMinimumZoom(), zoom.getMaximumZoom()), Math.round(duration));
+            }
+
+            return zoom != null;
+        });
+    }
+
+    /**
      * Defines the functions of {@code core.local} over the local command card.
      */
     private void defineCommandCardFunctions(@NotNull ScriptCoreNamespace namespace) {
@@ -426,5 +492,14 @@ final class ScriptLocalCore {
 
     private @NotNull InterfaceLink getInterfaceLink() {
         return this.scriptGame.getGame().getInterfaceLink();
+    }
+
+    /**
+     * Finds the camera zoom of the client while it is known.
+     */
+    private @Nullable ScrCameraZoom findKnownZoom() {
+        ScrCameraZoom zoom = this.getInterfaceLink().getCameraZoom();
+
+        return zoom != null && zoom.isKnown() ? zoom : null;
     }
 }

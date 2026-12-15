@@ -5900,6 +5900,42 @@ interface Local {
     /**
      * Local code only.
      *
+     * @returns the zoom of the local game view relative to the native scale: 1 the native scale, 2 twice as near, 0.5 twice as far; null while the
+     *          client shows no game view
+     */
+    getZoom(): number | null;
+
+    /**
+     * Local code only.
+     *
+     * @returns the smallest zoom of the local game view, at which it still shows only the map, at most 1; it changes with the window size; null
+     *          while the zoom is unknown
+     */
+    getMinimumZoom(): number | null;
+
+    /**
+     * Local code only.
+     *
+     * @returns the largest zoom of the local game view; it changes with the window size; null while the zoom is unknown
+     */
+    getMaximumZoom(): number | null;
+
+    /**
+     * Zooms the local game view about the middle of the game screen, kept within {@link Local.getMinimumZoom} and {@link Local.getMaximumZoom}; the
+     * other players' views stay. With a duration the zoom eases over it in real time, slow at its start and its end; a new call replaces it, and
+     * the player's own zoom (the mouse wheel after {@code /zoom on}, {@code /zoom <percent>}, {@code /zoom reset}) stops it. The zoom needs no
+     * {@code /zoom on}, and locking {@link CameraInput.Zoom} does not block it: the lock keeps the player from changing the script's zoom. The zoom
+     * stays when the script stops. Local code only.
+     *
+     * @param zoom     the zoom relative to the native scale; a number that is not finite throws a TypeError, one that is not positive a RangeError
+     * @param duration the duration in milliseconds, 0 or left out for at once; a negative number throws a RangeError
+     * @returns false while the zoom is unknown
+     */
+    setZoom(zoom: number, duration?: number): boolean;
+
+    /**
+     * Local code only.
+     *
      * @param input the kind of camera input
      * @returns false while local code locks the input, true otherwise; every input starts enabled
      */
@@ -5908,7 +5944,8 @@ interface Local {
     /**
      * Lets a kind of the local player's camera input move the camera or locks it, on this machine only: a call in every player's local code
      * locks every player's camera. The lock stays as last set when the script stops and holds in replays too ({@link Local.isReplay}). The
-     * triggers' Center View and {@link Local.setScreenPosition} still move the camera, and the player's own scroll settings stay as they are.
+     * triggers' Center View, {@link Local.setScreenPosition} and {@link Local.setZoom} still move the camera, and the player's own scroll settings
+     * stay as they are.
      * Local code only.
      *
      * @param input   the kind of camera input
