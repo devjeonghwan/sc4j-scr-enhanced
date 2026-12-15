@@ -71,7 +71,6 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
     private static final int BYTE_SHIFT = 8;
     private static final int BYTE_MASK = 0xFF;
 
-    private static final int TABLE_ROW_SIZE = 2;
     private static final int TRANSPARENCY_PAIR_SIZE = 2;
 
     /**
@@ -417,10 +416,10 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
      * @param memory the read-only view of the address space
      */
     private void observeConsoleAreas(@NotNull ClassicMemoryView memory) {
-        for (int row = 0; row < ClassicConsoleAreaStructure.TABLES.length; row += TABLE_ROW_SIZE) {
-            byte[] table = new byte[ClassicConsoleAreaStructure.TABLES[row + 1]];
+        for (ClassicConsoleAreaStructure.Table area : ClassicConsoleAreaStructure.TABLES) {
+            byte[] table = new byte[area.getSize()];
 
-            if (memory.read(ClassicConsoleAreaStructure.TABLES[row], table, 0, table.length) != table.length) {
+            if (memory.read(area.getAddress(), table, 0, table.length) != table.length) {
                 continue;
             }
 

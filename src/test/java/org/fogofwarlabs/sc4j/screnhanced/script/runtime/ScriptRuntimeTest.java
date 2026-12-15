@@ -1,6 +1,5 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
-import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.*;
 import org.fogofwarlabs.sc4j.screnhanced.script.input.ScriptLocalInput;
 import org.jetbrains.annotations.NotNull;
@@ -1136,7 +1135,7 @@ final class ScriptRuntimeTest {
             Assertions.assertThrows(IllegalStateException.class, () -> runtime.runFrame(1));
             Assertions.assertTrue(runtime.isStopped());
             Assertions.assertThrows(IllegalArgumentException.class,
-                                    () -> ScriptRuntime.create(TestWorkUtils.getScope(),
+                                    () -> ScriptRuntime.create(TestScriptHostUtils.getHost(),
                                                                scriptPackage, ScriptRuntimeScenario.createGame(), ScriptResources.EMPTY,
                                                                ScriptRuntimeScenario.SEED, 0, scenario));
         }

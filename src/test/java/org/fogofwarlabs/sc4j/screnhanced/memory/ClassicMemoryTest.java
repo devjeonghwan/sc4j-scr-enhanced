@@ -74,7 +74,6 @@ final class ClassicMemoryTest {
     private static final int AREA_TOP = 1;
     private static final int AREA_WIDTH = 2;
     private static final int AREA_HEIGHT = 3;
-    private static final int CONSOLE_AREA_TABLE_ROW_SIZE = 2;
 
     /**
      * The first bytes of the installed resource icons of the tests.
@@ -116,11 +115,10 @@ final class ClassicMemoryTest {
     private static @NotNull ClassicAddressSpace createMachineSpace(int filledTable, byte @NotNull [] filledBytes) {
         List<ClassicStorageRegion> tables = new ArrayList<>();
 
-        for (int row = 0; row < ClassicConsoleAreaStructure.TABLES.length; row += CONSOLE_AREA_TABLE_ROW_SIZE) {
-            int table = ClassicConsoleAreaStructure.TABLES[row];
-            byte[] bytes = table == filledTable ? filledBytes : new byte[ClassicConsoleAreaStructure.TABLES[row + 1]];
+        for (ClassicConsoleAreaStructure.Table table : ClassicConsoleAreaStructure.TABLES) {
+            byte[] bytes = table.getAddress() == filledTable ? filledBytes : new byte[table.getSize()];
 
-            tables.add(ClassicStorageRegion.createMachineEmulatorStorageRegion(table, bytes));
+            tables.add(ClassicStorageRegion.createMachineEmulatorStorageRegion(table.getAddress(), bytes));
         }
 
         return createSpace(tables);

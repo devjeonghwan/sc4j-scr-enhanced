@@ -1,6 +1,5 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -25,7 +24,7 @@ final class ScriptCheckUtilsTest {
     private static @NotNull List<String> check(@NotNull Path folder, @NotNull Map<String, String> files) throws IOException {
         ScriptMapScenario.writeFolder(folder, files);
 
-        return ScriptCheckUtils.check(TestWorkUtils.getScope(), folder).stream().map(ScriptFinding::toString).toList();
+        return ScriptCheckUtils.check(TestScriptHostUtils.getHost(), folder).stream().map(ScriptFinding::toString).toList();
     }
 
     /**
@@ -45,7 +44,7 @@ final class ScriptCheckUtilsTest {
     }
 
     private static int runCheckCommand(@NotNull Path folder) {
-        return ScriptTool.run(TestWorkUtils.getScope(), new String[]{ScriptTool.CHECK_COMMAND, folder.toString()},
+        return ScriptTool.run(TestScriptHostUtils.getHost(), new String[]{ScriptTool.CHECK_COMMAND, folder.toString()},
                               new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
                               new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
     }
@@ -301,7 +300,7 @@ final class ScriptCheckUtilsTest {
     void check_should_fail_for_a_path_that_is_no_folder(@TempDir @NotNull Path folder) throws IOException {
         Path file = Files.writeString(folder.resolve("main.js"), "");
 
-        Assertions.assertThrows(IOException.class, () -> ScriptCheckUtils.check(TestWorkUtils.getScope(), file));
+        Assertions.assertThrows(IOException.class, () -> ScriptCheckUtils.check(TestScriptHostUtils.getHost(), file));
         Assertions.assertEquals(1, runCheckCommand(file));
     }
 }

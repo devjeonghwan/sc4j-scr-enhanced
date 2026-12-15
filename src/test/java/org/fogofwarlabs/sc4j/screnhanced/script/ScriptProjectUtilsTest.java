@@ -392,7 +392,7 @@ final class ScriptProjectUtilsTest {
         Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, MAP_TILESET, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
         ScriptLogOutput logOutput = (level, moduleName, message) -> messages.add(level == LogLevel.INFO ? message : level + " " + message);
 
-        try (ScriptRuntime runtime = ScriptRuntime.create(TestWorkUtils.getScope(),
+        try (ScriptRuntime runtime = ScriptRuntime.create(TestScriptHostUtils.getHost(),
                                                           scriptPackage, game, ScriptResources.EMPTY, SEED, ScriptRuntime.STEP_LIMIT, logOutput)) {
             runtime.start();
         }
@@ -552,7 +552,8 @@ final class ScriptProjectUtilsTest {
         Assertions.assertEquals(true, options.get("checkJs"));
         Assertions.assertEquals(List.of(ScriptProjectUtils.CORE_DECLARATIONS_FILE_NAME, ScriptProjectUtils.DECLARATIONS_FILE_NAME, "**/*.js"),
                                 jsconfig.get("include"));
-        Assertions.assertEquals(List.of(), ScriptCheckUtils.check(TestWorkUtils.getScope(), project).stream().map(ScriptFinding::toString).toList());
+        Assertions.assertEquals(List.of(),
+                                ScriptCheckUtils.check(TestScriptHostUtils.getHost(), project).stream().map(ScriptFinding::toString).toList());
 
         try (Stream<Path> files = Files.list(project)) {
             Assertions.assertEquals(Set.of(ScriptManifest.FILE_NAME, ScriptProjectUtils.MAIN_FILE_NAME, ScriptProjectUtils.JSCONFIG_FILE_NAME,
@@ -639,7 +640,7 @@ final class ScriptProjectUtilsTest {
 
         Map<?, ?> options = (Map<?, ?>) ((Map<?, ?>) JsonReader.parse(Files.readAllBytes(project.resolve(ScriptProjectUtils.TSCONFIG_FILE_NAME))))
                 .get("compilerOptions");
-        List<String> messages = ScriptCheckUtils.check(TestWorkUtils.getScope(), scriptFolder).stream().map(ScriptFinding::getMessage).toList();
+        List<String> messages = ScriptCheckUtils.check(TestScriptHostUtils.getHost(), scriptFolder).stream().map(ScriptFinding::getMessage).toList();
 
         Assertions.assertEquals(1, messages.size(), messages::toString);
         Assertions.assertTrue(messages.getFirst().contains("compile TypeScript with module " + options.get("module")), messages::toString);

@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.LocalActionJournal;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
@@ -81,13 +82,14 @@ public final class ScriptGame {
     /**
      * Creates a {@link ScriptGame} instance for a game with the {@code core} namespace and its functions.
      *
+     * @param work      the work scope that the image replacements parse their anims in
      * @param game      the game
      * @param resources the resources of the map
      * @return the created {@link ScriptGame} instance
      */
-    public static @NotNull ScriptGame create(@NotNull Game game, @NotNull ScriptResources resources) {
+    public static @NotNull ScriptGame create(@NotNull WorkScope work, @NotNull Game game, @NotNull ScriptResources resources) {
         ScriptCoreNamespace core = new ScriptCoreNamespace(CORE_NAME);
-        ScriptGame scriptGame = new ScriptGame(game, core);
+        ScriptGame scriptGame = new ScriptGame(work, game, core);
         ScriptUnitCore unitCore = new ScriptUnitCore(scriptGame);
         ScriptSpriteCore spriteCore = new ScriptSpriteCore(scriptGame);
         ScriptGraphicsCore graphicsCore = new ScriptGraphicsCore(scriptGame, unitCore, spriteCore, resources);
@@ -198,14 +200,16 @@ public final class ScriptGame {
      * without key input while the triggers pause the game, with the pointer recentred at their resume and the native fog level of explored
      * tiles, neither read-only nor local.
      *
+     * @param work the work scope that the image replacements parse their anims in
      * @param game the game
      * @param core the {@code core} namespace
      */
-    private ScriptGame(@NotNull Game game, @NotNull ScriptCoreNamespace core) {
+    private ScriptGame(@NotNull WorkScope work, @NotNull Game game, @NotNull ScriptCoreNamespace core) {
         this.game = game;
         this.core = core;
 
-        this.imageReplacements   = new ImageReplacements(() -> game.getUnitSystem().getUnitPool(), () -> game.getSpriteSystem().getSpritePool(),
+        this.imageReplacements   = new ImageReplacements(work,
+                                                         () -> game.getUnitSystem().getUnitPool(), () -> game.getSpriteSystem().getSpritePool(),
                                                          game::getCurrentFrame, countImageTypes(game), imageTypeId -> {
             GameData gameData = game.getGameData();
 

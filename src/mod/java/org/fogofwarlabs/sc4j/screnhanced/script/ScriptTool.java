@@ -2,7 +2,6 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.binary.LittleEndianUtils;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
-import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.base.work.WorkService;
 import org.fogofwarlabs.sc4j.base.work.WorkSettings;
 import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
@@ -153,15 +152,15 @@ public final class ScriptTool {
     private static final long WATCH_INTERVAL_MILLISECONDS = 500;
 
     /**
-     * Runs one command in a work service of its own and exits with its exit code.
+     * Runs one command with a script host in a work service of its own and exits with its exit code.
      *
      * @param arguments the command and its arguments
      */
     public static void main(@NotNull String @NotNull [] arguments) {
         int exit;
 
-        try (WorkService work = WorkService.create(WorkSettings.createDefault())) {
-            exit = run(work.getRoot(), arguments, System.out, System.err);
+        try (WorkService work = WorkService.create(WorkSettings.createDefault()); ScriptHost host = new ScriptHost(work.getRoot())) {
+            exit = run(host, arguments, System.out, System.err);
         }
 
         System.exit(exit);
@@ -170,27 +169,27 @@ public final class ScriptTool {
     /**
      * Runs one command; {@value #RUN_COMMAND} starts the runtime process with {@link ProcessBuilder#start()}.
      *
-     * @param work      the work scope of the command's threads, such as the mod run's scope
+     * @param host      the script host that creates the script machines of the command
      * @param arguments the command and its arguments
      * @param output    the stream of the result lines
      * @param errors    the stream of the failure messages
      * @return {@code 0} if the command ran ({@value #CHECK_COMMAND}: found no error; {@value #RUN_COMMAND}: the game ended normally), {@code 1} otherwise
      */
-    public static int run(@NotNull WorkScope work, @NotNull String @NotNull [] arguments, @NotNull PrintStream output, @NotNull PrintStream errors) {
-        return run(work, arguments, output, errors, ProcessBuilder::start);
+    public static int run(@NotNull ScriptHost host, @NotNull String @NotNull [] arguments, @NotNull PrintStream output, @NotNull PrintStream errors) {
+        return run(host, arguments, output, errors, ProcessBuilder::start);
     }
 
     /**
      * Runs one command.
      *
-     * @param work      the work scope of the command's threads, such as the mod run's scope
+     * @param host      the script host that creates the script machines of the command
      * @param arguments the command and its arguments
      * @param output    the stream of the result lines
      * @param errors    the stream of the failure messages
      * @param starter   starts the runtime process of {@value #RUN_COMMAND}
      * @return {@code 0} if the command ran ({@value #CHECK_COMMAND}: found no error; {@value #RUN_COMMAND}: the game ended normally), {@code 1} otherwise
      */
-    public static int run(@NotNull WorkScope work, @NotNull String @NotNull [] arguments,
+    public static int run(@NotNull ScriptHost host, @NotNull String @NotNull [] arguments,
                           @NotNull PrintStream output, @NotNull PrintStream errors,
                           @NotNull ScriptRunner.ProcessStarter starter) {
         try {
@@ -202,7 +201,7 @@ public final class ScriptTool {
 
             return switch (arguments[COMMAND_ARGUMENT]) {
                 case INIT_COMMAND -> runInit(arguments, path, output);
-                case CHECK_COMMAND -> runCheck(work, arguments, path, output);
+                case CHECK_COMMAND -> runCheck(host, arguments, path, output);
                 case PACK_COMMAND -> runPack(arguments, requireMap(path), output);
                 case UNPACK_COMMAND -> runUnpack(arguments, requireMap(path), output);
                 case TRACE_COMMAND -> runTrace(arguments, path, output);
@@ -254,10 +253,10 @@ public final class ScriptTool {
         return SUCCESS_EXIT;
     }
 
-    private static int runCheck(@NotNull WorkScope work, @NotNull String @NotNull [] arguments, @NotNull Path folder, @NotNull PrintStream output) throws IOException {
+    private static int runCheck(@NotNull ScriptHost host, @NotNull String @NotNull [] arguments, @NotNull Path folder, @NotNull PrintStream output) throws IOException {
         readOptions(arguments, List.of(), List.of(), List.of());
 
-        List<ScriptFinding> findings = ScriptCheckUtils.check(work, folder);
+        List<ScriptFinding> findings = ScriptCheckUtils.check(host, folder);
 
         for (ScriptFinding finding : findings) {
             output.println(finding);

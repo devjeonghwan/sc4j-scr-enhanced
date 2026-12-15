@@ -2,10 +2,10 @@ package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.work.WorkLane;
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.TextureSheet;
 import org.fogofwarlabs.sc4j.scr.data.format.image.AnimFile;
 import org.fogofwarlabs.sc4j.scr.data.resource.importer.AnimTextureUtils;
-import org.fogofwarlabs.sc4j.screnhanced.ModWorkUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -54,48 +54,38 @@ final class EmbeddedAnim {
 
     /**
      * The parsed sheets of one game, bounded by their bytes: past the budget, the anim used least recently drops its sheet and reads its bytes
-     * again on its next use. Its parser runs the parses of its anims one at a time on the background lane of the mod run's work scope
-     * ({@link ModWorkUtils#requireWork()}), taken at the first parse and again at the first parse after that scope closed.
+     * again on its next use. Its parser runs the parses of its anims one at a time ({@link EmbeddedAnim#createParser}).
      */
     static final class Cache {
+        private final @NotNull WorkLane parser;
         private final long budget;
-        private final @NotNull SequencedMap<EmbeddedAnim, Long> sizes;
 
+        private final @NotNull SequencedMap<EmbeddedAnim, Long> sizes;
         private long size;
-        private @Nullable WorkLane parser;
 
         /**
          * Creates a {@link Cache} instance.
          *
+         * @param parser the serial lane that parses the anims ({@link EmbeddedAnim#createParser})
          * @param budget the bytes of parsed sheets kept
          */
-        Cache(long budget) {
+        Cache(@NotNull WorkLane parser, long budget) {
+            this.parser = parser;
             this.budget = budget;
-            this.sizes  = new LinkedHashMap<>();
 
-            this.size   = 0;
-            this.parser = null;
+            this.sizes = new LinkedHashMap<>();
+            this.size  = 0;
         }
 
         /**
          * Runs a parse on the cache's parser.
          *
          * @param parse the parse
-         * @return the future of the parsed sheet, or {@code null} if SC:R Enhanced has no open work scope of a mod run
+         * @return the future of the parsed sheet
+         * @throws IllegalStateException if the work scope of the parser is closed
          */
-        private @Nullable Future<TextureSheet> submit(@NotNull Callable<TextureSheet> parse) {
-            try {
-                WorkLane lane = this.parser;
-
-                if (lane == null || lane.getScope().isClosed()) {
-                    lane        = ModWorkUtils.requireWork().getBackground().createSerial(PARSER_NAME);
-                    this.parser = lane;
-                }
-
-                return lane.submit(PARSER_NAME, parse);
-            } catch (IllegalStateException exception) {
-                return null;
-            }
+        private @NotNull Future<TextureSheet> submit(@NotNull Callable<TextureSheet> parse) {
+            return this.parser.submit(PARSER_NAME, parse);
         }
 
         /**
@@ -125,6 +115,16 @@ final class EmbeddedAnim {
                 this.size -= previous;
             }
         }
+    }
+
+    /**
+     * Creates the serial lane that parses the anims of the caches of one owner, on the background lane of a work scope.
+     *
+     * @param work the work scope the parses run in
+     * @return the created {@link WorkLane} instance
+     */
+    static @NotNull WorkLane createParser(@NotNull WorkScope work) {
+        return work.getBackground().createSerial(PARSER_NAME);
     }
 
     /**
@@ -268,10 +268,10 @@ final class EmbeddedAnim {
     }
 
     /**
-     * Finds the anim's texture sheet: the sheet parsed last, reading and parsing the bytes again first if they were written since. A parse the
-     * cache's parser cannot run, without an open work scope of a mod run, runs at a later use.
+     * Finds the anim's texture sheet: the sheet parsed last, reading and parsing the bytes again first if they were written since.
      *
      * @return the texture sheet, or {@code null} until one is ready or when the bytes are no anim
+     * @throws IllegalStateException if the work scope of the cache's parser is closed
      */
     @Nullable TextureSheet findSheet() {
         Future<TextureSheet> current = this.parsing;
@@ -294,7 +294,7 @@ final class EmbeddedAnim {
 
         if (this.changed && this.parsing == null && this.builder != null) {
             this.parsing = this.cache.submit(this::build);
-            this.changed = this.parsing == null;
+            this.changed = false;
         } else if (this.changed && this.parsing == null) {
             byte[] data = this.read();
 
@@ -303,12 +303,9 @@ final class EmbeddedAnim {
                 this.sheet   = null;
                 this.cache.remove(this);
             } else {
-                this.parsing = this.cache.submit(() -> parse(data));
-
-                if (this.parsing != null) {
-                    this.changed    = false;
-                    this.parsedSize = data.length;
-                }
+                this.parsing    = this.cache.submit(() -> parse(data));
+                this.changed    = false;
+                this.parsedSize = data.length;
             }
         }
 

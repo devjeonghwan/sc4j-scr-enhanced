@@ -14,6 +14,7 @@ import org.fogofwarlabs.sc4j.scr.game.test.RunningGameScenario;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptManifest;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
+import org.fogofwarlabs.sc4j.screnhanced.script.TestScriptHostUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -81,7 +82,7 @@ final class InspectedGameScenario implements AutoCloseable {
         this.live        = live;
 
         this.inspector = new ScriptGameInspector(TestWorkUtils.getScope());
-        this.runtime   = ScriptRuntime.create(TestWorkUtils.getScope(),
+        this.runtime   = ScriptRuntime.create(TestScriptHostUtils.getHost(),
                                               scriptPackage, this.getGame(), ScriptResources.EMPTY, SCRIPT_SEED, ScriptRuntime.STEP_LIMIT,
                                               this.inspector.createLogOutput(this.getGame()), true);
         this.port      = this.inspector.getInspector().start(0);

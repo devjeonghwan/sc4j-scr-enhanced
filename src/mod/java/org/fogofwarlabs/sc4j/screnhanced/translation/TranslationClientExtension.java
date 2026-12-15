@@ -38,6 +38,8 @@ public final class TranslationClientExtension implements ScrClientExtension {
     }
 
     /**
+     * Creates the presenter of the client's texts, once, when the mod registers its client.
+     * <p>
      * Creates the text translation of the run.
      *
      * @param context the context of the mod, with its settings and the run's translator

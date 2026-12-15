@@ -1063,22 +1063,23 @@ final class ScriptSimulationPluginTest {
     @Test
     void a_single_player_game_runs_the_debug_build_while_the_devtools_console_runs(@NotNull InstallationTestResources resources,
                                                                                    @TempDir @NotNull Path folder) throws IOException {
-        ScriptInspector inspector = ScriptGameInspector.getShared().getInspector();
-        boolean running = inspector.isRunning();
-
-        if (!running) {
-            inspector.start(0);
-        }
-
         try (ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, "var frames = 0;")) {
-            scenario.stepFrames(2);
-
             ScriptSimulationPlugin plugin = Objects.requireNonNull(ScriptMapGameScenario.findPlugin(scenario.getGame()));
+            ScriptInspector inspector = plugin.getRuntime().getHost().getInspector().getInspector();
+            boolean running = inspector.isRunning();
 
-            Assertions.assertNotNull(plugin.getRuntime().getConsole());
-        } finally {
             if (!running) {
-                inspector.stop();
+                inspector.start(0);
+            }
+
+            try {
+                scenario.stepFrames(2);
+
+                Assertions.assertNotNull(plugin.getRuntime().getConsole());
+            } finally {
+                if (!running) {
+                    inspector.stop();
+                }
             }
         }
     }
@@ -1086,32 +1087,33 @@ final class ScriptSimulationPluginTest {
     @Test
     void a_multiplayer_game_runs_the_release_build_while_the_devtools_console_runs(@NotNull InstallationTestResources resources,
                                                                                    @TempDir @NotNull Path folder) throws IOException {
-        ScriptInspector inspector = ScriptGameInspector.getShared().getInspector();
-        boolean running = inspector.isRunning();
-
-        if (!running) {
-            inspector.start(0);
-        }
-
         try (ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, "var frames = 0;")) {
             Game game = scenario.getGame();
-            ScrTriggerContext triggers = Objects.requireNonNull(game.getTriggerContext());
-            int[] controls = new int[ScrTriggerContext.CONTROL_COUNT];
-
-            // Marks the trigger context as a multiplayer session from the start.
-            controls[ScrTriggerContext.CONTROL_MULTIPLAYER_SESSION] = 1;
-            controls[ScrTriggerContext.CONTROL_LOCAL_PLAYER]        = triggers.getLocalPlayer();
-
-            triggers.initializeEvaluation(game.getPlayerTable().requireUnitAccounting(), game.getPlayerTable().requirePlayerRelations(), controls);
-            scenario.stepFrames(2);
-
             ScriptSimulationPlugin plugin = Objects.requireNonNull(ScriptMapGameScenario.findPlugin(game));
+            ScriptInspector inspector = plugin.getRuntime().getHost().getInspector().getInspector();
+            boolean running = inspector.isRunning();
 
-            Assertions.assertFalse(ScriptGameInspector.isInspectable(game));
-            Assertions.assertNull(plugin.getRuntime().getConsole());
-        } finally {
             if (!running) {
-                inspector.stop();
+                inspector.start(0);
+            }
+
+            try {
+                ScrTriggerContext triggers = Objects.requireNonNull(game.getTriggerContext());
+                int[] controls = new int[ScrTriggerContext.CONTROL_COUNT];
+
+                // Marks the trigger context as a multiplayer session from the start.
+                controls[ScrTriggerContext.CONTROL_MULTIPLAYER_SESSION] = 1;
+                controls[ScrTriggerContext.CONTROL_LOCAL_PLAYER]        = triggers.getLocalPlayer();
+
+                triggers.initializeEvaluation(game.getPlayerTable().requireUnitAccounting(), game.getPlayerTable().requirePlayerRelations(), controls);
+                scenario.stepFrames(2);
+
+                Assertions.assertFalse(ScriptGameInspector.isInspectable(game));
+                Assertions.assertNull(plugin.getRuntime().getConsole());
+            } finally {
+                if (!running) {
+                    inspector.stop();
+                }
             }
         }
     }

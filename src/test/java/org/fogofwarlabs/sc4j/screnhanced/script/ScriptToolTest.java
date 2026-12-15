@@ -1,7 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.json.JsonReader;
-import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
@@ -61,7 +60,7 @@ final class ScriptToolTest {
     }
 
     private static int runTool(@NotNull ByteArrayOutputStream output, @NotNull ByteArrayOutputStream errors, @NotNull String @NotNull ... arguments) {
-        return ScriptTool.run(TestWorkUtils.getScope(), arguments,
+        return ScriptTool.run(TestScriptHostUtils.getHost(), arguments,
                               new PrintStream(output, true, StandardCharsets.UTF_8), new PrintStream(errors, true, StandardCharsets.UTF_8));
     }
 

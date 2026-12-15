@@ -2,12 +2,13 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.log.Logger;
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.map.storage.MapFolders;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationExtension;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.state.GameSetup;
-import org.fogofwarlabs.sc4j.screnhanced.ModWorkUtils;
+import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +27,10 @@ import java.util.List;
  * manifest and the scripts from that section and the resources from a map file that holds every referenced resource: the first one found in
  * the map folders of the install ({@link ScriptRunner#getMapFolders}). A trailer or section that cannot be read, or a replay whose resources
  * no map holds, fails the game with the reason.
+ * <p>
+ * Each run of the mod has one script host ({@link ScriptHost}), which the extension opens with the run and closes with it: the plugins of the
+ * run's games create their script machines with it and share its DevTools console, whose server starts with the run when the system property
+ * {@value ScriptGameInspector#PORT_PROPERTY} names a port ({@link ScriptGameInspector#startRequestedServer()}).
  */
 public final class ScriptSimulationExtension implements ScrSimulationExtension {
     private static final @NotNull Logger LOGGER = Logger.of(ScriptSimulationExtension.class);
@@ -52,16 +57,58 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
 
 
     /**
+     * The script host of the open run, {@code null} while no run is open.
+     */
+    private volatile @Nullable ScriptHost host;
+
+    /**
      * The map file whose resources a replay read last, kept for the next game of the same replay.
      */
     private @Nullable LoadedMap lastMap;
 
     /**
-     * Creates a {@link ScriptSimulationExtension} instance that has read no map file.
+     * Creates a {@link ScriptSimulationExtension} instance without an open run that has read no map file.
      */
     public ScriptSimulationExtension() {
+        this.host = null;
+
         this.lastMap = null;
     }
+
+    /**
+     * Called once when a run of the mod opens, before the run creates a game. The tasks and threads that the extension and its plugins start
+     * for the run belong in the run's work scope, which closes after the run.
+     * <p>
+     * Opens the script host of the run and starts the server of its DevTools console when the system property
+     * {@value ScriptGameInspector#PORT_PROPERTY} names a port.
+     *
+     * @param work the work scope of the run
+     */
+    @Override
+    public void onRunOpened(@NotNull WorkScope work) {
+        ScriptHost opened = new ScriptHost(work);
+
+        opened.getInspector().startRequestedServer();
+
+        this.host = opened;
+    }
+
+    /**
+     * Called once when the run of the mod closes, after its games and before its work scope closes.
+     * <p>
+     * Closes the script host of the run.
+     */
+    @Override
+    public void onRunClosed() {
+        ScriptHost opened = this.host;
+
+        if (opened != null) {
+            this.host = null;
+
+            opened.close();
+        }
+    }
+
 
     /**
      * Creates the extension's simulation plugin of a game, once, when the game's SC:R system attaches; the plugin lives as long as the game, so
@@ -72,7 +119,7 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      *
      * @param game the game, attached and not yet initialized
      * @return the created {@link ScriptSimulationPlugin} instance, or {@code null} if the game's map has no script trailer
-     * @throws IllegalStateException if the trailer or the replay section cannot be read, or no map file holds the resources of a replay
+     * @throws IllegalStateException if the trailer or the replay section cannot be read, no map file holds a replay's resources, or no run is open
      */
     @Override
     public @Nullable ScriptSimulationPlugin createPlugin(@NotNull Game game) {
@@ -89,7 +136,7 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
 
                 game.setReplaySection(ScriptStorageUtils.REPLAY_SECTION, ScriptStorageUtils.createReplaySection(trailer));
 
-                return new ScriptSimulationPlugin(ModWorkUtils.requireWork(), game, trailer.getScripts(), trailer.getResources());
+                return new ScriptSimulationPlugin(this.requireHost(), game, trailer.getScripts(), trailer.getResources());
             }
 
             byte[] section = setup.readReplaySection(ScriptStorageUtils.REPLAY_SECTION);
@@ -100,11 +147,26 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
 
             ScriptTrailer recorded = ScriptStorageUtils.readReplaySection(section);
 
-            return new ScriptSimulationPlugin(ModWorkUtils.requireWork(), game,
-                                              recorded.getScripts(), this.findMapResources(recorded.getResources()));
+            return new ScriptSimulationPlugin(this.requireHost(), game, recorded.getScripts(), this.findMapResources(recorded.getResources()));
         } catch (IOException exception) {
             throw Exceptions.newIllegalStateException(exception, "The map script of the game cannot be loaded: {0}", exception.getMessage());
         }
+    }
+
+    /**
+     * Returns the script host of the open run.
+     *
+     * @return the script host
+     * @throws IllegalStateException if no run of the mod is open
+     */
+    private @NotNull ScriptHost requireHost() {
+        ScriptHost opened = this.host;
+
+        if (opened == null) {
+            throw Exceptions.newIllegalStateException("The map script of the game needs an open run of the mod.");
+        }
+
+        return opened;
     }
 
     /**

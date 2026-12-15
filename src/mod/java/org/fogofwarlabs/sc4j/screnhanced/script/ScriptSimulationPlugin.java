@@ -1,6 +1,5 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
 import org.fogofwarlabs.sc4j.engine.state.StateHashContributor;
 import org.fogofwarlabs.sc4j.engine.state.StateScope;
@@ -65,17 +64,19 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     /**
      * Creates a {@link ScriptSimulationPlugin} instance whose script has not started.
      *
-     * @param work          the work scope of the script machines' threads and of the shared inspector ({@link ScriptGameInspector#getShared(WorkScope)})
+     * @param host          the script host of the run, which creates the script machine and holds the DevTools console of the run's games
      * @param game          the game
      * @param scriptPackage the script package of the game's scenario
      * @param resources     the resources of the game's map
      */
-    public ScriptSimulationPlugin(@NotNull WorkScope work, @NotNull Game game,
+    public ScriptSimulationPlugin(@NotNull ScriptHost host, @NotNull Game game,
                                   @NotNull ScriptPackage scriptPackage, @NotNull ScriptResources resources) {
         this.game      = game;
-        this.inspector = ScriptGameInspector.getShared(work);
-        this.runtime   = ScriptRuntime.create(work, scriptPackage, game, resources, Integer.toUnsignedLong(game.getSetup().getSeed()),
-                                              ScriptRuntime.STEP_LIMIT, this.inspector.createLogOutput(game));
+        this.inspector = host.getInspector();
+        this.runtime   = ScriptRuntime.create(host,
+                                              scriptPackage, game, resources,
+                                              Integer.toUnsignedLong(game.getSetup().getSeed()), ScriptRuntime.STEP_LIMIT,
+                                              this.inspector.createLogOutput(game));
 
         this.started   = false;
         this.lastFrame = 0;

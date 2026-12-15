@@ -4,6 +4,7 @@ import org.fogofwarlabs.sc4j.engine.resource.graphics.Palette;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.Picture;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.PixelLayer;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.sprite.Sprite;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImagePool;
@@ -123,7 +124,8 @@ final class ImageReplacementsTest {
         UnitPool pool = game.getUnitSystem().requireUnitPool();
         SpriteImagePool images = new SpriteImagePool(IMAGE_POOL_CAPACITY);
         int[] frame = {PLAY_START};
-        ImageReplacements replacements = new ImageReplacements(() -> pool, () -> null,
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(),
+                                                               () -> pool, () -> null,
                                                                () -> frame[0], IMAGE_TYPE_COUNT, imageType -> imageType == IMAGE_TYPE);
         Unit unit = allocateUnit(game, UNIT_INDEX, GENERATION);
         SpriteImage turning = addImage(images, unit, IMAGE_TYPE);
@@ -161,7 +163,8 @@ final class ImageReplacementsTest {
         Game game = createGame();
         UnitPool pool = game.getUnitSystem().requireUnitPool();
         SpriteImagePool images = new SpriteImagePool(IMAGE_POOL_CAPACITY);
-        ImageReplacements replacements = new ImageReplacements(() -> pool, () -> null, () -> PLAY_START, IMAGE_TYPE_COUNT, imageType -> false);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(),
+                                                               () -> pool, () -> null, () -> PLAY_START, IMAGE_TYPE_COUNT, imageType -> false);
         SpriteImage image = addImage(images, allocateUnit(game, UNIT_INDEX, GENERATION), IMAGE_TYPE);
 
         replacements.playImage(image, new int[]{4}, FRAME_TIME, true, null);
@@ -185,7 +188,8 @@ final class ImageReplacementsTest {
         UnitPool pool = game.getUnitSystem().requireUnitPool();
         SpriteImagePool images = new SpriteImagePool(IMAGE_POOL_CAPACITY);
         int[] frame = {0};
-        ImageReplacements replacements = new ImageReplacements(() -> pool, () -> null, () -> frame[0], IMAGE_TYPE_COUNT, imageType -> false);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(),
+                                                               () -> pool, () -> null, () -> frame[0], IMAGE_TYPE_COUNT, imageType -> false);
         SpriteImage image = addImage(images, allocateUnit(game, UNIT_INDEX, GENERATION), IMAGE_TYPE);
 
         replacements.setTypeAnimation(IMAGE_TYPE, new int[]{1, 2}, 4);
@@ -211,7 +215,8 @@ final class ImageReplacementsTest {
         Game game = createGame();
         UnitPool pool = game.getUnitSystem().requireUnitPool();
         SpriteImagePool images = new SpriteImagePool(IMAGE_POOL_CAPACITY);
-        ImageReplacements replacements = new ImageReplacements(() -> pool, () -> null, () -> 0, IMAGE_TYPE_COUNT, imageType -> false);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(),
+                                                               () -> pool, () -> null, () -> 0, IMAGE_TYPE_COUNT, imageType -> false);
         Unit unit = allocateUnit(game, UNIT_INDEX, GENERATION);
         Sprite sprite = unit.getSpriteOrNull();
         SpriteImage shadow = addImage(images, unit, OTHER_IMAGE_TYPE);
@@ -240,7 +245,7 @@ final class ImageReplacementsTest {
         Game game = createGame();
         UnitPool pool = game.getUnitSystem().requireUnitPool();
         SpriteImagePool images = new SpriteImagePool(IMAGE_POOL_CAPACITY);
-        ImageReplacements replacements = new ImageReplacements(() -> pool);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(), () -> pool);
         Unit unit = allocateUnit(game, UNIT_INDEX, GENERATION);
         Unit other = allocateUnit(game, OTHER_UNIT_INDEX, GENERATION);
         Sprite sprite = unit.getSpriteOrNull();
@@ -278,7 +283,8 @@ final class ImageReplacementsTest {
         UnitPool pool = game.getUnitSystem().requireUnitPool();
         SpritePool sprites = game.getSpriteSystem().requireSpritePool();
         SpriteImagePool images = new SpriteImagePool(IMAGE_POOL_CAPACITY);
-        ImageReplacements replacements = new ImageReplacements(() -> pool, () -> sprites, () -> 0, IMAGE_TYPE_COUNT, imageType -> false);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(),
+                                                               () -> pool, () -> sprites, () -> 0, IMAGE_TYPE_COUNT, imageType -> false);
         Unit unit = allocateUnit(game, UNIT_INDEX, GENERATION);
         Sprite sprite = sprites.allocate();
         Sprite remnant = sprites.allocate();
@@ -316,7 +322,7 @@ final class ImageReplacementsTest {
 
         System.arraycopy(grp, 0, data, PREFIX_SIZE, grp.length);
 
-        ImageGrp read = new ImageReplacements(() -> null).readGrp(data, PREFIX_SIZE, grp.length, "range.grp");
+        ImageGrp read = new ImageReplacements(TestWorkUtils.getScope(), () -> null).readGrp(data, PREFIX_SIZE, grp.length, "range.grp");
         SpriteSheet frame = read.getFrame(1);
 
         Assertions.assertEquals("range.grp", read.getName());
@@ -327,7 +333,7 @@ final class ImageReplacementsTest {
 
     @Test
     void read_grp_should_reject_bytes_that_are_no_grp_or_whose_frames_cannot_be_read() {
-        ImageReplacements replacements = new ImageReplacements(() -> null);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(), () -> null);
         byte[] zeros = new byte[ImageFileScenario.createGrp(0).length];
         byte[] outside = ImageFileScenario.createGrp(0);
 
@@ -341,7 +347,7 @@ final class ImageReplacementsTest {
 
     @Test
     void read_anim_should_read_the_scale_and_reject_malformed_anims() throws IOException {
-        ImageReplacements replacements = new ImageReplacements(() -> null);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(), () -> null);
         byte[] hd = ImageFileScenario.createAnim(ImageFileScenario.HD_SCALE);
         byte[] hd2 = ImageFileScenario.createAnim(ImageFileScenario.HD2_SCALE);
         byte[] broken = ImageFileScenario.createAnim(ImageFileScenario.HD_SCALE);
@@ -358,7 +364,7 @@ final class ImageReplacementsTest {
 
     @Test
     void image_graphics_draw_the_anim_of_the_drawn_scale_else_the_other_one() throws IOException {
-        ImageReplacements replacements = new ImageReplacements(() -> null);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(), () -> null);
         byte[] hdBytes = ImageFileScenario.createAnim(ImageFileScenario.HD_SCALE);
         byte[] hd2Bytes = ImageFileScenario.createAnim(ImageFileScenario.HD2_SCALE);
         ImageAnim hd = replacements.readAnim(hdBytes, 0, hdBytes.length, "unit.anim");
@@ -382,7 +388,7 @@ final class ImageReplacementsTest {
         Game game = createGame();
         UnitPool pool = game.getUnitSystem().requireUnitPool();
         SpriteImagePool images = new SpriteImagePool(IMAGE_POOL_CAPACITY);
-        ImageReplacements replacements = new ImageReplacements(() -> pool);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(), () -> pool);
         Unit unit = allocateUnit(game, UNIT_INDEX, GENERATION);
         Unit other = allocateUnit(game, OTHER_UNIT_INDEX, GENERATION);
         Unit subunit = allocateUnit(game, SUBUNIT_INDEX, GENERATION);
@@ -424,7 +430,7 @@ final class ImageReplacementsTest {
         Game game = createGame();
         UnitPool pool = game.getUnitSystem().requireUnitPool();
         SpriteImagePool images = new SpriteImagePool(IMAGE_POOL_CAPACITY);
-        ImageReplacements replacements = new ImageReplacements(() -> pool);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(), () -> pool);
         Unit unit = allocateUnit(game, UNIT_INDEX, GENERATION);
         SpriteImage image = addImage(images, unit, IMAGE_TYPE);
         ImageGraphics graphics = createGraphics(replacements);

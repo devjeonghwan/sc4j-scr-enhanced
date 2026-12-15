@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.content.ScrImages;
@@ -418,29 +419,32 @@ public final class ImageReplacements {
     /**
      * Creates an {@link ImageReplacements} instance without replacements over the native image types, whose plays stay at their first frame set.
      *
+     * @param work  the work scope that the anims are parsed in
      * @param units the game's unit pool, {@code null} before the game has one
      */
-    public ImageReplacements(@NotNull Supplier<@Nullable UnitPool> units) {
-        this(units, () -> null, () -> 0, ScrImages.COUNT, imageTypeId -> false);
+    public ImageReplacements(@NotNull WorkScope work, @NotNull Supplier<@Nullable UnitPool> units) {
+        this(work, units, () -> null, () -> 0, ScrImages.COUNT, imageTypeId -> false);
     }
 
     /**
      * Creates an {@link ImageReplacements} instance without replacements.
      *
+     * @param work           the work scope that the anims are parsed in
      * @param units          the game's unit pool, {@code null} before the game has one
      * @param sprites        the game's sprite pool, which holds the sprites of remains; {@code null} before the game has one
      * @param frames         the game's current frame, which times the plays
      * @param imageTypeCount the number of image types that take graphics, the native ones first
      * @param turning        tells whether an image type has Graphic Turns, which makes graphics of unknown frame sets turn
      */
-    public ImageReplacements(@NotNull Supplier<@Nullable UnitPool> units, @NotNull Supplier<@Nullable SpritePool> sprites,
+    public ImageReplacements(@NotNull WorkScope work,
+                             @NotNull Supplier<@Nullable UnitPool> units, @NotNull Supplier<@Nullable SpritePool> sprites,
                              @NotNull IntSupplier frames, int imageTypeCount, @NotNull IntPredicate turning) {
         this.units   = units;
         this.sprites = sprites;
         this.frames  = frames;
         this.turning = turning;
 
-        this.animations = new EmbeddedAnim.Cache(ClassicImageGraphics.ANIMATION_BUDGET);
+        this.animations = new EmbeddedAnim.Cache(EmbeddedAnim.createParser(work), ClassicImageGraphics.ANIMATION_BUDGET);
 
         this.typeGraphics     = new ImageGraphics[imageTypeCount];
         this.typeAnimations   = new Playback[imageTypeCount];

@@ -1,6 +1,5 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
-import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.*;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
@@ -61,7 +60,7 @@ final class TypeScriptOutputTest {
 
     @Test
     void check_should_find_nothing_in_the_compiled_output() throws IOException, URISyntaxException {
-        Assertions.assertEquals(List.of(), ScriptCheckUtils.check(TestWorkUtils.getScope(), getScriptFolder()));
+        Assertions.assertEquals(List.of(), ScriptCheckUtils.check(TestScriptHostUtils.getHost(), getScriptFolder()));
     }
 
     @Test

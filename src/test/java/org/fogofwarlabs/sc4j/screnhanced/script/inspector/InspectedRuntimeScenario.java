@@ -7,6 +7,7 @@ import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptManifest;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
+import org.fogofwarlabs.sc4j.screnhanced.script.TestScriptHostUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
 
@@ -76,7 +77,7 @@ final class InspectedRuntimeScenario implements AutoCloseable {
         this.game.setTriggerContext(new ScrTriggerContext());
         this.game.setReplayPlayback(true);
 
-        this.runtime = ScriptRuntime.create(TestWorkUtils.getScope(), scriptPackage, this.game, ScriptResources.EMPTY, SEED, stepLimit,
+        this.runtime = ScriptRuntime.create(TestScriptHostUtils.getHost(), scriptPackage, this.game, ScriptResources.EMPTY, SEED, stepLimit,
                                             this.inspector.createLogOutput(this.game), true);
         this.port    = this.inspector.getInspector().start(0);
 

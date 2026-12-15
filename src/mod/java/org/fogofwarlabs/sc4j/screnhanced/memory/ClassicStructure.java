@@ -9,6 +9,17 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface ClassicStructure {
     /**
+     * Tells whether the structure's regions follow the machine: their bytes, and so the heap addresses of the structure's buffers, depend on
+     * the machine. The classic memory places such structures on the heap after every other structure ({@link ClassicMemory#provideRegions}),
+     * so the other structures get the same heap addresses on every machine.
+     *
+     * @return {@code true} if the structure's regions follow the machine, {@code false} otherwise
+     */
+    default boolean isMachineState() {
+        return false;
+    }
+
+    /**
      * Adds the structure's regions to a game's address space.
      *
      * @param sink the sink that adds the regions

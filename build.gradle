@@ -134,6 +134,8 @@ dependencies {
     testImplementation testFixtures(scrModule('scr-data'))
     // The installation records that the install test lays out.
     testImplementation testFixtures(engineModule('sc4j-install'))
+    // The thread creation check of the main sources (org.fogofwarlabs.sc4j.base.work.ThreadCreationCheck).
+    testImplementation testFixtures(engineModule('sc4j-base'))
 
     scrModuleNames.each { name -> scrModules scrModule(name) }
     scrModJar scrModule('scr')
@@ -240,7 +242,7 @@ tasks.withType(Test).configureEach {
     systemProperty 'sc4j.screnhanced.resources', modResources.absolutePath
     // The source folder, whose main sources the thread creation check reads.
     systemProperty 'sc4j.screnhanced.sources', file('src').absolutePath
-    // The JUnit extensions that the test resources name (META-INF/services), such as the one that records the tests' work scope.
+    // The JUnit extensions that the test resources name (META-INF/services), such as the one that opens the run of the mod's extensions.
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
     // The local map check: the map (-Psc4j.screnhanced.classicMap=<file>), outside the repository.
     systemProperty 'sc4j.screnhanced.classicMap', providers.gradleProperty('sc4j.screnhanced.classicMap').getOrElse('')

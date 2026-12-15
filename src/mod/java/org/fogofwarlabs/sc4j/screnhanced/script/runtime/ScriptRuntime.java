@@ -4,7 +4,6 @@ import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.exception.IgnoreException;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.base.log.Logger;
-import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.script.*;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
 import org.fogofwarlabs.sc4j.engine.state.StateScope;
@@ -21,6 +20,7 @@ import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ConsoleSettings;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageReplacements;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.TerrainReplacements;
+import org.fogofwarlabs.sc4j.screnhanced.script.ScriptHost;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptSourceMap;
@@ -267,24 +267,24 @@ public final class ScriptRuntime implements AutoCloseable {
     /**
      * Creates a {@link ScriptRuntime} instance with the game API of a game and the {@link #STEP_LIMIT}, which writes to the SC:R Enhanced log.
      *
-     * @param work          the work scope of the script machines' threads, such as the mod run's scope
+     * @param host          the script host of the run, which creates the script machines
      * @param scriptPackage the script package
      * @param game          the game
      * @param resources     the resource file of the map
      * @param seed          the seed of the script RNG, derived from the game seed
      * @return the created {@link ScriptRuntime} instance
-     * @throws IllegalStateException if the script host cannot be opened or the prelude fails
+     * @throws IllegalStateException if the script host cannot create a machine or the prelude fails
      */
-    public static @NotNull ScriptRuntime create(@NotNull WorkScope work,
+    public static @NotNull ScriptRuntime create(@NotNull ScriptHost host,
                                                 @NotNull ScriptPackage scriptPackage, @NotNull Game game, @NotNull ScriptResources resources,
                                                 long seed) {
-        return create(work, scriptPackage, game, resources, seed, STEP_LIMIT, LOGGER_OUTPUT);
+        return create(host, scriptPackage, game, resources, seed, STEP_LIMIT, LOGGER_OUTPUT);
     }
 
     /**
      * Creates a {@link ScriptRuntime} instance with the game API of a game; the prelude runs outside the step limit.
      *
-     * @param work          the work scope of the script machines' threads, such as the mod run's scope
+     * @param host          the script host of the run, which creates the script machines
      * @param scriptPackage the script package
      * @param game          the game
      * @param resources     the resource file of the map, which the game API reads
@@ -293,19 +293,19 @@ public final class ScriptRuntime implements AutoCloseable {
      * @param logOutput     the output of the scripts' {@code log} and of the runtime's warnings and errors
      * @return the created {@link ScriptRuntime} instance
      * @throws IllegalArgumentException if the step limit is not positive
-     * @throws IllegalStateException    if the script host cannot be opened or the prelude cannot be read or fails
+     * @throws IllegalStateException    if the script host cannot create a machine or the prelude cannot be read or fails
      */
-    public static @NotNull ScriptRuntime create(@NotNull WorkScope work,
+    public static @NotNull ScriptRuntime create(@NotNull ScriptHost host,
                                                 @NotNull ScriptPackage scriptPackage, @NotNull Game game, @NotNull ScriptResources resources,
                                                 long seed, long stepLimit, @NotNull ScriptLogOutput logOutput) {
-        return create(work, scriptPackage, game, resources, seed, stepLimit, logOutput, false);
+        return create(host, scriptPackage, game, resources, seed, stepLimit, logOutput, false);
     }
 
     /**
      * Creates a {@link ScriptRuntime} instance with the game API of a game, on the debug build of the script host when it is debuggable, which
      * gives it a console ({@link #getConsole()}); the prelude runs outside the step limit.
      *
-     * @param work          the work scope of the script machines' threads, such as the mod run's scope
+     * @param host          the script host of the run, which creates the script machines
      * @param scriptPackage the script package
      * @param game          the game
      * @param resources     the resource file of the map, which the game API reads
@@ -315,9 +315,9 @@ public final class ScriptRuntime implements AutoCloseable {
      * @param debuggable    whether the runtime runs on the debug build and has a console
      * @return the created {@link ScriptRuntime} instance
      * @throws IllegalArgumentException if the step limit is not positive
-     * @throws IllegalStateException    if the script host cannot be opened or the prelude cannot be read or fails
+     * @throws IllegalStateException    if the script host cannot create a machine or the prelude cannot be read or fails
      */
-    public static @NotNull ScriptRuntime create(@NotNull WorkScope work,
+    public static @NotNull ScriptRuntime create(@NotNull ScriptHost host,
                                                 @NotNull ScriptPackage scriptPackage, @NotNull Game game, @NotNull ScriptResources resources,
                                                 long seed, long stepLimit, @NotNull ScriptLogOutput logOutput, boolean debuggable) {
         if (stepLimit <= 0) {
@@ -336,20 +336,20 @@ public final class ScriptRuntime implements AutoCloseable {
             sourceMap = new ScriptSourceMap();
         }
 
-        ScriptGame scriptGame = ScriptGame.create(game, resources);
+        ScriptGame scriptGame = ScriptGame.create(host.getWork(), game, resources);
         ScriptLogOutput heldOutput = new HeldLogOutput(logOutput, scriptGame);
         ScriptRandom random = new ScriptRandom(seed);
-        ScriptMachine machine = ScriptMachineUtils.createMachine(work, createSettings(seed, random, debuggable));
+        ScriptMachine machine = host.createMachine(createSettings(seed, random, debuggable));
 
         try {
-            return new ScriptRuntime(work, machine, mainName, heldOutput, sourceMap, seed, random,
+            return new ScriptRuntime(host, machine, mainName, heldOutput, sourceMap, seed, random,
                                      new ScriptModuleLoader(scriptPackage.getScripts(), heldOutput), scriptGame, stepLimit);
         } catch (ScriptException exception) {
-            machine.close();
+            host.closeMachine(machine);
 
             throw Exceptions.newIllegalStateException(exception, "The script runtime cannot be set up: {0}", exception.getMessage());
         } catch (RuntimeException | Error failure) {
-            machine.close();
+            host.closeMachine(machine);
 
             throw failure;
         }
@@ -437,7 +437,7 @@ public final class ScriptRuntime implements AutoCloseable {
     }
 
 
-    private final @NotNull WorkScope work;
+    private final @NotNull ScriptHost host;
     private @NotNull ScriptMachine machine;
     private final @NotNull ScriptSnapshot setupState;
     private final @NotNull String mainName;
@@ -478,7 +478,7 @@ public final class ScriptRuntime implements AutoCloseable {
      * Creates a {@link ScriptRuntime} instance: defines the host functions on the machine, runs the prelude, sets the limits of the calls and
      * marks the recovery point.
      *
-     * @param work         the work scope of the script machines' threads
+     * @param host         the script host of the run, which creates the script machines
      * @param machine      the script machine, which the runtime holds from now on
      * @param mainName     the name of the script that runs first
      * @param logOutput    the output of the runtime's warnings and errors
@@ -491,11 +491,11 @@ public final class ScriptRuntime implements AutoCloseable {
      * @throws ScriptException       if the prelude fails
      * @throws IllegalStateException if the prelude cannot be read
      */
-    private ScriptRuntime(@NotNull WorkScope work, @NotNull ScriptMachine machine, @NotNull String mainName,
+    private ScriptRuntime(@NotNull ScriptHost host, @NotNull ScriptMachine machine, @NotNull String mainName,
                           @NotNull ScriptLogOutput logOutput, @NotNull ScriptSourceMap sourceMap,
                           long seed, @NotNull ScriptRandom random, @NotNull ScriptModuleLoader moduleLoader, @NotNull ScriptGame scriptGame,
                           long stepLimit) throws ScriptException {
-        this.work       = work;
+        this.host       = host;
         this.machine    = machine;
         this.setupState = new ScriptSnapshot();
         this.mainName   = mainName;
@@ -531,6 +531,13 @@ public final class ScriptRuntime implements AutoCloseable {
         this.heavyCallWarningFrames = new HashMap<>();
 
         this.setUpMachine();
+    }
+
+    /**
+     * @return the script host that creates and closes the runtime's script machine
+     */
+    public @NotNull ScriptHost getHost() {
+        return this.host;
     }
 
     /**
@@ -700,7 +707,7 @@ public final class ScriptRuntime implements AutoCloseable {
         ScriptRandom previousRandom = this.random;
         ScriptRandom random = new ScriptRandom(this.seed);
 
-        this.machine = ScriptMachineUtils.createMachine(this.work, createSettings(this.seed, random, true));
+        this.machine = this.host.createMachine(createSettings(this.seed, random, true));
         this.random  = random;
 
         try {
@@ -715,14 +722,14 @@ public final class ScriptRuntime implements AutoCloseable {
             throw failure;
         }
 
-        previousMachine.close();
+        this.host.closeMachine(previousMachine);
     }
 
     /**
      * Closes the new machine that {@link #useDebugBuild()} could not set up and goes back to the previous machine and script RNG.
      */
     private void restoreMachine(@NotNull ScriptMachine previousMachine, @NotNull ScriptRandom previousRandom) {
-        this.machine.close();
+        this.host.closeMachine(this.machine);
 
         this.machine = previousMachine;
         this.random  = previousRandom;
@@ -1634,6 +1641,6 @@ public final class ScriptRuntime implements AutoCloseable {
         this.stopped = true;
 
         this.scriptGame.clear();
-        this.machine.close();
+        this.host.closeMachine(this.machine);
     }
 }

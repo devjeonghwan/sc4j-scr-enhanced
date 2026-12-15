@@ -1,7 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
-import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.casc.AssetResolver;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrDrawList;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
@@ -68,7 +67,7 @@ final class ScriptScreenCoreTest {
         ScriptPackage scriptPackage = ScriptPackage.create(ScriptManifest.parse(MANIFEST.getBytes(StandardCharsets.UTF_8)),
                                                            Map.of("main.js", source.getBytes(StandardCharsets.UTF_8)), Map.of());
 
-        return ScriptRuntime.create(TestWorkUtils.getScope(),
+        return ScriptRuntime.create(TestScriptHostUtils.getHost(),
                                     scriptPackage, game, ScriptResources.EMPTY, ScriptGameScenario.SEED, ScriptRuntime.STEP_LIMIT,
                                     (level, module, message) -> lines.add(level == LogLevel.INFO ? message : level.getTitle() + ' ' + message));
     }
