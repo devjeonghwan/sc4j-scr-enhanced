@@ -23,9 +23,8 @@ public final class TranslationContexts {
     private static final @NotNull String READER_TASK_NAME = "translation-glossary-reader";
 
     /**
-     * Creates a {@link TranslationContexts} instance that reads the game terms of an installation on the blocking lane of a work scope; a
-     * failure to read them, or the scope's close before they are read, leaves the glossary with the players' terms only. A failure to read them
-     * is logged.
+     * Creates a {@link TranslationContexts} instance that reads the game terms of an installation on the blocking lane of a work scope. A failure
+     * to read them is logged; it, or the scope's close before they are read, leaves the glossary with the players' terms only.
      *
      * @param work       the work scope of the read, such as the mod run's scope
      * @param gameFolder the StarCraft: Remastered folder

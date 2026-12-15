@@ -65,8 +65,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     /**
      * Creates a {@link ScriptSimulationPlugin} instance whose script has not started.
      *
-     * @param work          the work scope of the script machines' threads and of the client's DevTools console
-     *                      ({@link ScriptGameInspector#getShared(WorkScope)}), such as the mod run's scope
+     * @param work          the work scope of the script machines' threads and of the shared inspector ({@link ScriptGameInspector#getShared(WorkScope)})
      * @param game          the game
      * @param scriptPackage the script package of the game's scenario
      * @param resources     the resources of the game's map

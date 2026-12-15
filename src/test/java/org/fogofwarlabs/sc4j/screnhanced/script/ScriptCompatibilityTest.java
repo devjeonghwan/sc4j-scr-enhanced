@@ -59,8 +59,8 @@ final class ScriptCompatibilityTest {
 
         arguments.addAll(List.of(options));
 
-        int exit = ScriptTool.run(TestWorkUtils.getScope(), arguments.toArray(String[]::new), new PrintStream(lines, true, StandardCharsets.UTF_8),
-                                  new PrintStream(errors, true, StandardCharsets.UTF_8));
+        int exit = ScriptTool.run(TestWorkUtils.getScope(), arguments.toArray(String[]::new),
+                                  new PrintStream(lines, true, StandardCharsets.UTF_8), new PrintStream(errors, true, StandardCharsets.UTF_8));
 
         Assertions.assertEquals(0, exit, errors.toString(StandardCharsets.UTF_8));
 

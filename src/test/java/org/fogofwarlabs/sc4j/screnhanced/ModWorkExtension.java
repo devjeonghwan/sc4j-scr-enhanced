@@ -8,7 +8,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 
 /**
  * Records the shared work scope of the tests ({@link TestWorkUtils#getScope()}) as the mod run's work scope ({@link ModWorkUtils}) before each
- * test class and each test. The test resources name it, so it extends every test.
+ * test class and each test. The JUnit extension services of the test resources name it, so it extends every test.
  */
 public final class ModWorkExtension implements BeforeAllCallback, BeforeEachCallback {
     /**
@@ -18,9 +18,11 @@ public final class ModWorkExtension implements BeforeAllCallback, BeforeEachCall
     }
 
     /**
-     * Records the shared work scope before the test class.
+     * Callback that is invoked once before all tests in the current container.
+     * <p>
+     * Records the shared work scope of the tests as the mod run's work scope.
      *
-     * @param context the context of the test class
+     * @param context the current extension context; never {@code null}
      */
     @Override
     public void beforeAll(@NotNull ExtensionContext context) {
@@ -28,9 +30,11 @@ public final class ModWorkExtension implements BeforeAllCallback, BeforeEachCall
     }
 
     /**
-     * Records the shared work scope before the test.
+     * Callback that is invoked before an individual test and any user-defined setup methods for that test have been executed.
+     * <p>
+     * Records the shared work scope of the tests as the mod run's work scope.
      *
-     * @param context the context of the test
+     * @param context the current extension context; never {@code null}
      */
     @Override
     public void beforeEach(@NotNull ExtensionContext context) {

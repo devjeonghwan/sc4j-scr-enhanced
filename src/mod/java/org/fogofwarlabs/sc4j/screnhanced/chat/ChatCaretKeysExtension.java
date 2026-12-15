@@ -9,6 +9,12 @@ import org.fogofwarlabs.sc4j.scr.client.extension.ScrClientExtension;
  */
 public final class ChatCaretKeysExtension implements ScrClientExtension {
     /**
+     * Creates a {@link ChatCaretKeysExtension} instance.
+     */
+    public ChatCaretKeysExtension() {
+    }
+
+    /**
      * Tells whether the open chat line takes the caret keys as an edit control does. The extension answers the same every time.
      *
      * @return {@code true}, as the chat line takes the caret keys

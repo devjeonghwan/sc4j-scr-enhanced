@@ -16,10 +16,22 @@ import java.io.IOException;
  * the machine state hash of the address space instead of its state hash.
  */
 public final class ClassicMemoryBlock implements ClassicRegion {
+    /**
+     * Creates a {@link ClassicMemoryBlock} instance that follows the machine ({@link #isMachineState()}), over initial bytes.
+     *
+     * @param base    the classic base
+     * @param storage the initial bytes, retained (writes change them)
+     * @return the created {@link ClassicMemoryBlock} instance
+     */
+    public static @NotNull ClassicMemoryBlock createMachineBlock(int base, byte @NotNull [] storage) {
+        return new ClassicMemoryBlock(base, storage, true);
+    }
+
+
     private final int base;
     private final byte @NotNull [] storage;
     private final @NotNull ClassicStorageChanges changes;
-    private final boolean machine;
+    private final boolean machineState;
 
     private long changeCount;
 
@@ -46,15 +58,15 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     /**
      * Creates a {@link ClassicMemoryBlock} instance over initial bytes, which follows the machine or not ({@link #isMachineState()}).
      *
-     * @param base    the classic base
-     * @param storage the initial bytes, retained (writes change them)
-     * @param machine whether the block follows the machine
+     * @param base         the classic base
+     * @param storage      the initial bytes, retained (writes change them)
+     * @param machineState whether the block follows the machine
      */
-    public ClassicMemoryBlock(int base, byte @NotNull [] storage, boolean machine) {
-        this.base    = base;
-        this.storage = storage;
-        this.changes = new ClassicStorageChanges(storage);
-        this.machine = machine;
+    private ClassicMemoryBlock(int base, byte @NotNull [] storage, boolean machineState) {
+        this.base         = base;
+        this.storage      = storage;
+        this.changes      = new ClassicStorageChanges(storage);
+        this.machineState = machineState;
 
         this.changeCount = 0L;
     }
@@ -95,7 +107,7 @@ public final class ClassicMemoryBlock implements ClassicRegion {
      */
     @Override
     public boolean isMachineState() {
-        return this.machine;
+        return this.machineState;
     }
 
     /**

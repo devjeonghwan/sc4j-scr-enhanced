@@ -12,7 +12,7 @@ import java.util.ServiceLoader;
  */
 final class ModWorkClientExtensionTest {
     @Test
-    void isFirstClientExtension() {
+    void mod_work_client_extension_is_the_first_client_extension() {
         ServiceLoader.Provider<ScrClientExtension> first = ServiceLoader.load(ScrClientExtension.class, ScrClientExtension.class.getClassLoader())
                                                                         .stream()
                                                                         .findFirst()

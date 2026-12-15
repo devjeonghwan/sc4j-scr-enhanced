@@ -1,10 +1,10 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -80,12 +82,23 @@ final class ClassicMemoryTest {
     private static final byte @NotNull [] ICONS = {12, 0, 64, 0, 64, 0};
 
     private static @NotNull ClassicAddressSpace createSpace() {
+        return createSpace(List.of(ClassicStorageRegion.createEmulatorStorageRegion(CONSOLE_AREAS, createConsoleAreas(CONSOLE_AREAS_SIZE, AREAS))));
+    }
+
+    /**
+     * Creates an address space with the image table, the emulator storage, the dynamic regions, the given console area tables and the classic
+     * memory.
+     *
+     * @param consoleAreas the regions of the console area tables
+     * @return the created address space
+     */
+    private static @NotNull ClassicAddressSpace createSpace(@NotNull List<@NotNull ClassicStorageRegion> consoleAreas) {
         ClassicAddressSpace space = new ClassicAddressSpace();
 
         space.add(ClassicStorageRegion.createImageTableRegion());
         space.addAll(ClassicStorageRegion.createEmulatorStorageRegions());
         space.addAll(ClassicDynamicRegionsUtils.create(null));
-        space.add(ClassicStorageRegion.createEmulatorStorageRegion(CONSOLE_AREAS, createConsoleAreas(CONSOLE_AREAS_SIZE, AREAS)));
+        space.addAll(consoleAreas);
 
         new ClassicMemory(ICONS::clone).provideRegions(new ClassicMemorySink(space));
 
@@ -96,27 +109,21 @@ final class ClassicMemoryTest {
      * Creates the address space of one machine: the console area tables as SC:R serves them, with the table of the machine's console race filled,
      * and the classic memory.
      *
-     * @param consoleAreas the filled console area table
-     * @param filledAreas  the bytes of the filled table
+     * @param filledTable the address of the filled console area table
+     * @param filledBytes the bytes of the filled table
      * @return the created address space
      */
-    private static @NotNull ClassicAddressSpace createMachineSpace(int consoleAreas, byte @NotNull [] filledAreas) {
-        ClassicAddressSpace space = new ClassicAddressSpace();
-
-        space.add(ClassicStorageRegion.createImageTableRegion());
-        space.addAll(ClassicStorageRegion.createEmulatorStorageRegions());
-        space.addAll(ClassicDynamicRegionsUtils.create(null));
+    private static @NotNull ClassicAddressSpace createMachineSpace(int filledTable, byte @NotNull [] filledBytes) {
+        List<ClassicStorageRegion> tables = new ArrayList<>();
 
         for (int row = 0; row < ClassicConsoleAreaStructure.TABLES.length; row += CONSOLE_AREA_TABLE_ROW_SIZE) {
             int table = ClassicConsoleAreaStructure.TABLES[row];
-            byte[] bytes = table == consoleAreas ? filledAreas : new byte[ClassicConsoleAreaStructure.TABLES[row + 1]];
+            byte[] bytes = table == filledTable ? filledBytes : new byte[ClassicConsoleAreaStructure.TABLES[row + 1]];
 
-            space.add(ClassicStorageRegion.createMachineEmulatorStorageRegion(table, bytes));
+            tables.add(ClassicStorageRegion.createMachineEmulatorStorageRegion(table, bytes));
         }
 
-        new ClassicMemory(ICONS::clone).provideRegions(new ClassicMemorySink(space));
-
-        return space;
+        return createSpace(tables);
     }
 
     /**

@@ -18,7 +18,9 @@ public final class ModWorkClientExtension implements ScrClientExtension {
     }
 
     /**
-     * Records the work scope of the run.
+     * Creates the presenter of the client's texts, once, when the mod registers its client.
+     * <p>
+     * Records the work scope of the run ({@link ModWorkUtils}) and creates no presenter.
      *
      * @param context the context of the mod, with its settings and the run's translator
      * @return {@code null}, as the extension does not change how texts are shown

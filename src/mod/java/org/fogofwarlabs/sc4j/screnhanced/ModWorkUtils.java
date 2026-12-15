@@ -29,7 +29,7 @@ public final class ModWorkUtils {
     }
 
     /**
-     * Records the work scope of the mod's run.
+     * Sets the work scope of the mod's run.
      *
      * @param scope the work scope of the run
      */

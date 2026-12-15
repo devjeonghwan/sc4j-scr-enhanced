@@ -275,8 +275,9 @@ public final class ScriptRuntime implements AutoCloseable {
      * @return the created {@link ScriptRuntime} instance
      * @throws IllegalStateException if the script host cannot be opened or the prelude fails
      */
-    public static @NotNull ScriptRuntime create(@NotNull WorkScope work, @NotNull ScriptPackage scriptPackage, @NotNull Game game,
-                                                @NotNull ScriptResources resources, long seed) {
+    public static @NotNull ScriptRuntime create(@NotNull WorkScope work,
+                                                @NotNull ScriptPackage scriptPackage, @NotNull Game game, @NotNull ScriptResources resources,
+                                                long seed) {
         return create(work, scriptPackage, game, resources, seed, STEP_LIMIT, LOGGER_OUTPUT);
     }
 
@@ -294,8 +295,9 @@ public final class ScriptRuntime implements AutoCloseable {
      * @throws IllegalArgumentException if the step limit is not positive
      * @throws IllegalStateException    if the script host cannot be opened or the prelude cannot be read or fails
      */
-    public static @NotNull ScriptRuntime create(@NotNull WorkScope work, @NotNull ScriptPackage scriptPackage, @NotNull Game game,
-                                                @NotNull ScriptResources resources, long seed, long stepLimit, @NotNull ScriptLogOutput logOutput) {
+    public static @NotNull ScriptRuntime create(@NotNull WorkScope work,
+                                                @NotNull ScriptPackage scriptPackage, @NotNull Game game, @NotNull ScriptResources resources,
+                                                long seed, long stepLimit, @NotNull ScriptLogOutput logOutput) {
         return create(work, scriptPackage, game, resources, seed, stepLimit, logOutput, false);
     }
 
@@ -315,8 +317,8 @@ public final class ScriptRuntime implements AutoCloseable {
      * @throws IllegalArgumentException if the step limit is not positive
      * @throws IllegalStateException    if the script host cannot be opened or the prelude cannot be read or fails
      */
-    public static @NotNull ScriptRuntime create(@NotNull WorkScope work, @NotNull ScriptPackage scriptPackage, @NotNull Game game,
-                                                @NotNull ScriptResources resources,
+    public static @NotNull ScriptRuntime create(@NotNull WorkScope work,
+                                                @NotNull ScriptPackage scriptPackage, @NotNull Game game, @NotNull ScriptResources resources,
                                                 long seed, long stepLimit, @NotNull ScriptLogOutput logOutput, boolean debuggable) {
         if (stepLimit <= 0) {
             throw Exceptions.newIllegalArgumentException("The step limit {0} is not positive.", stepLimit);

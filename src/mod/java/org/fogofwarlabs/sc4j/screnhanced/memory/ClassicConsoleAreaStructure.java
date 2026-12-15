@@ -111,12 +111,12 @@ public final class ClassicConsoleAreaStructure implements ClassicStructure {
                 int picture = heap.allocate(PICTURE_BUFFER_SIZE);
 
                 writeOwner(entries, entry * ClassicDialogStructure.ENTRY_SIZE, table, offset, picture);
-                sink.add(new ClassicMemoryBlock(picture, new byte[PICTURE_BUFFER_SIZE], true));
+                sink.add(ClassicMemoryBlock.createMachineBlock(picture, new byte[PICTURE_BUFFER_SIZE]));
                 LittleEndianUtils.writeInt32(table, offset + OWNER_OFFSET, owners + entry * ClassicDialogStructure.ENTRY_SIZE);
             }
 
-            sink.add(new ClassicMemoryBlock(TABLES[row], table, true));
-            sink.add(new ClassicMemoryBlock(owners, entries, true));
+            sink.add(ClassicMemoryBlock.createMachineBlock(TABLES[row], table));
+            sink.add(ClassicMemoryBlock.createMachineBlock(owners, entries));
         }
     }
 }
