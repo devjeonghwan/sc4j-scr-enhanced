@@ -100,13 +100,26 @@ final class ScriptCoreUtils {
      * @throws ScriptCoreException if the argument is not finite
      */
     static float readNumber(@NotNull ScriptCall call, int index) throws ScriptException {
+        return (float) readDouble(call, index);
+    }
+
+    /**
+     * Reads a number argument at its full precision.
+     *
+     * @param call  the call
+     * @param index the argument index
+     * @return the number as a double
+     * @throws ScriptException     if the argument is missing or not a number
+     * @throws ScriptCoreException if the argument is not finite
+     */
+    static double readDouble(@NotNull ScriptCall call, int index) throws ScriptException {
         double value = call.getDouble(index);
 
         if (!Double.isFinite(value)) {
             throw ScriptCoreException.newTypeError("Argument {0} is not a finite number.", index + 1);
         }
 
-        return (float) value;
+        return value;
     }
 
     private static boolean isInteger(double value) {

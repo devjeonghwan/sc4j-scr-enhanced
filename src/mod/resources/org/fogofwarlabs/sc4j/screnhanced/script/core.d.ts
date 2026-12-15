@@ -3862,6 +3862,45 @@ interface CoreLocal {
     setScreenPosition(x: number, y: number): boolean;
 
     /**
+     * Local code only.
+     *
+     * @returns true while the client shows the game in a game view that has a size, so that the zoom and its limits are known
+     */
+    isZoomKnown(): boolean;
+
+    /**
+     * Local code only.
+     *
+     * @returns the zoom of the local game view relative to the native scale, 1 the native scale; 0 while unknown
+     */
+    getZoom(): number;
+
+    /**
+     * Local code only.
+     *
+     * @returns the smallest zoom relative to the native scale, at most 1; 0 while unknown
+     */
+    getMinimumZoom(): number;
+
+    /**
+     * Local code only.
+     *
+     * @returns the largest zoom relative to the native scale; 0 while unknown
+     */
+    getMaximumZoom(): number;
+
+    /**
+     * Zooms the local game view about the middle of the game screen within the zoom limits: at once for a duration of 0, eased over the duration in
+     * real time otherwise. A new call replaces an eased zoom and the player's own zoom stops it; the camera lock of the zoom does not block it.
+     * Local code only.
+     *
+     * @param zoom     the zoom relative to the native scale; a number that is not finite throws a TypeError, one that is not positive a RangeError
+     * @param duration the duration in milliseconds; a number that is not finite throws a TypeError, a negative one a RangeError
+     * @returns false while the zoom is unknown, true otherwise
+     */
+    setZoom(zoom: number, duration: number): boolean;
+
+    /**
      * Returns whether a kind of the local player's camera input moves the camera. Local code only.
      *
      * @param input the kind: 0 the edge scroll, 1 the key scroll, 2 the minimap, 3 the camera hotkeys, 4 the zoom; any other value throws a

@@ -19,7 +19,8 @@ import java.util.Map;
 
 /**
  * Checks that {@link ScriptInputPlugin} hands the local keys, mouse buttons, chat lines and played frames to the local hooks, keeps the local
- * information and the camera lock and pause switches to local code, and calls no local hook in a replay or without a submitter or a script.
+ * information, the zoom, the camera lock and the pause switches to local code, and calls no local hook in a replay or without a submitter or a
+ * script.
  */
 final class ScriptInputPluginTest {
     private static final int KEY_Q = 0x51;
@@ -33,6 +34,13 @@ final class ScriptInputPluginTest {
      * A step limit that an endless loop of shared code reaches at once, which stops the script.
      */
     private static final int STOP_STEP_LIMIT = 100_000;
+
+    /**
+     * The zoom and the zoom limits of the client's game view in {@link RecordingCameraZoom}.
+     */
+    private static final float CLIENT_ZOOM = 1.25f;
+    private static final float CLIENT_MINIMUM_ZOOM = 0.5f;
+    private static final float CLIENT_MAXIMUM_ZOOM = 1.75f;
 
     private static final @NotNull String MANIFEST = "{\"name\": \"Test\", \"main\": \"main.js\", \"api\": \"1\"}";
     /**
@@ -174,6 +182,52 @@ final class ScriptInputPluginTest {
                                                                }
                                                                """;
     /**
+     * Reads and sets the zoom in shared code and in local code, at once, beyond the zoom limits and eased, and with a wrong zoom or duration.
+     */
+    private static final @NotNull String ZOOM_SCRIPT = """
+                                                       var results = [];
+                                                       function attempt(name, call) {
+                                                           try {
+                                                               results.push(name + ' ' + call());
+                                                           } catch (error) {
+                                                               results.push(name + ' ' + error.name);
+                                                           }
+                                                       }
+                                                       function onFrame(frame) {
+                                                           attempt('shared', function () {
+                                                               return local.setZoom(2);
+                                                           });
+                                                           log.info(results.splice(0).join(', '));
+                                                       }
+                                                       function onLocalFrame(frame) {
+                                                           attempt('zoom', function () {
+                                                               return local.getZoom() + ' ' + local.getMinimumZoom() + ' ' + local.getMaximumZoom();
+                                                           });
+                                                           attempt('set', function () {
+                                                               return local.setZoom(1.5);
+                                                           });
+                                                           attempt('large', function () {
+                                                               return local.setZoom(1e39);
+                                                           });
+                                                           attempt('small', function () {
+                                                               return local.setZoom(1e-50);
+                                                           });
+                                                           attempt('eased', function () {
+                                                               return local.setZoom(0.5, 1500);
+                                                           });
+                                                           attempt('zero', function () {
+                                                               return local.setZoom(0);
+                                                           });
+                                                           attempt('duration', function () {
+                                                               return local.setZoom(1, -1);
+                                                           });
+                                                           attempt('number', function () {
+                                                               return local.setZoom(NaN);
+                                                           });
+                                                           log.info(results.splice(0).join(', '));
+                                                       }
+                                                       """;
+    /**
      * Calls the pause switches in shared code, with a wrong switch, and in local code, where it lets the keys reach the hooks in a pause and keeps
      * the pointer at the resume.
      */
@@ -210,6 +264,46 @@ final class ScriptInputPluginTest {
                                                                    log.info(results.splice(0).join(', '));
                                                                }
                                                                """;
+
+    /**
+     * Records the zooms set on a game view whose zoom is {@link #CLIENT_ZOOM} once it is known.
+     */
+    private static final class RecordingCameraZoom implements ScrCameraZoom {
+        private final @NotNull List<String> zooms;
+
+        private boolean known;
+
+        private RecordingCameraZoom() {
+            this.zooms = new ArrayList<>();
+
+            this.known = false;
+        }
+
+        @Override
+        public boolean isKnown() {
+            return this.known;
+        }
+
+        @Override
+        public float getZoom() {
+            return CLIENT_ZOOM;
+        }
+
+        @Override
+        public float getMinimumZoom() {
+            return CLIENT_MINIMUM_ZOOM;
+        }
+
+        @Override
+        public float getMaximumZoom() {
+            return CLIENT_MAXIMUM_ZOOM;
+        }
+
+        @Override
+        public void setZoom(float zoom, long durationMilliseconds) {
+            this.zooms.add(zoom + " " + durationMilliseconds);
+        }
+    }
 
     /**
      * Records the submitted commands.
@@ -444,6 +538,39 @@ final class ScriptInputPluginTest {
                                             "id RangeError, kind TypeError, enabled TypeError, lock undefined, read false"), messages);
             Assertions.assertTrue(plugin.isCameraInputBlocked(ScrCameraInput.HOTKEYS));
             Assertions.assertFalse(plugin.isCameraInputBlocked(ScrCameraInput.ZOOM), "neither the shared call nor a wrong switch locks");
+        }
+    }
+
+    @Test
+    void local_code_reads_and_sets_only_the_client_zoom_once_it_is_known() throws IOException {
+        List<String> messages = new ArrayList<>();
+        Game game = createGame();
+
+        try (ScriptRuntime runtime = startRuntime(messages, game, ZOOM_SCRIPT)) {
+            ScriptInputPlugin plugin = new ScriptInputPlugin(() -> runtime, () -> null, game.getInterfaceLink().getLocalView());
+            RecordingCameraZoom zoom = new RecordingCameraZoom();
+
+            runtime.runFrame(1);
+            plugin.onFramePlayed(1);
+            game.getInterfaceLink().setCameraZoom(zoom);
+            plugin.onFramePlayed(1);
+
+            zoom.known = true;
+
+            long stateHash = game.getEngineGame().computeStateHash();
+
+            plugin.onFramePlayed(1);
+
+            Assertions.assertEquals(List.of("shared TypeError",
+                                            "zoom null null null, set false, large false, small false, eased false, " +
+                                            "zero RangeError, duration RangeError, number TypeError",
+                                            "zoom null null null, set false, large false, small false, eased false, " +
+                                            "zero RangeError, duration RangeError, number TypeError",
+                                            "zoom 1.25 0.5 1.75, set true, large true, small true, eased true, " +
+                                            "zero RangeError, duration RangeError, number TypeError"),
+                                    messages);
+            Assertions.assertEquals(List.of("1.5 0", "1.75 0", "0.5 0", "0.5 1500"), zoom.zooms, "only the known zoom is set, within its limits");
+            Assertions.assertEquals(stateHash, game.getEngineGame().computeStateHash(), "the game state did not change");
         }
     }
 

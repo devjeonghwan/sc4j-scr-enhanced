@@ -403,7 +403,7 @@ defineHooks({
 | 전역 | 내용 | 예 |
 |---|---|---|
 | `game` | 게임: 프레임, 타이머, 플레이어, 유닛, 맵, 스위치, 카운트다운, 리더보드, 설정, 시야, 전투 | `game.units.find({type: UnitType.TerranMarine, owner: player})` |
-| `local` | 이 컴퓨터만 아는 것: 로컬 플레이어, 화면, 마우스, 카메라 잠금, 일시 정지 설정, 로컬 선택, 커맨드 카드 상태. 로컬 코드 전용 | `local.getPlayer()` |
+| `local` | 이 컴퓨터만 아는 것: 로컬 플레이어, 화면, 마우스, 확대, 카메라 잠금, 일시 정지 설정, 로컬 선택, 커맨드 카드 상태. 로컬 코드 전용 | `local.getPlayer()` |
 | `display` | 표시: 콘솔, stat_txt 문자열, 메시지 줄, 소리, 이미지 그래픽, 커맨드 카드 | `display.messages.clear()` |
 | `sync` | 게임 사이의 채널 | `sync.createChannel(handler)` |
 | `random` | 스크립트 난수. 공유 코드 전용 | `random.nextInt(4)` |
@@ -772,7 +772,7 @@ function onFrame() {
 - `unitType.setSightless(true)`는 공유 코드에서 그 타입의 유닛이 아무것도 밝히지 않게 합니다. 핵미사일과 같습니다. 그러면 주인도 빛이나 다른 시야 밖에서는 그 유닛을 보지 못합니다.
 - 시야 범위 0도 유닛 주변 타일을 밝힙니다. 시야를 아예 없애려면 `setSightless`를 쓰세요.
 
-### 5.11 카메라 잠금
+### 5.11 카메라 잠금과 확대
 
 고정 카메라 맵은 플레이어의 카메라 입력을 잠그고 화면을 직접 둘 수 있습니다.
 
@@ -791,9 +791,28 @@ function onLocalFrame() {
 - `local.setCameraInputEnabled(input, enabled)`는 카메라 입력의 종류가 카메라를 움직이게 하거나 잠급니다. `CameraInput.EdgeScroll`(`/pan`의 드래그 이동 포함), `KeyScroll`, `Minimap`, `Hotkeys`(저장한 화면 위치, 마지막 알림, 활성 유닛, 부대, 초상화), `Zoom`이 있습니다. `local.isCameraInputEnabled(input)`은 어느 쪽인지 알려 줍니다.
 - 로컬 코드 전용이며 이 컴퓨터의 카메라만 잠급니다. 모든 플레이어의 로컬 코드에서 부르면 모든 플레이어가 잠깁니다.
 - 잠금은 스크립트가 멈춰도 마지막으로 정한 대로 남습니다. 리플레이에서도 잠기므로 리플레이 카메라를 풀어 두려면 `local.isReplay()`를 확인하세요.
-- 트리거의 Center View와 `local.setScreenPosition`은 여전히 카메라를 움직입니다.
+- 트리거의 Center View, `local.setScreenPosition`, `local.setZoom`은 여전히 카메라를 움직입니다.
 - 미니맵의 명령, 대상 지정, 핑은 그대로 동작합니다. Shift+F2~F4는 여전히 화면 위치를 저장하고, 부대도 여전히 선택됩니다.
 - 플레이어의 스크롤 설정은 그대로입니다.
+
+연출 장면은 카메라를 확대할 수도 있습니다.
+
+```js
+let started = false;
+
+function onLocalFrame() {
+    if (!started && local.setZoom(1.5, 2000)) {
+        started = true;
+        local.setCameraInputEnabled(CameraInput.Zoom, false);
+    }
+}
+```
+
+- `local.setZoom(zoom, duration)`은 이 컴퓨터의 게임 화면을 게임 화면 가운데를 기준으로 확대합니다. 확대 배율은 원래 배율 기준입니다. 1은 보통 화면, 2는 두 배 가까이, 0.5는 두 배 멀리입니다. 클라이언트가 게임 화면을 보여 주지 않는 동안에는 `false`를 돌려줍니다.
+- 시간을 주지 않거나 0을 주면 바로 바뀝니다. 밀리초 단위 시간을 주면 그동안 부드럽게 바뀌고, 새로 부르면 그 호출로 바뀝니다.
+- `local.getZoom()`은 지금 배율을, `local.getMinimumZoom()`과 `local.getMaximumZoom()`은 창 크기에 따라 달라지는 한계를 줍니다. 한계 밖의 배율은 한계로 맞춥니다. 배율을 모르는 동안에는 셋 다 `null`입니다.
+- 스크립트의 확대에는 `/zoom on`이 필요 없습니다. 플레이어의 확대(`/zoom on` 뒤의 휠, `/zoom 150`, `/zoom reset`)는 부드러운 확대를 멈추고 배율을 다시 바꿉니다. 스크립트의 배율을 지키려면 `CameraInput.Zoom`을 잠그세요.
+- 확대는 로컬입니다. 게임 상태를 바꾸지 않고, 리플레이에 남지 않으며, 스크립트가 멈춰도 그대로입니다.
 
 ### 5.12 일시 정지
 
