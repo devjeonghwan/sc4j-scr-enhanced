@@ -168,7 +168,7 @@ final class ScriptSoundCore {
      *
      * @param input the input
      * @param log   the replayed graphics log
-     * @throws IOException           if the input ends early or a log index names no sound file
+     * @throws IOException           if the input ends early, the count is larger than the rest of the input holds or a log index names no sound file
      * @throws IllegalStateException if a sound file was played already
      */
     void replayFiles(@NotNull DataInputStream input, @NotNull SavedReferences.Log log) throws IOException {
@@ -178,7 +178,7 @@ final class ScriptSoundCore {
 
         int count = input.readInt();
 
-        if (count < 0) {
+        if (count < 0 || count > input.available() / Integer.BYTES) {
             throw Exceptions.newIOException("The saved game holds {0} played sound files.", count);
         }
 

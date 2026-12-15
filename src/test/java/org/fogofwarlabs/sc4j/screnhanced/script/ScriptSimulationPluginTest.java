@@ -10,6 +10,7 @@ import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrInputModifiers;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrKeyInput;
 import org.fogofwarlabs.sc4j.scr.game.order.UnitSelection;
+import org.fogofwarlabs.sc4j.scr.game.player.PlayerColorRows;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.presentation.LocalSelection;
 import org.fogofwarlabs.sc4j.scr.game.replay.ReplayRuntime;
@@ -19,6 +20,7 @@ import org.fogofwarlabs.sc4j.scr.game.save.SaveGameFile;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpritePool;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
+import org.fogofwarlabs.sc4j.scr.game.state.GameCheats;
 import org.fogofwarlabs.sc4j.scr.game.test.GameResourcesExtension;
 import org.fogofwarlabs.sc4j.scr.game.test.InstallationTestResources;
 import org.fogofwarlabs.sc4j.scr.game.test.LockstepMapGameScenario;
@@ -202,11 +204,20 @@ final class ScriptSimulationPluginTest {
      */
     private static final int OWN_ORDER_IMAGE_TYPE = 239;
     private static final int FRAME_SET_IMAGE_TYPE = 240;
+    /**
+     * The fog brightness of visible tiles, the unit color and the minimap color of player {@code 0} and the cheat flag the restore test script
+     * sets in onStart.
+     */
+    private static final int RESTORED_FOG_BRIGHTNESS = 20;
+    private static final int RESTORED_UNIT_COLOR = 111;
+    private static final int RESTORED_MINIMAP_COLOR = 112;
+    private static final int RESTORED_CHEAT_FLAG = GameCheats.UNIDENTIFIED_CHEAT;
 
     /**
      * The script of the restore test: it registers image, sprite and flingy types of sheets, gives a tile a picture, and in onStart raises the
-     * Marine's hit points, creates an effect of its sprite type, replaces image graphics with a sheet and the console art with a picture. Every
-     * fourth frame it creates a bullet of its flingy type. It prints its frame count, the frame, a drawn number, the ids of its types, the
+     * Marine's hit points, creates an effect of its sprite type, replaces image graphics with a sheet and the console art with a picture, sets
+     * the fog brightness, a unit color and the minimap color of player {@code 0} and a cheat flag. Every fourth frame it creates a bullet of its
+     * flingy type and holds it. It prints its frame count, the frame, a drawn number, the ids of its types, the
      * Marine's hit points, the bullets it created, the generation of the last one and whether the effect exists.
      */
     private static final @NotNull String RESTORED_SCRIPT = """
@@ -231,6 +242,10 @@ final class ScriptSimulationPluginTest {
                                                                display.images.replace(ImageType.get(239), {sheet: tree});
                                                                display.images.replace(ImageType.get(240), {sheet: tree, frameSets: [1, 0]});
                                                                display.console.replaceImage(ConsoleImage.Console, game.map.resources.getImage('ui/console.png'));
+                                                               core.vision.setFogBrightness(20);
+                                                               core.player.setUnitColor(0, 0, 111);
+                                                               core.player.setMinimapColor(0, 112);
+                                                               core.game.setCheatFlags(core.game.getCheatFlags() | 0x100000);
                                                            }
                                                            function onFrame(frame) {
                                                                frames++;
@@ -239,6 +254,7 @@ final class ScriptSimulationPluginTest {
                                                                    var bullet = game.createBullet(WeaponType.get(0), marine, marine.getPosition(),
                                                                                                   {target: Position.of(marine.getX() + 32, marine.getY()), flingy: boltFlingy});
                                                                    if (bullet !== null) {
+                                                                       core.bullet.setHeld(bullet.getId(), true);
                                                                        bullets++;
                                                                        generation = core.bullet.getGeneration(bullet.getId());
                                                                    }
@@ -1271,6 +1287,7 @@ final class ScriptSimulationPluginTest {
             saved.stepFrames(SAVE_FRAMES);
 
             Assertions.assertTrue(saved.getGame().isSaveAllowed(), "a started script game can be saved");
+            Assertions.assertTrue(saved.getGame().isReplayAllowed(), "a script game records its replay until it is saved");
 
             SaveGameFile file = saved.save();
 
@@ -1285,7 +1302,7 @@ final class ScriptSimulationPluginTest {
                     ScriptSimulationPlugin plugin = ScriptMapGameScenario.findPlugin(first.getGame());
 
                     Assertions.assertNotNull(plugin);
-                    Assertions.assertTrue(saved.getGame().isReplayAllowed());
+                    Assertions.assertFalse(saved.getGame().isReplayAllowed(), "a saved script game records no replay");
                     Assertions.assertFalse(first.getGame().isReplayAllowed(), "a loaded script game records no replay");
                     Assertions.assertArrayEquals(file.readModSection(ExtendedSaveLayout.SOURCE_PART),
                                                  resaved.readModSection(ExtendedSaveLayout.SOURCE_PART),
@@ -1354,6 +1371,15 @@ final class ScriptSimulationPluginTest {
                     Assertions.assertFalse(plugin.getTerrainReplacements().isEmpty(), "the loaded game keeps the tile picture");
                     Assertions.assertTrue(findReplacedConsoleArts(plugin).contains(true), "the loaded game keeps the console art");
                     Assertions.assertEquals(findReplacedConsoleArts(savedPlugin), findReplacedConsoleArts(plugin));
+
+                    PlayerColorRows colors = first.getGame().getPlayerTable().getPlayerColorRows();
+
+                    Assertions.assertNotNull(colors);
+                    Assertions.assertEquals(RESTORED_FOG_BRIGHTNESS, first.getGame().getGameContext().getVisibleFogLevel(), "the fog brightness");
+                    Assertions.assertEquals(RESTORED_UNIT_COLOR, colors.getUnitColor(0, 0), "the unit color");
+                    Assertions.assertEquals(RESTORED_MINIMAP_COLOR, colors.getMinimapColor(0), "the minimap color");
+                    Assertions.assertEquals(saved.getGame().getCheatFlags(), first.getGame().getCheatFlags(), "the cheat flags");
+                    Assertions.assertNotEquals(0, first.getGame().getCheatFlags() & RESTORED_CHEAT_FLAG);
 
                     int savedPrints = saved.getPrints().size();
 

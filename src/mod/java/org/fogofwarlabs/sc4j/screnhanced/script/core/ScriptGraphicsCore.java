@@ -355,7 +355,7 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
             String framesPath = input.readUTF();
             PictureSheet sheet = core.requireLogged(input.readInt(), PictureSheet.class);
             int[] frames = readValues(input);
-            byte[] digest = new byte[readCount(input)];
+            byte[] digest = new byte[readCount(input, Byte.BYTES)];
 
             input.readFully(digest);
 
@@ -434,14 +434,17 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
 
 
     /**
-     * Reads a count of a saved graphics log.
+     * Reads a count of a saved graphics log and checks it against the bytes left in the input.
      *
-     * @throws IOException if the input ends early or the count is negative
+     * @param input       the input
+     * @param elementSize the smallest number of bytes each counted element takes in the input
+     * @return the count
+     * @throws IOException if the input ends early, or the count is negative or larger than the elements the rest of the input can hold
      */
-    private static int readCount(@NotNull DataInputStream input) throws IOException {
+    private static int readCount(@NotNull DataInputStream input, int elementSize) throws IOException {
         int count = input.readInt();
 
-        if (count < 0) {
+        if (count < 0 || count > input.available() / elementSize) {
             throw Exceptions.newIOException("The saved graphics log holds the count {0}.", count);
         }
 
@@ -451,10 +454,10 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
     /**
      * Reads the integers of a saved graphics log entry: the count, then each value.
      *
-     * @throws IOException if the input ends early or the count is negative
+     * @throws IOException if the input ends early, or the count is negative or larger than the rest of the input holds
      */
     private static int @NotNull [] readValues(@NotNull DataInputStream input) throws IOException {
-        int[] values = new int[readCount(input)];
+        int[] values = new int[readCount(input, Integer.BYTES)];
 
         for (int index = 0; index < values.length; index++) {
             values[index] = input.readInt();
@@ -946,7 +949,7 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
             throw Exceptions.newIllegalStateException("The graphics of the script were created already.");
         }
 
-        int count = readCount(input);
+        int count = readCount(input, Byte.BYTES);
 
         this.replaying = true;
 
@@ -1089,7 +1092,7 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
      * @throws IOException if the input ends early or an index names no graphics of sheet frames
      */
     private void readLogIndices(@NotNull DataInputStream input, @NotNull Set<ImageGraphics> graphics) throws IOException {
-        int count = readCount(input);
+        int count = readCount(input, Integer.BYTES);
 
         graphics.clear();
 

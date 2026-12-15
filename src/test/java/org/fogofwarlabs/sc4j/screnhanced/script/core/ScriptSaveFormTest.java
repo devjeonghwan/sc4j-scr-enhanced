@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
+import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.content.type.TypeResolver;
 import org.fogofwarlabs.sc4j.engine.player.Player;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
@@ -23,6 +24,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -31,7 +34,8 @@ import java.util.Map;
 
 /**
  * Tests the save form of the game binding ({@link ScriptGame#writeSaveForm}, {@link ScriptGame#writeSavedGraphics}) through its runtime: a runtime
- * created again from the script, given the saved graphics and the saved state, runs on as the saved runtime does and saves the same bytes again.
+ * created again from the script, given the saved graphics and the saved state, runs on as the saved runtime does and saves the same bytes again,
+ * and saved graphics whose counts exceed their bytes are refused.
  */
 final class ScriptSaveFormTest {
     private static final int MAP_TILE_SIZE = 4;
@@ -80,6 +84,18 @@ final class ScriptSaveFormTest {
                                                               }
                                                           }
                                                           """;
+
+    private static final @NotNull String SHEET_NAME = "art/tree.png";
+    private static final int SHEET_FRAME_WIDTH = 16;
+    private static final int SHEET_FRAME_HEIGHT = 32;
+    private static final int SHEET_FRAMES = 2;
+    private static final int OPAQUE_GREEN = 0xFF20A040;
+    /**
+     * The script of the malformed graphics test: it takes a sheet handle, whose log entry holds the count of its layout arguments.
+     */
+    private static final @NotNull String SHEET_SCRIPT = """
+                                                        var tree = game.map.resources.getSheet('art/tree.png', {frameWidth: 16, frameHeight: 32});
+                                                        """;
 
     private static final int SAVE_FRAME = 6;
     private static final int CONTINUE_FRAMES = 6;
@@ -225,6 +241,29 @@ final class ScriptSaveFormTest {
     private static @NotNull ScriptResources createConsoleResources() throws IOException {
         return ScriptMapScenario.createResources(Map.of(CONSOLE_ART_NAME, ImageFileScenario.createPng(),
                                                         CONSOLE_TIME_NAME, ImageFileScenario.createDds()));
+    }
+
+    /**
+     * Creates the resources of a sheet of two frames.
+     */
+    private static @NotNull ScriptResources createSheetResources() throws IOException {
+        return ScriptMapScenario.createResources(Map.of(SHEET_NAME, ImageFileScenario.createPng(SHEET_FRAME_WIDTH * SHEET_FRAMES, SHEET_FRAME_HEIGHT,
+                                                                                                 OPAQUE_GREEN)));
+    }
+
+    /**
+     * Finds the end of the first occurrence of a sheet name in a saved graphics log.
+     */
+    private static int findNameEnd(byte @NotNull [] graphics, @NotNull String name) {
+        byte[] bytes = name.getBytes(StandardCharsets.UTF_8);
+
+        for (int offset = 0; offset + bytes.length <= graphics.length; offset++) {
+            if (Arrays.equals(graphics, offset, offset + bytes.length, bytes, 0, bytes.length)) {
+                return offset + bytes.length;
+            }
+        }
+
+        throw Exceptions.newIllegalStateException("The saved graphics log holds no name {0}.", name);
     }
 
     private static @NotNull SavedForm save(@NotNull Game game, @NotNull ScriptRuntime runtime) throws IOException {
@@ -380,6 +419,28 @@ final class ScriptSaveFormTest {
             Assertions.assertNotNull(settings.getArt(ScrConsoleArt.CONSOLE_TIME));
             Assertions.assertNotSame(settings.getArt(ScrConsoleArt.CONSOLE), settings.getArt(ScrConsoleArt.CONSOLE_TIME));
             Assertions.assertNull(settings.getArt(ScrConsoleArt.CONSOLE_LEFT));
+        }
+    }
+
+    @Test
+    void replay_saved_graphics_should_reject_a_count_larger_than_the_saved_bytes() throws IOException {
+        Game savedGame = createGame();
+        Game loadedGame = createGame();
+
+        try (ScriptGameScenario saved = new ScriptGameScenario(savedGame, SHEET_SCRIPT, createSheetResources());
+             ScriptGameScenario loaded = new ScriptGameScenario(loadedGame, SHEET_SCRIPT, createSheetResources())) {
+            saved.getRuntime().start();
+
+            byte[] graphics = save(savedGame, saved.getRuntime()).graphics;
+
+            // The count of the sheet's layout arguments follows its name.
+            ByteBuffer.wrap(graphics).putInt(findNameEnd(graphics, SHEET_NAME), Integer.MAX_VALUE);
+
+            try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(graphics))) {
+                IOException failure = Assertions.assertThrows(IOException.class, () -> loaded.getRuntime().replaySavedGraphics(input));
+
+                Assertions.assertEquals(Exceptions.format("The saved graphics log holds the count {0}.", Integer.MAX_VALUE), failure.getMessage());
+            }
         }
     }
 

@@ -14,12 +14,15 @@ import org.fogofwarlabs.sc4j.scr.game.combat.ProjectilePhase;
 import org.fogofwarlabs.sc4j.scr.game.combat.UnitDamage;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameFrame;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
+import org.fogofwarlabs.sc4j.scr.game.player.PlayerColorRows;
 import org.fogofwarlabs.sc4j.scr.game.production.CostTests;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImagePool;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpritePool;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
+import org.fogofwarlabs.sc4j.scr.game.state.GameCheats;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
+import org.fogofwarlabs.sc4j.scr.game.visibility.MapVisibility;
 import org.fogofwarlabs.sc4j.screnhanced.save.ExtendedSaveLayout;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
@@ -37,10 +40,12 @@ import java.util.Arrays;
  * <li>the leading block, read before the pool parts of the saved game: the graphics log of the script and its played sound files
  * ({@link ScriptRuntime#writeSavedGraphics}), and the tables the script and EUD writes change, as a state snapshot of the table subject: the
  * content tables of the engine game, the requirements, the game speed, the host button sets, the damage overlay counts of the game data, the
- * live unit strengths, the flee distances and damage multipliers, the mineral, gas and supply costs of the cost tests and, in its local
- * section, the stat text overrides;</li>
- * <li>the trailing block, read after the trailer: the generations of every slot of the unit, sprite and image pools and of the bullet storage,
- * and the state snapshot of the plugin subject, the plugin's save form ({@link ScriptSimulationPlugin#writeSaveForm}).</li>
+ * live unit strengths, the flee distances and damage multipliers, the mineral, gas and supply costs of the cost tests, the cheat flags but
+ * {@link GameCheats#KEPT_FLAGS}, which a loaded game keeps from the game before it, and, in its local section, the stat text overrides, the fog
+ * brightness of visible tiles and the player color rows;</li>
+ * <li>the trailing block, read after the trailer: the generations of every slot of the unit, sprite and image pools, the generation and the
+ * held flag of every entry of the bullet storage, and the state snapshot of the plugin subject, the plugin's save form
+ * ({@link ScriptSimulationPlugin#writeSaveForm}).</li>
  * </ol>
  * A restore of a snapshot reads every value and checks the state hash of its subject.
  */
@@ -98,7 +103,7 @@ final class ScriptSaveState {
     }
 
     /**
-     * The tables the script and EUD writes change, which the pool parts of a saved game read.
+     * The tables and values the script and EUD writes change that the native parts of a saved game do not hold; the pool parts read the tables.
      */
     private static final class TableSubject extends GameSubject {
         private TableSubject(@NotNull Game game) {
@@ -109,6 +114,12 @@ final class ScriptSaveState {
             ScrTriggerContext triggers = super.game.getTriggerContext();
 
             return triggers == null ? null : triggers.getFrameTiming();
+        }
+
+        private @Nullable MapVisibility findVisibility() {
+            GameFrame frame = super.game.getFrame();
+
+            return frame == null ? null : frame.getVisibility();
         }
 
         /**
@@ -122,6 +133,7 @@ final class ScriptSaveState {
             UnitStrengthTable strengths = super.game.getUnitStrengthTable();
             UnitDamage damage = super.game.getUnitDamage();
             CostTests costs = super.game.getCostTests();
+            MapVisibility visibility = this.findVisibility();
 
             super.game.getEngineGame().getContent().writeSnapshot(writer);
             super.game.getRequirements().writeSnapshot(writer);
@@ -142,6 +154,10 @@ final class ScriptSaveState {
             writer.writeInts(costs.getMineralCosts());
             writer.writeInts(costs.getGasCosts());
             writer.writeInts(costs.getSupplyCosts());
+
+            if (writer.writePresence(visibility)) {
+                writer.writeInt(visibility.getCheatFlags() & ~GameCheats.KEPT_FLAGS);
+            }
         }
 
         /**
@@ -156,6 +172,7 @@ final class ScriptSaveState {
             UnitStrengthTable strengths = super.game.getUnitStrengthTable();
             UnitDamage damage = super.game.getUnitDamage();
             CostTests costs = super.game.getCostTests();
+            MapVisibility visibility = this.findVisibility();
 
             super.game.getEngineGame().getContent().readSnapshot(reader);
             super.game.getRequirements().readSnapshot(reader);
@@ -176,6 +193,12 @@ final class ScriptSaveState {
             reader.readInts(costs.getMineralCosts());
             reader.readInts(costs.getGasCosts());
             reader.readInts(costs.getSupplyCosts());
+
+            if (reader.readPresence(visibility, "map visibility")) {
+                int keptFlags = visibility.getCheatFlags() & GameCheats.KEPT_FLAGS;
+
+                visibility.setCheatFlags((reader.readInt() & ~GameCheats.KEPT_FLAGS) | keptFlags);
+            }
         }
 
         /**
@@ -185,7 +208,14 @@ final class ScriptSaveState {
          */
         @Override
         public void writeLocalSnapshot(@NotNull StateSnapshotWriter writer) {
+            PlayerColorRows rows = super.game.getPlayerTable().getPlayerColorRows();
+
             super.game.getInterfaceLink().getStatTextOverrides().writeLocalSnapshot(writer);
+            writer.writeInt(super.game.getGameContext().getVisibleFogLevel());
+
+            if (writer.writePresence(rows)) {
+                rows.writeSnapshot(writer);
+            }
         }
 
         /**
@@ -196,7 +226,14 @@ final class ScriptSaveState {
          */
         @Override
         public void readLocalSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
+            PlayerColorRows rows = super.game.getPlayerTable().getPlayerColorRows();
+
             super.game.getInterfaceLink().getStatTextOverrides().readLocalSnapshot(reader);
+            super.game.getGameContext().setVisibleFogLevel(reader.readInt());
+
+            if (reader.readPresence(rows, "player color rows")) {
+                rows.readSnapshot(reader);
+            }
         }
 
         /**
@@ -211,6 +248,7 @@ final class ScriptSaveState {
             UnitStrengthTable strengths = super.game.getUnitStrengthTable();
             UnitDamage damage = super.game.getUnitDamage();
             CostTests costs = super.game.getCostTests();
+            MapVisibility visibility = this.findVisibility();
 
             super.game.getEngineGame().getContent().contributeStateHash(hash, StateScope.SHARED);
             hash.mix(speed == null ? 0 : speed.computeStateHash(0));
@@ -224,6 +262,7 @@ final class ScriptSaveState {
             hash.mixArray(costs.getMineralCosts());
             hash.mixArray(costs.getGasCosts());
             hash.mixArray(costs.getSupplyCosts());
+            hash.mix(visibility == null ? 0 : visibility.getCheatFlags() & ~GameCheats.KEPT_FLAGS);
 
             return hash.getValue();
         }
@@ -465,7 +504,8 @@ final class ScriptSaveState {
     }
 
     /**
-     * Writes the generation of every slot of the unit, sprite and image pools and of the bullet storage.
+     * Writes the generation of every slot of the unit, sprite and image pools, and the generation and the held flag of every entry of the bullet
+     * storage.
      */
     private void writeGenerations(@NotNull DataOutputStream output) throws IOException {
         UnitPool units = this.game.getUnitSystem().requireUnitPool();
@@ -495,12 +535,16 @@ final class ScriptSaveState {
         output.writeInt(bullets.getCapacity());
 
         for (int index = 0; index < bullets.getCapacity(); index++) {
-            output.writeLong(bullets.getBullet(index).getGeneration());
+            ProjectilePhase.Bullet bullet = bullets.getBullet(index);
+
+            output.writeLong(bullet.getGeneration());
+            output.writeBoolean(bullet.isHeld());
         }
     }
 
     /**
-     * Reads the generations ({@link #writeGenerations}): an allocated unit slot must keep its saved generation, every other slot takes it.
+     * Reads the generations and the held flags of the bullets ({@link #writeGenerations}): an allocated unit slot must keep its saved generation,
+     * every other slot takes it.
      *
      * @throws IOException if the input ends early, a capacity differs, or an allocated unit's generation differs
      */
@@ -539,7 +583,10 @@ final class ScriptSaveState {
         readCapacity(input, bullets.getCapacity(), "bullet");
 
         for (int index = 0; index < bullets.getCapacity(); index++) {
-            bullets.getBullet(index).setGeneration(input.readLong());
+            ProjectilePhase.Bullet bullet = bullets.getBullet(index);
+
+            bullet.setGeneration(input.readLong());
+            bullet.setHeld(input.readBoolean());
         }
     }
 }
