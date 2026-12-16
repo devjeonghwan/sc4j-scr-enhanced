@@ -5,7 +5,7 @@
 // Scripts are written in the ECMAScript 2023 language, with the later standard objects declared here. They are plain scripts, not ECMAScript
 // modules: there is no import or export; use require and module.exports. Promise jobs run when the call into the script that queued them
 // returns ({@link Promise}). There is no eval, no Function from strings, and no Date, WeakRef, FinalizationRegistry, timer or Java access.
-// TypeScript compiled by tsc with module commonjs runs, its helpers included (guide section 2.6).
+// TypeScript compiled by tsc with module commonjs runs, its helpers included (guide section 3.7).
 //
 // A hook is a method of the object given to defineHooks, or a top-level function, or variable holding one, with a hook name; the latter is a
 // hook of its module exported or not: give helpers other names.
@@ -17,7 +17,7 @@
 // "Only in onRender." throws a TypeError outside onRender; a member without such a note works in both. A member that changes the game state
 // also throws a TypeError while the game is read-only, inside a decision hook ({@link Game.isReadOnly}). A shared code member documented
 // "works while the game is read-only" changes no game state, and one documented "Changes graphics only." changes only what is drawn; the
-// script tool's pack takes neither as a change of the game (guide chapter 8).
+// script tool's pack takes neither as a change of the game (guide chapter 9).
 //
 // Positions and distances are map pixels unless a member names tiles (32 pixels); type and player ids are 0-based. An object that stays with a
 // unit, sprite, image or bullet throws an Error ("... does not exist") once that thing is gone; values outside their range throw a RangeError
