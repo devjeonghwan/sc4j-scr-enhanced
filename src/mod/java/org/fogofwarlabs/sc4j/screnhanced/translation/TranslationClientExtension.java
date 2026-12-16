@@ -38,11 +38,13 @@ public final class TranslationClientExtension implements ScrClientExtension {
     }
 
     /**
+     * Creates the presenter of the client's texts, once, when the mod registers its client.
+     * <p>
      * Creates the text translation of the run.
      *
      * @param context the context of the mod, with its settings and the run's translator
      * @return the created text translation, or {@code null} while both settings are off
-     * @implSpec Starts reading the game terms of the translation contexts while a setting is on.
+     * @implSpec Starts reading the game terms of the translation contexts on the run's work scope while a setting is on.
      */
     @Override
     public @Nullable ScrTextPresenter createTextPresenter(@NotNull ModContext context) {
@@ -54,7 +56,7 @@ public final class TranslationClientExtension implements ScrClientExtension {
             return null;
         }
 
-        TranslationContexts contexts = TranslationContexts.load(settings.get(GAME_FOLDER_KEY), context.getLogger());
+        TranslationContexts contexts = TranslationContexts.load(context.getWork(), settings.get(GAME_FOLDER_KEY), context.getLogger());
 
         return new TextTranslation(context.getTranslator(), contexts, OriginalTextKey.getShared(), chat, mapText);
     }

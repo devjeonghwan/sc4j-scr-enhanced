@@ -26,6 +26,8 @@ public final class ScriptToolExtension implements ScrToolExtension {
 
     /**
      * Runs the tool to its end.
+     * <p>
+     * The tool's script machines come from a script host in the run's work scope, closed when the tool ends.
      *
      * @param run       the mod's run: context, game definition, resources, formats and services
      * @param arguments the tool's arguments
@@ -33,6 +35,8 @@ public final class ScriptToolExtension implements ScrToolExtension {
      */
     @Override
     public int run(@NotNull ModRun run, @NotNull List<@NotNull String> arguments) {
-        return ScriptTool.run(arguments.toArray(String[]::new), System.out, System.err);
+        try (ScriptHost host = new ScriptHost(run.getContext().getWork())) {
+            return ScriptTool.run(host, arguments.toArray(String[]::new), System.out, System.err);
+        }
     }
 }

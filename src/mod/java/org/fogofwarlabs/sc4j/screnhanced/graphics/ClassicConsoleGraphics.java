@@ -30,9 +30,10 @@ import java.util.function.Supplier;
  * <p>
  * The dialogs are the dialog files of {@link ClassicDialogStructure#DIALOGS} at the addresses their pointers hold. A dialog whose rectangle was
  * written is moved to its left and top; a dialog whose picture size was written shows that picture, one palette index per pixel, rows from the
- * top, at its rectangle instead of its controls. A control whose rectangle differs from its loaded one is moved to its left and top in its dialog;
- * a control without {@link ClassicDialogStructure#VISIBLE_FLAG} is hidden. The owners of the console areas
- * ({@link ClassicConsoleAreaStructure}) show their pictures the same way once their picture sizes were written. The console transparency
+ * top, at its rectangle instead of its controls: the dialog is covered ({@link ScrConsolePlacement#coverDialog}), not drawn but still hit and
+ * still taking its hotkeys, and stands centered at that rectangle, where its picture is. A control whose rectangle differs from its loaded one is
+ * moved to its left and top in its dialog; a control without {@link ClassicDialogStructure#VISIBLE_FLAG} is hidden. The owners of the console
+ * areas ({@link ClassicConsoleAreaStructure}) show their pictures the same way once their picture sizes were written. The console transparency
  * ({@link ClassicMemory#CONSOLE_TRANSPARENCY_DATA}) holds, for every screen row, pairs of BYTE counts of skipped and shown pixels and a zero pair at
  * the row's end; once written, the console, its dialogs and the pictures are shown only at its shown pixels.
  * <p>
@@ -41,12 +42,13 @@ import java.util.function.Supplier;
  * <p>
  * The console settings of the game's map script ({@link ConsoleSettings}) are merged item by item: what the script set for an item wins over
  * EUD memory, and EUD memory still drives every item the script never set. The items are each dialog's visibility (a script setting wins over a
- * dialog that EUD memory hides by its picture size), each dialog's position (wins over the dialog's written rectangle), each control's
- * visibility and position (win over the control's flags and rectangle), each console art file ({@link ScrConsoleArt}; a script picture is drawn
- * over the installed file's place, and a replaced frame file of the shown graphics shows the whole frame instead of the transparency-masked art,
- * the transparency still masking the dialogs) and each resource icon (a script picture wins over the frame of the GRP in memory). The dialog
- * pictures and the transparency come from EUD memory alone; the visibility of the console art and of the readouts
- * ({@link ScrConsolePlacement.Readout}) comes from the script alone. The console is hidden while the script hides every part.
+ * dialog that EUD memory covers by its picture size), each dialog's position and anchor (win over the dialog's written rectangle, except for a
+ * covered dialog, which stays at its picture), each control's visibility and position (win over the control's flags and rectangle), each console
+ * art file ({@link ScrConsoleArt}; a script picture is drawn over the installed file's place, and a replaced frame file of the shown graphics
+ * shows the whole frame instead of the transparency-masked art, the transparency still masking the dialogs) and each resource icon (a script
+ * picture wins over the frame of the GRP in memory). The dialog pictures and the transparency come from EUD memory alone; the visibility of the
+ * console art and of the readouts ({@link ScrConsolePlacement.Readout}) comes from the script alone. The console is hidden while the script hides
+ * every part.
  * <p>
  * The plugin observes the writes through the game's memory view and never changes the game. The observed bytes and what the map wrote are its
  * part of the game snapshot ({@link #writeSnapshot}).
@@ -71,7 +73,6 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
     private static final int BYTE_SHIFT = 8;
     private static final int BYTE_MASK = 0xFF;
 
-    private static final int TABLE_ROW_SIZE = 2;
     private static final int TRANSPARENCY_PAIR_SIZE = 2;
 
     /**
@@ -280,6 +281,19 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
     }
 
     /**
+     * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}. A part made of other
+     * contributors answers for them too.
+     * <p>
+     * Writing reads only this part's own state and changes only the kept digests of its observed bytes ({@link ClassicStorageChanges}).
+     *
+     * @return {@code true}
+     */
+    @Override
+    public boolean canCaptureConcurrently() {
+        return true;
+    }
+
+    /**
      * Writes this part of the simulation state.
      * <p>
      * Writes whether the game's address space exists; with it, the observed dialogs, their number, then per dialog its address, what the map wrote
@@ -404,10 +418,10 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
      * @param memory the read-only view of the address space
      */
     private void observeConsoleAreas(@NotNull ClassicMemoryView memory) {
-        for (int row = 0; row < ClassicConsoleAreaStructure.TABLES.length; row += TABLE_ROW_SIZE) {
-            byte[] table = new byte[ClassicConsoleAreaStructure.TABLES[row + 1]];
+        for (ClassicConsoleAreaStructure.Table area : ClassicConsoleAreaStructure.TABLES) {
+            byte[] table = new byte[area.getSize()];
 
-            if (memory.read(ClassicConsoleAreaStructure.TABLES[row], table, 0, table.length) != table.length) {
+            if (memory.read(area.getAddress(), table, 0, table.length) != table.length) {
                 continue;
             }
 
@@ -560,9 +574,10 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
 
     /**
      * Brings the placement to the written dialogs, controls, transparency and pictures and to the script's art, dialog and readout settings:
-     * the minimap size and the dialog anchors are the script's; a dialog is hidden when the script hid it, or when it did not set its visibility
-     * and EUD memory gave it a picture; a shown dialog is moved to the script's position, else to its written rectangle, else restored to its
-     * installed place; its controls are placed the same way ({@link #placeControls}). The art is hidden while the script hides it
+     * the minimap size is the script's; a dialog is covered when the script did not set its visibility and EUD memory gave it a picture, and then
+     * is moved to its rectangle in the centered classic screen, written or loaded, where its picture is drawn; any other dialog takes the script's
+     * anchor, is hidden when the script hid it, and is else moved to the script's position, else to its written rectangle, else restored to its
+     * installed place; the controls are placed the same way ({@link #placeControls}). The art is hidden while the script hides it
      * ({@link ConsoleSettings#isArtVisible}), and a readout while the script does not let it show ({@link ConsoleSettings#isReadoutVisible}).
      *
      * @param current the console settings of the map script, or {@code null} without a script
@@ -572,21 +587,26 @@ public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotCont
 
         for (ScrConsolePlacement.Dialog dialog : PLACED_DIALOGS) {
             ObservedDialog observed = this.findObserved(dialog);
+            boolean visibilitySet = current != null && current.isDialogVisibilitySet(dialog);
+            boolean covered = !visibilitySet && observed != null && observed.pictureWritten;
 
-            this.placement.setDialogAnchor(dialog, current == null ? ScrConsolePlacement.Anchor.CENTER : current.getDialogAnchor(dialog));
+            // A covered dialog stands where its picture is drawn: at its rectangle in the centered classic screen.
+            this.placement.setDialogAnchor(dialog, current == null || covered ? ScrConsolePlacement.Anchor.CENTER : current.getDialogAnchor(dialog));
 
-            boolean hidden = current != null && current.isDialogVisibilitySet(dialog)
-                             ? !current.isDialogVisible(dialog)
-                             : observed != null && observed.pictureWritten;
-
-            if (hidden) {
+            if (visibilitySet && !current.isDialogVisible(dialog)) {
                 this.placement.hideDialog(dialog);
-            } else if (current != null && current.isDialogPositionSet(dialog)) {
+            } else if (!covered && current != null && current.isDialogPositionSet(dialog)) {
                 this.placement.moveDialog(dialog, current.getDialogLeft(dialog), current.getDialogTop(dialog));
-            } else if (observed != null && observed.rectangleWritten) {
+            } else if (observed != null && (covered || observed.rectangleWritten)) {
                 this.placement.moveDialog(dialog, observed.getLeft(), observed.getTop());
             } else {
                 this.placement.restoreDialog(dialog);
+            }
+
+            if (covered) {
+                this.placement.coverDialog(dialog);
+            } else {
+                this.placement.uncoverDialog(dialog);
             }
 
             this.placeControls(dialog, observed, current);

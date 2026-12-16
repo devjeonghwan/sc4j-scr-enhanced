@@ -15,6 +15,7 @@ import org.fogofwarlabs.sc4j.net.DatagramLink;
 import org.fogofwarlabs.sc4j.net.discovery.FoundRoom;
 import org.fogofwarlabs.sc4j.net.discovery.JoinRefusal;
 import org.fogofwarlabs.sc4j.net.udp.UdpDatagramEndpoint;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
 import org.fogofwarlabs.sc4j.scr.net.beaconlink.BeaconLinkProvider;
@@ -175,7 +176,7 @@ final class OwnProtocolExtensionTest {
             Assertions.assertEquals(OwnProtocolExtension.MAXIMUM_MAP_LENGTH, client.getMaps().getMaximumMapLength(), "the room receives large maps");
         }
 
-        try (ScrRoomClient client = ScrRoomClients.open("lan", new SilentNetwork(), maps)) {
+        try (ScrRoomClient client = ScrRoomClients.open(TestWorkUtils.getScope(), "lan", new SilentNetwork(), maps)) {
             LanClient lanClient = Assertions.assertInstanceOf(LanClient.class, client);
 
             lanClient.host(ROOM_NAME, ScrRoomClient.HostedMap.read(mapPath, ChkFile.parseTolerant(Files.readAllBytes(mapPath)), MAP_NAME),

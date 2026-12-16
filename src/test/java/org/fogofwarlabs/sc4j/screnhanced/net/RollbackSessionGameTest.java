@@ -15,6 +15,7 @@ import org.fogofwarlabs.sc4j.engine.session.SessionStatistics;
 import org.fogofwarlabs.sc4j.net.LinkConditions;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePluginSystem;
 import org.fogofwarlabs.sc4j.scr.game.presentation.*;
@@ -505,7 +506,7 @@ final class RollbackSessionGameTest {
     private static void assertReferenceGame(@NotNull Path folder, int @NotNull [] delays, @NotNull InputMode @NotNull [] modes) throws IOException {
         Path map = packMap(folder, SCRIPT);
 
-        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath())) {
+        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute())) {
             RecordingSetup recording = new RecordingSetup();
             RecordingSetup referenceRecording = new RecordingSetup();
             SessionMapGameScenario game = null;
@@ -663,7 +664,7 @@ final class RollbackSessionGameTest {
         Path map = packMap(folder, PAUSE_SCRIPT);
         int[] delays = {1, 2, 1};
 
-        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath())) {
+        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute())) {
             RecordingSetup recording = new RecordingSetup();
             RecordingSetup referenceRecording = new RecordingSetup();
             SessionMapGameScenario game = null;
@@ -691,7 +692,7 @@ final class RollbackSessionGameTest {
             policies.add(new ScrNetworkGameFactory<InetSocketAddress>(WaitingTimes.STANDARD).createDelayPolicy());
         }
 
-        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath())) {
+        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute())) {
             SessionMapGameScenario game = null;
 
             try {

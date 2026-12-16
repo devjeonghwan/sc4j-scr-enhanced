@@ -8,6 +8,7 @@ import org.fogofwarlabs.sc4j.beaconlink.test.client.ClientScenario;
 import org.fogofwarlabs.sc4j.engine.map.storage.MapFolders;
 import org.fogofwarlabs.sc4j.engine.net.lobby.RoomMember;
 import org.fogofwarlabs.sc4j.net.udp.DatagramEndpoint;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.fogofwarlabs.sc4j.scr.net.beaconlink.BeaconLinkProvider;
 import org.fogofwarlabs.sc4j.scr.net.lan.LobbyTable;
@@ -191,7 +192,7 @@ final class LinkRoomScenario implements AutoCloseable {
      */
     @NotNull EngineRoomClient<?> openClient(@NotNull String name, @NotNull DatagramEndpoint endpoint, @NotNull Path maps) throws IOException {
         BeaconLinkProvider provider = this.openProvider(createIdentity(ENHANCED_MOD_ID), endpoint);
-        ScrRoomClient client = ScrRoomClients.open(name, provider, new MapFolders(List.of(maps), maps));
+        ScrRoomClient client = ScrRoomClients.open(TestWorkUtils.getScope(), name, provider, new MapFolders(List.of(maps), maps));
 
         this.clients.add(client);
 

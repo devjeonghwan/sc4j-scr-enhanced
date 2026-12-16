@@ -2,6 +2,8 @@ package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.base.binary.LittleEndianUtils;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.work.WorkLane;
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
@@ -305,6 +307,10 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
      */
     private final @NotNull Map<Integer, EmbeddedGraphics> graphics;
     /**
+     * The serial lane that parses the anims of the game's sheet caches.
+     */
+    private final @NotNull WorkLane parser;
+    /**
      * The parsed anim sheets of the game.
      */
     private EmbeddedAnim.@NotNull Cache animations;
@@ -312,10 +318,12 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
     /**
      * Creates a {@link ClassicImageGraphics} instance over a game's images.
      *
+     * @param work         the work scope that the anims are parsed in
      * @param images       the game's image pool, {@code null} before the game has one
      * @param replacements the image graphics a script of the game replaces, {@code null} for a game without
      */
-    public ClassicImageGraphics(@NotNull Supplier<@Nullable SpriteImagePool> images, @NotNull Supplier<@Nullable ImageReplacements> replacements) {
+    public ClassicImageGraphics(@NotNull WorkScope work,
+                                @NotNull Supplier<@Nullable SpriteImagePool> images, @NotNull Supplier<@Nullable ImageReplacements> replacements) {
         this.images       = images;
         this.replacements = replacements;
 
@@ -342,7 +350,8 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
 
         this.installedPointers = new HashMap<>();
         this.graphics          = new HashMap<>();
-        this.animations        = new EmbeddedAnim.Cache(ANIMATION_BUDGET);
+        this.parser            = EmbeddedAnim.createParser(work);
+        this.animations        = new EmbeddedAnim.Cache(this.parser, ANIMATION_BUDGET);
 
         Arrays.fill(this.slotGenerations, -1);
         Arrays.fill(this.frameGenerations, -1);
@@ -362,7 +371,7 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
         this.installedPointers.clear();
         this.graphics.clear();
 
-        this.animations = new EmbeddedAnim.Cache(ANIMATION_BUDGET);
+        this.animations = new EmbeddedAnim.Cache(this.parser, ANIMATION_BUDGET);
 
         byte[] table = new byte[GRP_TABLE_ENTRIES * Integer.BYTES];
         int count = memory.read(GRP_TABLE, table, 0, table.length) / Integer.BYTES;
@@ -377,6 +386,19 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
 
         memory.observeWrites(GRP_TABLE, GRP_TABLE_ENTRIES * Integer.BYTES, this::onTableWrite);
         memory.observeWrites(IMAGE_ARRAY, IMAGE_ENTRIES * IMAGE_ENTRY_SIZE, this::onImageWrite);
+    }
+
+    /**
+     * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}. A part made of other
+     * contributors answers for them too.
+     * <p>
+     * Writing reads only this part's own state.
+     *
+     * @return {@code true}
+     */
+    @Override
+    public boolean canCaptureConcurrently() {
+        return true;
     }
 
     /**
@@ -498,7 +520,7 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
             this.installedPointers.clear();
             this.graphics.clear();
 
-            this.animations = new EmbeddedAnim.Cache(ANIMATION_BUDGET);
+            this.animations = new EmbeddedAnim.Cache(this.parser, ANIMATION_BUDGET);
         }
     }
 

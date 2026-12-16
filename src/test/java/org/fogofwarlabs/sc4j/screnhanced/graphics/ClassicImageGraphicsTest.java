@@ -3,6 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.graphics;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteFrame;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.TextureSheet;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrImageAnimation;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrImageSheet;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
@@ -172,7 +173,7 @@ final class ClassicImageGraphicsTest {
     void a_new_image_takes_the_table_entry_written_before_it() throws IOException {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(POOL_CAPACITY);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
         writeBytes(space, GRP_ADDRESS, ImageFileScenario.createGrp(GRP_ADDRESS));
@@ -208,7 +209,7 @@ final class ClassicImageGraphicsTest {
     void an_image_entry_pointer_applies_to_the_image_that_held_the_entry() {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
         writeBytes(space, GRP_ADDRESS, ImageFileScenario.createGrp(GRP_ADDRESS));
@@ -230,7 +231,7 @@ final class ClassicImageGraphicsTest {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
         SpriteImagePool otherPool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
         writeBytes(space, GRP_ADDRESS, ImageFileScenario.createGrp(GRP_ADDRESS));
@@ -268,7 +269,7 @@ final class ClassicImageGraphicsTest {
     void a_write_decodes_the_frames_whose_bytes_it_changes() throws IOException {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(POOL_CAPACITY);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
         byte[] grp = ImageFileScenario.createGrp(GRP_ADDRESS);
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
@@ -311,7 +312,7 @@ final class ClassicImageGraphicsTest {
     void a_grp_takes_a_word_of_frames_and_decodes_the_drawn_ones() throws IOException {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
         byte[] grp = createLargeGrp();
 
         space.add(new ClassicStorageRegion(LARGE_GRP_ADDRESS, grp.length));
@@ -334,7 +335,7 @@ final class ClassicImageGraphicsTest {
     void a_written_frame_applies_until_the_image_changes_its_own_frame() {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
         int frameField = ClassicImageGraphics.IMAGE_ARRAY + ClassicImageGraphics.IMAGE_FRAME_OFFSET;
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
@@ -357,7 +358,7 @@ final class ClassicImageGraphicsTest {
     void a_written_frame_waits_for_a_readable_grp_of_the_image() {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
 
@@ -379,7 +380,7 @@ final class ClassicImageGraphicsTest {
     void an_anim_pointer_draws_its_anim_in_hd_and_hd2_and_keeps_the_installed_classic_graphics() {
         ClassicAddressSpace space = createAnimSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
         writeBytes(space, ANIM_MEMORY, ImageFileScenario.createAnim(EmbeddedAnim.HD_SCALE));
@@ -408,7 +409,7 @@ final class ClassicImageGraphicsTest {
     void a_grp_links_its_hd_and_hd2_anims() {
         ClassicAddressSpace space = createAnimSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
         byte[] grp = ImageFileScenario.createGrp(GRP_ADDRESS);
 
         // The test GRP's frame addresses are absolute at GRP_ADDRESS: relocate them to the linked GRP.
@@ -453,7 +454,7 @@ final class ClassicImageGraphicsTest {
     void a_write_to_an_anim_parses_it_again() {
         ClassicAddressSpace space = createAnimSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
         byte[] anim = ImageFileScenario.createAnim(EmbeddedAnim.HD_SCALE);
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
@@ -492,7 +493,7 @@ final class ClassicImageGraphicsTest {
     void a_malformed_anim_gives_no_sheet() throws InterruptedException {
         ClassicAddressSpace space = createAnimSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
         byte[] anim = ImageFileScenario.createAnim(EmbeddedAnim.HD_SCALE);
 
         // Breaks the DDS magic of the diffuse layer.
@@ -521,7 +522,7 @@ final class ClassicImageGraphicsTest {
     void a_copied_installed_table_pointer_draws_the_installed_graphics_of_its_image() {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
 
         new ClassicGrpTableStructure().provide(new ClassicMemorySink(space), new ClassicHeap());
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
@@ -548,7 +549,7 @@ final class ClassicImageGraphicsTest {
     void a_written_render_function_selects_its_draw_function_until_the_image_changes_its_own() {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
         int renderField = ClassicImageGraphics.IMAGE_ARRAY + ClassicImageGraphics.IMAGE_RENDER_OFFSET;
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
@@ -574,8 +575,8 @@ final class ClassicImageGraphicsTest {
     void a_script_replacement_wins_over_the_eud_pointers_of_its_image() throws IOException {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ImageReplacements replacements = new ImageReplacements(() -> null);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> replacements);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(), () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> replacements);
         byte[] anim = ImageFileScenario.createAnim(EmbeddedAnim.HD_SCALE);
         ImageGraphics replaced = ImageGraphics.of(null, replacements.readAnim(anim, 0, anim.length, "replaced.anim"), null);
 
@@ -603,8 +604,8 @@ final class ClassicImageGraphicsTest {
     void script_frame_draw_function_and_graphics_win_until_the_image_changes_or_its_slot_is_reused() throws IOException {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ImageReplacements replacements = new ImageReplacements(() -> null);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> replacements);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(), () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> replacements);
         byte[] anim = ImageFileScenario.createAnim(EmbeddedAnim.HD_SCALE);
         ImageGraphics replaced = ImageGraphics.of(null, replacements.readAnim(anim, 0, anim.length, "replaced.anim"), null);
 
@@ -651,7 +652,7 @@ final class ClassicImageGraphicsTest {
     @Test
     void a_held_frame_stays_through_the_frame_steps_of_the_image_until_it_is_released() {
         SpriteImagePool pool = new SpriteImagePool(1);
-        ImageReplacements replacements = new ImageReplacements(() -> null);
+        ImageReplacements replacements = new ImageReplacements(TestWorkUtils.getScope(), () -> null);
         SpriteImage image = createImage(pool);
 
         replacements.holdImageFrame(image, SCRIPT_FRAME);
@@ -685,7 +686,7 @@ final class ClassicImageGraphicsTest {
     void a_restore_draws_every_image_as_at_the_capture() throws IOException {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(POOL_CAPACITY);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
         writeBytes(space, GRP_ADDRESS, ImageFileScenario.createGrp(GRP_ADDRESS));
@@ -725,7 +726,7 @@ final class ClassicImageGraphicsTest {
     void a_restore_without_an_address_space_draws_the_installed_graphics() throws IOException {
         ClassicAddressSpace space = createSpace();
         SpriteImagePool pool = new SpriteImagePool(1);
-        ClassicImageGraphics graphics = new ClassicImageGraphics(() -> pool, () -> null);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
         byte[] detached = SystemSnapshotScenario.captureSnapshot(graphics);
 
         graphics.onAddressSpaceCreated(new ClassicMemoryView(space));

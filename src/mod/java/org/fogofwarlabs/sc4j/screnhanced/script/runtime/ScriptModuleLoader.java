@@ -4,7 +4,6 @@ import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.engine.script.ScriptErrorType;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
-import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -124,11 +123,11 @@ final class ScriptModuleLoader {
     /**
      * Defines the host functions of the module loading.
      *
-     * @param machine the script machine
+     * @param functions the host functions of the script machine
      * @throws ScriptException if the machine refuses a global name
      */
-    void defineFunctions(@NotNull ScriptMachine machine) throws ScriptException {
-        machine.defineFunction(RESOLVE_FUNCTION_NAME, 2, call -> {
+    void defineFunctions(@NotNull ScriptHostFunctions functions) throws ScriptException {
+        functions.define(RESOLVE_FUNCTION_NAME, 2, call -> {
             String id = call.getString(1);
             String name = resolveName(call.getString(0), id);
 
@@ -138,7 +137,7 @@ final class ScriptModuleLoader {
 
             return name;
         });
-        machine.defineFunction(LOAD_FUNCTION_NAME, 2, call -> {
+        functions.define(LOAD_FUNCTION_NAME, 2, call -> {
             String name = call.getString(0);
 
             if (this.local) {
@@ -161,7 +160,7 @@ final class ScriptModuleLoader {
 
             return new ScriptModule(name, new String(source, StandardCharsets.UTF_8)).evaluate(call.getMachine(), globalNames);
         });
-        machine.defineFunction(LOG_FUNCTION_NAME, 3, call -> {
+        functions.define(LOG_FUNCTION_NAME, 3, call -> {
             this.logOutput.write(LOG_LEVELS.get(call.getInt(0)), call.getString(1), call.getString(2));
 
             return null;

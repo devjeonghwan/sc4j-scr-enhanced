@@ -3,6 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.base.log.Logger;
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
@@ -38,40 +39,17 @@ public final class ScriptGameInspector {
     public static final int DEFAULT_PORT = 9339;
 
     /**
-     * The system property whose port starts the server of {@link #getShared()}; {@code run --inspect} sets it for the client it starts.
+     * The system property whose port starts the server ({@link #startRequestedServer()}); {@code run --inspect} sets it for the client it starts.
      */
     public static final @NotNull String PORT_PROPERTY = "sc4j.scr-enhanced.inspect";
 
     private static final @NotNull Logger LOGGER = Logger.of(ScriptGameInspector.class);
     private static final @NotNull String NAME = "SC:R Enhanced script";
-    private static final @NotNull ScriptGameInspector SHARED = createShared();
 
     /**
      * The time the message area shows the console's address.
      */
     private static final int ANNOUNCE_MILLISECONDS = 20_000;
-
-    /**
-     * @return the inspector of the client, which the games share; its server runs when {@value #PORT_PROPERTY} names a port
-     */
-    public static @NotNull ScriptGameInspector getShared() {
-        return SHARED;
-    }
-
-    private static @NotNull ScriptGameInspector createShared() {
-        ScriptGameInspector inspector = new ScriptGameInspector();
-        String port = System.getProperty(PORT_PROPERTY);
-
-        if (port != null) {
-            try {
-                inspector.getInspector().start(Integer.parseInt(port));
-            } catch (IOException | NumberFormatException exception) {
-                LOGGER.warning("The DevTools console cannot use port {0}: {1}", port, exception.getMessage());
-            }
-        }
-
-        return inspector;
-    }
 
     /**
      * Tells whether the console of a game runs shared code by default: in a live single-player game. Replays run local code only.
@@ -103,9 +81,11 @@ public final class ScriptGameInspector {
 
     /**
      * Creates a {@link ScriptGameInspector} instance whose server does not run.
+     *
+     * @param work the work scope the server runs in
      */
-    public ScriptGameInspector() {
-        this.inspector = new ScriptInspector(NAME);
+    public ScriptGameInspector(@NotNull WorkScope work) {
+        this.inspector = new ScriptInspector(NAME, work);
     }
 
     /**
@@ -113,6 +93,24 @@ public final class ScriptGameInspector {
      */
     public @NotNull ScriptInspector getInspector() {
         return this.inspector;
+    }
+
+    /**
+     * Starts the server on the port that the system property {@value #PORT_PROPERTY} names; without the property the server does not start,
+     * and a port the server cannot use is logged.
+     */
+    public void startRequestedServer() {
+        String port = System.getProperty(PORT_PROPERTY);
+
+        if (port == null) {
+            return;
+        }
+
+        try {
+            this.inspector.start(Integer.parseInt(port));
+        } catch (IOException | NumberFormatException exception) {
+            LOGGER.warning("The DevTools console cannot use port {0}: {1}", port, exception.getMessage());
+        }
     }
 
     /**

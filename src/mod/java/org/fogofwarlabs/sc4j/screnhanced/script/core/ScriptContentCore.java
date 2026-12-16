@@ -16,6 +16,7 @@ import org.fogofwarlabs.sc4j.scr.data.type.DatColumn;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageGraphics;
+import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageReplacements;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.PictureSheet;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.SheetLayout;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptContentExtension;
@@ -344,20 +345,22 @@ final class ScriptContentCore {
                                                     ScriptContentExtension.UNIT_FRAME_SETS, SheetLayout.TURNING_DIRECTIONS);
         }
 
-        int id = reserved.getFirstImage() + this.imageCount;
-        GameData gameData = this.scriptGame.getGame().requireGameData();
-        byte[] grp = this.graphicsCore.createGrp(sheet, frames);
-        ImageGraphics graphics = this.graphicsCore.createSheetGraphics(sheet, frames, grp);
-
         if (animationFrameSets != null) {
             try {
-                this.scriptGame.getImageReplacements().setTypeAnimation(id, animationFrameSets, animationFrameTime);
+                ImageReplacements.checkPlay(animationFrameSets, animationFrameTime);
             } catch (IllegalArgumentException exception) {
                 throw ScriptCoreException.newRangeError(exception.getMessage());
             }
         }
 
-        gameData.putGameFile(reserved.getFramesPath(id), grp);
+        int id = reserved.getFirstImage() + this.imageCount;
+        GameData gameData = this.scriptGame.getGame().requireGameData();
+        ImageGraphics graphics = this.graphicsCore.registerImageGraphics(reserved.getFramesPath(id), sheet, frames);
+
+        if (animationFrameSets != null) {
+            this.scriptGame.getImageReplacements().setTypeAnimation(id, animationFrameSets, animationFrameTime);
+        }
+
         this.scriptGame.getImageReplacements().replaceImage(id, graphics);
 
         if (scriptImageType != ScriptCoreUtils.NO_ID) {

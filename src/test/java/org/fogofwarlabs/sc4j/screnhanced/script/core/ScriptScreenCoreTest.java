@@ -67,7 +67,8 @@ final class ScriptScreenCoreTest {
         ScriptPackage scriptPackage = ScriptPackage.create(ScriptManifest.parse(MANIFEST.getBytes(StandardCharsets.UTF_8)),
                                                            Map.of("main.js", source.getBytes(StandardCharsets.UTF_8)), Map.of());
 
-        return ScriptRuntime.create(scriptPackage, game, ScriptResources.EMPTY, ScriptGameScenario.SEED, ScriptRuntime.STEP_LIMIT,
+        return ScriptRuntime.create(TestScriptHostUtils.getHost(),
+                                    scriptPackage, game, ScriptResources.EMPTY, ScriptGameScenario.SEED, ScriptRuntime.STEP_LIMIT,
                                     (level, module, message) -> lines.add(level == LogLevel.INFO ? message : level.getTitle() + ' ' + message));
     }
 

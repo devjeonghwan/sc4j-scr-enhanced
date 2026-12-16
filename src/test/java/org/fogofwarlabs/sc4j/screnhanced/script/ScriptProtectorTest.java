@@ -6,7 +6,6 @@ import org.fogofwarlabs.sc4j.engine.script.ScriptMachineSettings;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
 import org.fogofwarlabs.sc4j.scr.game.test.GameResourcesExtension;
 import org.fogofwarlabs.sc4j.scr.game.test.InstallationTestResources;
-import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptMachineUtils;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -35,7 +34,7 @@ final class ScriptProtectorTest {
      * Runs a script in a new script machine and returns the string of its global {@value #RESULT_NAME} after the pending jobs ran.
      */
     private static @NotNull String evaluate(@NotNull String source) throws ScriptException {
-        try (ScriptMachine machine = ScriptMachineUtils.createMachine(new ScriptMachineSettings.Builder(MACHINE_SEED).build())) {
+        try (ScriptMachine machine = TestScriptHostUtils.getHost().createMachine(new ScriptMachineSettings.Builder(MACHINE_SEED).build())) {
             machine.run(SCRIPT_NAME, source);
 
             return String.valueOf(machine.evaluate(RESULT_SCRIPT_NAME, RESULT_NAME));

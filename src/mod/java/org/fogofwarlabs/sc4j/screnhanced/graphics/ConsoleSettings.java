@@ -597,12 +597,12 @@ public final class ConsoleSettings {
     /**
      * Writes the settings into a state snapshot: the visibility of the art, the visibility, position and anchor of each dialog, the settings of
      * the controls in the order the script first set them, the minimap size, the visibility of each readout, and the art and resource icon
-     * pictures as numbers of the references, valid in this process. The change count is not written.
+     * pictures as references ({@link ReplacementReferences}). The change count is not written.
      *
      * @param writer     the writer of the snapshot
-     * @param references the numbers of the objects the settings refer to
+     * @param references the references of the objects the settings refer to
      */
-    public void writeSnapshot(@NotNull StateSnapshotWriter writer, @NotNull SnapshotReferences references) {
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer, @NotNull ReplacementReferences references) {
         writer.writeBoolean(this.artVisible);
 
         writer.writeBooleans(this.visibilitySet);
@@ -649,14 +649,13 @@ public final class ConsoleSettings {
     }
 
     /**
-     * Reads the settings back from a state snapshot that {@link #writeSnapshot} wrote in this process, replacing the current ones; the change
-     * count grows.
+     * Reads the settings back from a state snapshot that {@link #writeSnapshot} wrote, replacing the current ones; the change count grows.
      *
      * @param reader     the reader of the snapshot
-     * @param references the numbers of the objects the settings refer to, those the writer used
-     * @throws IOException if the snapshot ends early or holds values or numbers that do not fit the settings
+     * @param references the references of the objects the settings refer to, of the kind the writer used
+     * @throws IOException if the snapshot ends early or holds values or references that do not fit the settings
      */
-    public void readSnapshot(@NotNull StateSnapshotReader reader, @NotNull SnapshotReferences references) throws IOException {
+    public void readSnapshot(@NotNull StateSnapshotReader reader, @NotNull ReplacementReferences references) throws IOException {
         ScrConsolePlacement.Anchor[] anchorValues = ScrConsolePlacement.Anchor.values();
         ScrConsolePlacement.Dialog[] dialogValues = ScrConsolePlacement.Dialog.values();
 

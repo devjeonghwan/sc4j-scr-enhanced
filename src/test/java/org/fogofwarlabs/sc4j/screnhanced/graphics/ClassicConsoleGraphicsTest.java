@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 
 /**
- * Checks that {@link ClassicConsoleGraphics} places, hides, masks and pictures the console dialogs, controls, readouts and resource icons from
- * EUD memory and map script settings, and restores the placement of a capture.
+ * Checks that {@link ClassicConsoleGraphics} places, hides, covers, masks and pictures the console dialogs, controls, readouts and resource icons
+ * from EUD memory and map script settings, and restores the placement of a capture.
  */
 final class ClassicConsoleGraphicsTest {
     private static final int WIDTH = ClassicMemory.SCREEN_WIDTH;
@@ -238,7 +238,7 @@ final class ClassicConsoleGraphicsTest {
     }
 
     @Test
-    void a_written_picture_hides_its_dialog_and_shows_at_its_rectangle() {
+    void a_written_picture_covers_its_dialog_and_shows_at_its_rectangle() {
         ClassicAddressSpace space = createSpace();
         ClassicConsoleGraphics graphics = observe(space);
 
@@ -247,7 +247,11 @@ final class ClassicConsoleGraphicsTest {
         ScrConsolePlacement placement = graphics.findConsolePlacement();
 
         Assertions.assertNotNull(placement);
-        Assertions.assertTrue(placement.isDialogHidden(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertTrue(placement.isDialogCovered(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertFalse(placement.isDialogHidden(ScrConsolePlacement.Dialog.SELECTION), "a covered dialog keeps its input");
+        Assertions.assertEquals(PICTURE_LEFT, placement.getDialogLeft(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertEquals(PICTURE_TOP, placement.getDialogTop(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertFalse(placement.isDialogCovered(ScrConsolePlacement.Dialog.COMMAND_CARD));
 
         ScrScreenOverlay surfaces = placement.getSurfaces();
         int first = PICTURE_TOP * WIDTH + PICTURE_LEFT;
@@ -256,6 +260,57 @@ final class ClassicConsoleGraphicsTest {
         Assertions.assertEquals(1, surfaces.getPixel(first));
         Assertions.assertEquals(3, surfaces.getPixel(first + 2));
         Assertions.assertFalse(surfaces.isShown(first + 3), "a 0 pixel is transparent");
+    }
+
+    @Test
+    void a_covered_dialog_stays_at_its_picture_until_the_script_sets_its_visibility() {
+        ClassicAddressSpace space = createSpace();
+        ConsoleSettings settings = new ConsoleSettings();
+        ClassicConsoleGraphics graphics = new ClassicConsoleGraphics(() -> settings);
+
+        graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
+        writePicture(space);
+        settings.setDialogPosition(ScrConsolePlacement.Dialog.SELECTION, SCRIPT_LEFT, SCRIPT_TOP);
+        settings.setDialogAnchor(ScrConsolePlacement.Dialog.SELECTION, ScrConsolePlacement.Anchor.RIGHT);
+
+        ScrConsolePlacement placement = graphics.findConsolePlacement();
+
+        Assertions.assertNotNull(placement);
+        Assertions.assertTrue(placement.isDialogCovered(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertEquals(PICTURE_LEFT, placement.getDialogLeft(ScrConsolePlacement.Dialog.SELECTION), "the dialog is hit at its picture");
+        Assertions.assertEquals(PICTURE_TOP, placement.getDialogTop(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertEquals(ScrConsolePlacement.Anchor.CENTER, placement.getDialogAnchor(ScrConsolePlacement.Dialog.SELECTION),
+                                "the dialog stays with the centered surfaces");
+
+        settings.setDialogVisible(ScrConsolePlacement.Dialog.SELECTION, true);
+
+        placement = graphics.findConsolePlacement();
+
+        Assertions.assertNotNull(placement);
+        Assertions.assertFalse(placement.isDialogCovered(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertEquals(SCRIPT_LEFT, placement.getDialogLeft(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertEquals(SCRIPT_TOP, placement.getDialogTop(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertEquals(ScrConsolePlacement.Anchor.RIGHT, placement.getDialogAnchor(ScrConsolePlacement.Dialog.SELECTION));
+    }
+
+    @Test
+    void a_written_picture_moves_its_dialog_to_its_loaded_rectangle() {
+        ClassicAddressSpace space = createSpace();
+        ClassicConsoleGraphics graphics = observe(space);
+        int dialog = getDialog(TEXT_BOX);
+        int rectangle = space.readDword(dialog + ClassicDialogStructure.RECTANGLE_OFFSET);
+
+        space.writeDword(dialog + ClassicDialogStructure.PICTURE_SIZE_OFFSET, PICTURE_HEIGHT << Short.SIZE | PICTURE_WIDTH);
+
+        ScrConsolePlacement placement = graphics.findConsolePlacement();
+
+        Assertions.assertNotNull(placement);
+        Assertions.assertTrue(placement.isDialogCovered(ScrConsolePlacement.Dialog.TEXT_BOX));
+        Assertions.assertFalse(placement.isDialogHidden(ScrConsolePlacement.Dialog.TEXT_BOX), "a covered text box keeps its input");
+        Assertions.assertTrue(placement.isDialogMoved(ScrConsolePlacement.Dialog.TEXT_BOX), "the text box is hit at its picture");
+        Assertions.assertEquals((short) rectangle, placement.getDialogLeft(ScrConsolePlacement.Dialog.TEXT_BOX));
+        Assertions.assertEquals((short) (rectangle >> Short.SIZE), placement.getDialogTop(ScrConsolePlacement.Dialog.TEXT_BOX));
+        Assertions.assertEquals(ScrConsolePlacement.Anchor.CENTER, placement.getDialogAnchor(ScrConsolePlacement.Dialog.TEXT_BOX));
     }
 
     @Test
@@ -339,7 +394,8 @@ final class ClassicConsoleGraphicsTest {
         Assertions.assertNotNull(placement);
 
         for (ScrConsolePlacement.Dialog dialog : ScrConsolePlacement.Dialog.values()) {
-            Assertions.assertFalse(placement.isDialogHidden(dialog) || placement.isDialogMoved(dialog), dialog.name());
+            Assertions.assertFalse(placement.isDialogHidden(dialog) || placement.isDialogCovered(dialog) || placement.isDialogMoved(dialog),
+                                   dialog.name());
         }
 
         ScrScreenOverlay surfaces = placement.getSurfaces();
@@ -382,6 +438,7 @@ final class ClassicConsoleGraphicsTest {
         Assertions.assertEquals(SCRIPT_TOP, placement.getDialogTop(ScrConsolePlacement.Dialog.MENU));
         Assertions.assertEquals(TEXT_BOX_LEFT, placement.getDialogLeft(ScrConsolePlacement.Dialog.TEXT_BOX), "EUD drives the unset items");
         Assertions.assertFalse(placement.isDialogHidden(ScrConsolePlacement.Dialog.SELECTION), "the script visibility wins over the picture");
+        Assertions.assertFalse(placement.isDialogCovered(ScrConsolePlacement.Dialog.SELECTION));
         Assertions.assertEquals(PICTURE_LEFT, placement.getDialogLeft(ScrConsolePlacement.Dialog.SELECTION));
         Assertions.assertTrue(placement.isDialogHidden(ScrConsolePlacement.Dialog.COMMAND_CARD));
         Assertions.assertEquals(3, placement.getSurfaces().getShownCount(), "the EUD picture stays");
@@ -606,14 +663,14 @@ final class ClassicConsoleGraphicsTest {
 
         Assertions.assertNotNull(placement);
         Assertions.assertTrue(placement.isMasked());
-        Assertions.assertTrue(placement.isDialogHidden(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertTrue(placement.isDialogCovered(ScrConsolePlacement.Dialog.SELECTION));
 
         SystemSnapshotScenario.restoreSnapshot(captured, graphics);
 
         Assertions.assertSame(placement, graphics.findConsolePlacement(), "the client keeps the placement it holds");
         Assertions.assertEquals(MENU_LEFT, placement.getDialogLeft(ScrConsolePlacement.Dialog.MENU));
         Assertions.assertEquals(MENU_TOP, placement.getDialogTop(ScrConsolePlacement.Dialog.MENU));
-        Assertions.assertFalse(placement.isDialogHidden(ScrConsolePlacement.Dialog.SELECTION));
+        Assertions.assertFalse(placement.isDialogCovered(ScrConsolePlacement.Dialog.SELECTION));
         Assertions.assertFalse(placement.isMasked());
         Assertions.assertEquals(0, placement.getSurfaces().getShownCount());
         Assertions.assertArrayEquals(captured, SystemSnapshotScenario.captureSnapshot(graphics));

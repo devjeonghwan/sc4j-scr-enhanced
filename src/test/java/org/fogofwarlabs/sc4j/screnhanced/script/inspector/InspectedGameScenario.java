@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.ReplayFile;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
 import org.fogofwarlabs.sc4j.scr.game.replay.ReplayRuntime;
@@ -13,6 +14,7 @@ import org.fogofwarlabs.sc4j.scr.game.test.RunningGameScenario;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptManifest;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
+import org.fogofwarlabs.sc4j.screnhanced.script.TestScriptHostUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -79,8 +81,9 @@ final class InspectedGameScenario implements AutoCloseable {
         this.gameRuntime = gameRuntime;
         this.live        = live;
 
-        this.inspector = new ScriptGameInspector();
-        this.runtime   = ScriptRuntime.create(scriptPackage, this.getGame(), ScriptResources.EMPTY, SCRIPT_SEED, ScriptRuntime.STEP_LIMIT,
+        this.inspector = new ScriptGameInspector(TestWorkUtils.getScope());
+        this.runtime   = ScriptRuntime.create(TestScriptHostUtils.getHost(),
+                                              scriptPackage, this.getGame(), ScriptResources.EMPTY, SCRIPT_SEED, ScriptRuntime.STEP_LIMIT,
                                               this.inspector.createLogOutput(this.getGame()), true);
         this.port      = this.inspector.getInspector().start(0);
 

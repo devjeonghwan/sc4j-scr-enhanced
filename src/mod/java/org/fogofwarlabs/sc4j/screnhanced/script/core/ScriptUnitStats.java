@@ -19,7 +19,8 @@ import java.util.function.Supplier;
  * script's simulation plugin; the reads do not allocate.
  * <p>
  * A unit's stats last while its unit pool slot holds the same unit (the slot is allocated and keeps its generation); a slot that holds another
- * unit has the native stats. The stats are written in shared code only. They are not saved; a game with a script cannot be saved.
+ * unit has the native stats. The stats are written in shared code only. They are part of the state snapshot and of a saved game
+ * ({@link #writeSnapshot}).
  */
 public final class ScriptUnitStats {
     /**

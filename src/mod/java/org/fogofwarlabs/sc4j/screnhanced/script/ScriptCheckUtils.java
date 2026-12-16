@@ -12,7 +12,6 @@ import org.fogofwarlabs.sc4j.screnhanced.script.ScriptFinding.Severity;
 import org.fogofwarlabs.sc4j.screnhanced.script.core.ScriptDatTables;
 import org.fogofwarlabs.sc4j.screnhanced.script.core.ScriptGame;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptHook;
-import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptMachineUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptModuleNameUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.syntax.*;
 import org.jetbrains.annotations.NotNull;
@@ -109,11 +108,12 @@ public final class ScriptCheckUtils {
     /**
      * Checks a script folder.
      *
+     * @param host   the script host that creates the script machine of the check
      * @param folder the script folder
      * @return the findings: the manifest and the folder first, then the scripts and the resources by name, each by line
      * @throws IOException if the path is not a folder or a file of it cannot be read
      */
-    public static @NotNull List<@NotNull ScriptFinding> check(@NotNull Path folder) throws IOException {
+    public static @NotNull List<@NotNull ScriptFinding> check(@NotNull ScriptHost host, @NotNull Path folder) throws IOException {
         if (!Files.isDirectory(folder)) {
             throw Exceptions.newIOException("The script folder {0} is not a folder.", folder);
         }
@@ -148,8 +148,8 @@ public final class ScriptCheckUtils {
             checkSizes(ScriptPackage.create(manifest, scripts, resources), findings);
         }
 
-        checkScripts(scripts, sourceMapErrors, findings);
-        checkResources(resources, findings);
+        checkScripts(host, scripts, sourceMapErrors, findings);
+        checkResources(host, resources, findings);
 
         return findings;
     }
@@ -226,9 +226,12 @@ public final class ScriptCheckUtils {
     /**
      * Checks every script with one script machine; a script with a source map error gets it as an error of the whole script.
      */
-    private static void checkScripts(@NotNull Map<String, byte[]> scripts, @NotNull Map<String, String> sourceMapErrors,
+    private static void checkScripts(@NotNull ScriptHost host,
+                                     @NotNull Map<String, byte[]> scripts, @NotNull Map<String, String> sourceMapErrors,
                                      @NotNull List<ScriptFinding> findings) {
-        try (ScriptMachine machine = ScriptMachineUtils.createMachine(new ScriptMachineSettings.Builder(MACHINE_SEED).build())) {
+        ScriptMachine machine = host.createMachine(new ScriptMachineSettings.Builder(MACHINE_SEED).build());
+
+        try {
             for (Map.Entry<String, byte[]> script : scripts.entrySet()) {
                 List<ScriptFinding> scriptFindings = new ArrayList<>();
                 String sourceMapError = sourceMapErrors.get(script.getKey());
@@ -241,6 +244,8 @@ public final class ScriptCheckUtils {
                 scriptFindings.sort(Comparator.comparingInt(ScriptFinding::getLine));
                 findings.addAll(scriptFindings);
             }
+        } finally {
+            host.closeMachine(machine);
         }
     }
 
@@ -589,8 +594,8 @@ public final class ScriptCheckUtils {
      * Reads every {@value #GRP_EXTENSION}, {@value #ANIM_EXTENSION}, {@value #PNG_EXTENSION} and {@value #DDS_EXTENSION} resource as the runtime
      * reads a GRP, an anim or an image.
      */
-    private static void checkResources(@NotNull Map<String, byte[]> resources, @NotNull List<ScriptFinding> findings) {
-        ImageReplacements reader = new ImageReplacements(() -> null);
+    private static void checkResources(@NotNull ScriptHost host, @NotNull Map<String, byte[]> resources, @NotNull List<ScriptFinding> findings) {
+        ImageReplacements reader = new ImageReplacements(host.getWork(), () -> null);
 
         for (Map.Entry<String, byte[]> resource : resources.entrySet()) {
             String name = resource.getKey();

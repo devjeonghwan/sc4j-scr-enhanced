@@ -403,7 +403,7 @@ The upper API is a set of globals over objects: units, players, types. The lower
 | Global | What it holds | Example |
 |---|---|---|
 | `game` | the game: frame, timers, players, units, map, switches, countdown, leaderboard, settings, vision, combat | `game.units.find({type: UnitType.TerranMarine, owner: player})` |
-| `local` | what only this machine knows: local player, screen, mouse, camera lock, pause switches, local selection, command card state. Local code only | `local.getPlayer()` |
+| `local` | what only this machine knows: local player, screen, mouse, zoom, camera lock, pause switches, local selection, command card state. Local code only | `local.getPlayer()` |
 | `display` | presentation: console, stat_txt strings, message lines, sounds, image graphics, command card | `display.messages.clear()` |
 | `sync` | channels between the games | `sync.createChannel(handler)` |
 | `random` | the script random numbers. Shared code only | `random.nextInt(4)` |
@@ -772,7 +772,7 @@ function onFrame() {
 - `unitType.setSightless(true)` makes units of the type reveal nothing, as the Nuclear Missile, in shared code. Its owner then does not see such a unit outside light or other sight either.
 - A sight range of 0 still reveals the tiles around a unit; use `setSightless` for no sight at all.
 
-### 5.11 Camera lock
+### 5.11 Camera lock and zoom
 
 A map with a fixed camera can lock the player's camera input and place the screen itself:
 
@@ -791,9 +791,28 @@ function onLocalFrame() {
 - `local.setCameraInputEnabled(input, enabled)` lets a kind of camera input move the camera or locks it: `CameraInput.EdgeScroll` (with the drag panning of `/pan`), `KeyScroll`, `Minimap`, `Hotkeys` (stored screen positions, the last alert, the active unit, control groups, the portrait) and `Zoom`. `local.isCameraInputEnabled(input)` tells which.
 - It works in local code only and locks only this machine's camera; a call in every player's local code locks every player.
 - The lock stays as last set when the script stops. It holds in replays too; check `local.isReplay()` to leave the replay camera free.
-- Center View of the triggers and `local.setScreenPosition` still move the camera.
+- Center View of the triggers, `local.setScreenPosition` and `local.setZoom` still move the camera.
 - Orders, targets and pings on the minimap still work. Shift+F2 to F4 still store screen positions, and control groups are still selected.
 - The player's own scroll settings stay as they are.
+
+A cinematic scene can zoom the camera too:
+
+```js
+let started = false;
+
+function onLocalFrame() {
+    if (!started && local.setZoom(1.5, 2000)) {
+        started = true;
+        local.setCameraInputEnabled(CameraInput.Zoom, false);
+    }
+}
+```
+
+- `local.setZoom(zoom, duration)` zooms this machine's game view about the middle of the game screen. The zoom is relative to the native scale: 1 is the normal view, 2 twice as near, 0.5 twice as far. It returns `false` while the client shows no game view.
+- Without a duration, or with 0, the zoom changes at once. With a duration in milliseconds it eases over that time; a new call replaces it.
+- `local.getZoom()` gives the current zoom, `local.getMinimumZoom()` and `local.getMaximumZoom()` the limits, which change with the window size. A zoom outside them is clamped. All three are `null` while the zoom is unknown.
+- The script's zoom needs no `/zoom on`. The player's own zoom (the wheel after `/zoom on`, `/zoom 150`, `/zoom reset`) stops an eased zoom and changes the zoom again; lock `CameraInput.Zoom` to keep the script's zoom.
+- The zoom is local: it changes no game state, no replay holds it, and it stays when the script stops.
 
 ### 5.12 Pause
 
@@ -872,7 +891,7 @@ SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --log sc4j.
 - Script buttons: at most 256 per game.
 - Types of your own: 256 image types, 256 sprite types and 128 flingy types per game. A sheet's canvas is at most 255 by 255 map pixels, a picture at most 4096 by 4096 pixels, and the graphics made of a map's sheets at most 256 MiB, one byte per texel and layer of each distinct frame they show (frames no graphics shows take nothing).
 - Effects take sprite, image and effect slots that spells and dust use too; `createEffect` returns `null` when they are full.
-- Saved games: a game with a script cannot be saved.
+- Saved games: a game can be saved once the script has started. The save holds the scripts and their state, not the resources: loading reads them from the map file the game was played on, or from a map in `<install>/userdata/mods/scr-enhanced/maps/`. A save loads only in the same SC:R Enhanced and SC4J version; regular SC:R does not load it. A loaded game records no replay.
 - Start units: as in StarCraft, a Use Map Settings game gives every player whose race in the map is User Selectable a town hall and four workers, with or without triggers, and keeps only the neutral preplaced units of those players. Set fixed races in the map, or remove the units in `onStart`.
 
 ## 8. Map compatibility

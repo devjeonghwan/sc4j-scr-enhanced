@@ -12,12 +12,26 @@ import java.io.IOException;
  * Writable plain memory of a classic structure: bytes that EUD reads and writes see as they are, with a count of the writes that changed them.
  * <p>
  * The bytes are the block's part of the state snapshot of its address space ({@link ClassicStorageChanges}); the address space hashes them as the
- * bytes of a provided region, so the block adds nothing to the hash itself.
+ * bytes of a provided region, so the block adds nothing to the hash itself. A block that follows the machine ({@link #isMachineState()}) enters
+ * the machine state hash of the address space instead of its state hash.
  */
 public final class ClassicMemoryBlock implements ClassicRegion {
+    /**
+     * Creates a {@link ClassicMemoryBlock} instance that follows the machine ({@link #isMachineState()}), over initial bytes.
+     *
+     * @param base    the classic base
+     * @param storage the initial bytes, retained (writes change them)
+     * @return the created {@link ClassicMemoryBlock} instance
+     */
+    public static @NotNull ClassicMemoryBlock createMachineBlock(int base, byte @NotNull [] storage) {
+        return new ClassicMemoryBlock(base, storage, true);
+    }
+
+
     private final int base;
     private final byte @NotNull [] storage;
     private final @NotNull ClassicStorageChanges changes;
+    private final boolean machineState;
 
     private long changeCount;
 
@@ -38,9 +52,21 @@ public final class ClassicMemoryBlock implements ClassicRegion {
      * @param storage the initial bytes, retained (writes change them)
      */
     public ClassicMemoryBlock(int base, byte @NotNull [] storage) {
-        this.base    = base;
-        this.storage = storage;
-        this.changes = new ClassicStorageChanges(storage);
+        this(base, storage, false);
+    }
+
+    /**
+     * Creates a {@link ClassicMemoryBlock} instance over initial bytes, which follows the machine or not ({@link #isMachineState()}).
+     *
+     * @param base         the classic base
+     * @param storage      the initial bytes, retained (writes change them)
+     * @param machineState whether the block follows the machine
+     */
+    private ClassicMemoryBlock(int base, byte @NotNull [] storage, boolean machineState) {
+        this.base         = base;
+        this.storage      = storage;
+        this.changes      = new ClassicStorageChanges(storage);
+        this.machineState = machineState;
 
         this.changeCount = 0L;
     }
@@ -70,6 +96,18 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     @Override
     public boolean isPlainMemory() {
         return true;
+    }
+
+    /**
+     * Tells whether the whole region follows the machine: each machine places it or fills it from its own local player or game information. The
+     * state hash of the address space leaves such a region out and its machine state hash holds it
+     * ({@link org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace#computeMachineStateHash}).
+     *
+     * @return {@code true} if the block was created to follow the machine, {@code false} otherwise
+     */
+    @Override
+    public boolean isMachineState() {
+        return this.machineState;
     }
 
     /**

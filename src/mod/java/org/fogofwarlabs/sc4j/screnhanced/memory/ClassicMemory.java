@@ -64,8 +64,7 @@ public final class ClassicMemory implements ClassicMemorySource {
     }
 
     /**
-     * Lists the served structures, in heap order: the buffers, the dialogs ({@link ClassicDialogStructure#DIALOGS}), the console areas and the image
-     * GRP table.
+     * Lists the served structures: the buffers, the dialogs ({@link ClassicDialogStructure#DIALOGS}), the image GRP table and the console areas.
      *
      * @param resourceIcons the initial bytes of the resource icons, at most {@link #RESOURCE_ICONS_SIZE}
      * @return the structures
@@ -82,8 +81,8 @@ public final class ClassicMemory implements ClassicMemorySource {
                 ClassicDialogStructure.MINIMAP,
                 ClassicDialogStructure.MENU,
                 ClassicDialogStructure.TEXT_BOX,
-                new ClassicConsoleAreaStructure(),
-                new ClassicGrpTableStructure()
+                new ClassicGrpTableStructure(),
+                new ClassicConsoleAreaStructure()
         );
     }
 
@@ -106,17 +105,27 @@ public final class ClassicMemory implements ClassicMemorySource {
     }
 
     /**
-     * Adds the regions of every served structure to the game's address space; the resource icons are zero when the installed file cannot be read
-     * or does not fit.
+     * Adds the regions of every served structure to the game's address space, in the order of {@link #createStructures}: first the structures
+     * that do not follow the machine, then those that do ({@link ClassicStructure#isMachineState()}), so the heap addresses of the first stay
+     * the same on every machine. The resource icons are zero when the installed file cannot be read or does not fit.
      *
      * @param sink the sink that adds the regions
      */
     @Override
     public void provideRegions(@NotNull ClassicMemorySink sink) {
         ClassicHeap heap = new ClassicHeap();
+        List<ClassicStructure> structures = createStructures(this.readResourceIcons());
 
-        for (ClassicStructure structure : createStructures(this.readResourceIcons())) {
-            structure.provide(sink, heap);
+        for (ClassicStructure structure : structures) {
+            if (!structure.isMachineState()) {
+                structure.provide(sink, heap);
+            }
+        }
+
+        for (ClassicStructure structure : structures) {
+            if (structure.isMachineState()) {
+                structure.provide(sink, heap);
+            }
         }
     }
 

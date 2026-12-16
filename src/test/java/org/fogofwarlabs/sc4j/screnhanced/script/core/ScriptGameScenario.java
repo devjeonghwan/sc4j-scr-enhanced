@@ -5,6 +5,7 @@ import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptManifest;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
+import org.fogofwarlabs.sc4j.screnhanced.script.TestScriptHostUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptLogOutput;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
 import org.jetbrains.annotations.NotNull;
@@ -52,7 +53,7 @@ final class ScriptGameScenario implements ScriptLogOutput, AutoCloseable {
 
         this.lines = new ArrayList<>();
 
-        this.runtime = ScriptRuntime.create(scriptPackage, game, resources, SEED, stepLimit, this);
+        this.runtime = ScriptRuntime.create(TestScriptHostUtils.getHost(), scriptPackage, game, resources, SEED, stepLimit, this);
     }
 
     /**

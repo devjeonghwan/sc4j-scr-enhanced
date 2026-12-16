@@ -18,7 +18,7 @@ import java.util.Map;
  * The numbers are valid in the process that wrote them: such a snapshot serves a rollback of the game in the same process. The objects stay
  * referenced as long as the instance lives. The instance is not thread-safe.
  */
-public final class SnapshotReferences {
+public final class SnapshotReferences implements ReplacementReferences {
     /**
      * The number of no object.
      */
@@ -37,11 +37,14 @@ public final class SnapshotReferences {
 
 
     /**
-     * Writes the number of an object, which it takes now when it has none yet.
+     * Writes the reference of an object.
+     * <p>
+     * Writes the number of the object, which it takes now when it has none yet.
      *
-     * @param writer the writer of the snapshot
+     * @param writer the writer of the state
      * @param object the object, or {@code null} for none
      */
+    @Override
     public void write(@NotNull StateSnapshotWriter writer, @Nullable Object object) {
         if (object == null) {
             writer.writeInt(NONE);
@@ -62,14 +65,17 @@ public final class SnapshotReferences {
     }
 
     /**
-     * Reads the number of an object and returns the object.
+     * Reads the reference of an object and returns the object.
+     * <p>
+     * Reads the number of the object.
      *
      * @param <T>    the type of the object
-     * @param reader the reader of the snapshot
+     * @param reader the reader of the state
      * @param type   the class of the object
      * @return the object, or {@code null} for none
-     * @throws IOException if the snapshot ends early, or the number names no object of the type
+     * @throws IOException if the state ends early, or the number names no object of the type
      */
+    @Override
     public <T> @Nullable T read(@NotNull StateSnapshotReader reader, @NotNull Class<T> type) throws IOException {
         int number = reader.readInt();
 
@@ -85,24 +91,5 @@ public final class SnapshotReferences {
         }
 
         return type.cast(object);
-    }
-
-    /**
-     * Reads the number of an object that is never {@code null} and returns the object.
-     *
-     * @param <T>    the type of the object
-     * @param reader the reader of the snapshot
-     * @param type   the class of the object
-     * @return the object
-     * @throws IOException if the snapshot ends early, or the number names no object of the type
-     */
-    public <T> @NotNull T require(@NotNull StateSnapshotReader reader, @NotNull Class<T> type) throws IOException {
-        T object = this.read(reader, type);
-
-        if (object == null) {
-            throw Exceptions.newIOException("The state snapshot refers to no {0} where one is needed.", type.getSimpleName());
-        }
-
-        return object;
     }
 }

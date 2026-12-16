@@ -60,7 +60,7 @@ final class TypeScriptOutputTest {
 
     @Test
     void check_should_find_nothing_in_the_compiled_output() throws IOException, URISyntaxException {
-        Assertions.assertEquals(List.of(), ScriptCheckUtils.check(getScriptFolder()));
+        Assertions.assertEquals(List.of(), ScriptCheckUtils.check(TestScriptHostUtils.getHost(), getScriptFolder()));
     }
 
     @Test

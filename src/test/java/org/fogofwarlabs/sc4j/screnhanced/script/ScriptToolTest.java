@@ -60,8 +60,8 @@ final class ScriptToolTest {
     }
 
     private static int runTool(@NotNull ByteArrayOutputStream output, @NotNull ByteArrayOutputStream errors, @NotNull String @NotNull ... arguments) {
-        return ScriptTool.run(arguments, new PrintStream(output, true, StandardCharsets.UTF_8),
-                              new PrintStream(errors, true, StandardCharsets.UTF_8));
+        return ScriptTool.run(TestScriptHostUtils.getHost(), arguments,
+                              new PrintStream(output, true, StandardCharsets.UTF_8), new PrintStream(errors, true, StandardCharsets.UTF_8));
     }
 
     private static @NotNull Path writeMap(@NotNull Path folder) throws IOException {

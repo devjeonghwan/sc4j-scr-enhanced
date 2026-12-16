@@ -64,15 +64,16 @@ final class ScriptPrelude {
      * Defines the host function {@code sc4j.takeEntry()} and runs the bootstrap and the area files of the prelude on a machine whose other host
      * functions are defined.
      *
-     * @param machine the script machine
+     * @param functions the host functions of the script machine
      * @return the created {@link ScriptPrelude} instance
      * @throws ScriptException       if the bootstrap or an area file fails
      * @throws IllegalStateException if a file is missing or cannot be read
      */
-    static @NotNull ScriptPrelude load(@NotNull ScriptMachine machine) throws ScriptException {
+    static @NotNull ScriptPrelude load(@NotNull ScriptHostFunctions functions) throws ScriptException {
+        ScriptMachine machine = functions.getMachine();
         ScriptPrelude prelude = new ScriptPrelude(machine);
 
-        machine.defineFunction(TAKE_ENTRY_FUNCTION_NAME, 0, call -> prelude.takeEntry());
+        functions.define(TAKE_ENTRY_FUNCTION_NAME, 0, call -> prelude.takeEntry());
         machine.run(SOURCE_PREFIX + BOOTSTRAP_FILE_NAME, readFile(BOOTSTRAP_FILE_NAME));
 
         for (String fileName : FILE_NAMES) {

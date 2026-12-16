@@ -6,6 +6,7 @@ import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptManifest;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
+import org.fogofwarlabs.sc4j.screnhanced.script.TestScriptHostUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -95,7 +96,7 @@ final class ScriptRuntimeScenario implements ScriptLogOutput, AutoCloseable {
      */
     ScriptRuntimeScenario(@NotNull ScriptPackage scriptPackage, @NotNull Game game, long seed, long stepLimit) {
         this.lines   = new ArrayList<>();
-        this.runtime = ScriptRuntime.create(scriptPackage, game, ScriptResources.EMPTY, seed, stepLimit, this);
+        this.runtime = ScriptRuntime.create(TestScriptHostUtils.getHost(), scriptPackage, game, ScriptResources.EMPTY, seed, stepLimit, this);
     }
 
     @NotNull ScriptRuntime getRuntime() {

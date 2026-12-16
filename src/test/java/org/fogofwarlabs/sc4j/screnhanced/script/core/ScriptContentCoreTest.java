@@ -5,6 +5,7 @@ import org.fogofwarlabs.sc4j.scr.content.ScrAddedGraphics;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.image.GrpFile;
 import org.fogofwarlabs.sc4j.scr.game.sprite.Sprite;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
@@ -136,7 +137,7 @@ final class ScriptContentCoreTest {
 
     @BeforeAll
     static void loadGameData() throws IOException {
-        GameData installedData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath());
+        GameData installedData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute());
 
         new ScriptContentExtension().extendInstalledData(installedData);
 
@@ -374,7 +375,8 @@ final class ScriptContentCoreTest {
 
             Sprite sprite = scenario.getGame().getSpriteSystem().requireSpritePool().getSprite(Integer.parseInt(scenario.getInfoMessages().getFirst()));
             ImageReplacements replacements = scenario.getRuntime().getImageReplacements();
-            ClassicImageGraphics graphics = new ClassicImageGraphics(scenario.getGame().getSpriteSystem()::getImagePool, () -> replacements);
+            ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(),
+                                                                     scenario.getGame().getSpriteSystem()::getImagePool, () -> replacements);
             SpriteImage main = sprite.getMainImage();
 
             Assertions.assertNotNull(main);

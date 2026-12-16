@@ -98,7 +98,7 @@ final class ScriptReplaySeekTest {
         player.seek(SEEK_TO_TICK);
         straight.seek(SEEK_TO_TICK);
 
-        Assertions.assertEquals(1, timeline.getRestoreCount());
+        Assertions.assertEquals(1, timeline.getCosts().getRestoreCount());
         Assertions.assertSame(game, findGame(player), "the seek back restores the same game");
         Assertions.assertEquals(computeStateHash(straight), computeStateHash(player));
         Assertions.assertArrayEquals(capturePluginState(straight), capturePluginState(player));
@@ -127,7 +127,7 @@ final class ScriptReplaySeekTest {
 
         ScriptSimulationPlugin plugin = ScriptMapGameScenario.findPlugin(findGame(player));
 
-        Assertions.assertEquals(1, timeline.getRestoreCount());
+        Assertions.assertEquals(1, timeline.getCosts().getRestoreCount());
         Assertions.assertSame(game, findGame(player), "the seek back restores the same game");
         Assertions.assertNotNull(plugin);
         Assertions.assertFalse(plugin.getRuntime().isStopped());

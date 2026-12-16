@@ -25,6 +25,10 @@ public final class ScrEnhancedTestResources {
      * The system property, set by the build for every test task, that names the folder of the mod's own resources {@code src/mod/resources}.
      */
     public static final @NotNull String MOD_RESOURCES_PROPERTY = "sc4j.screnhanced.resources";
+    /**
+     * The system property, set by the build for every test task, that names the source folder {@code src}.
+     */
+    public static final @NotNull String SOURCES_PROPERTY = "sc4j.screnhanced.sources";
 
     /**
      * @return the built mod jar of SC:R Enhanced
@@ -56,6 +60,14 @@ public final class ScrEnhancedTestResources {
      */
     public static @NotNull Path getModResources() {
         return getPath(MOD_RESOURCES_PROPERTY);
+    }
+
+    /**
+     * @return the source folder of SC:R Enhanced, which holds a folder per source set
+     * @throws IllegalStateException if the build did not name the folder
+     */
+    public static @NotNull Path getSources() {
+        return getPath(SOURCES_PROPERTY);
     }
 
     private static @NotNull Path getPath(@NotNull String property) {

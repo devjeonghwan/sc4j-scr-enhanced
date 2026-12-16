@@ -10,13 +10,15 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Tests the sandbox, globals, hooks, limits and error handling of {@link ScriptRuntime} and that protected scripts run as their sources.
+ * Tests the sandbox, globals, hooks, limits, error handling and save identity of {@link ScriptRuntime} and that protected scripts run as their
+ * sources.
  */
 final class ScriptRuntimeTest {
     private static final @NotNull String BLOCKED = "blocked";
@@ -269,6 +271,21 @@ final class ScriptRuntimeTest {
         Assertions.assertTrue(first.get(3).endsWith(" -1 axbx 7"), first::toString);
         Assertions.assertEquals(first, second);
         Assertions.assertNotEquals(first.getFirst(), other.getFirst());
+    }
+
+    @Test
+    void compute_save_identity_should_ignore_the_script_and_differ_with_the_step_limit() throws IOException {
+        ScriptPackage scriptPackage = ScriptRuntimeScenario.createPackage(ScriptRuntimeScenario.MAIN_NAME, "var frames = 0;");
+        ScriptPackage otherPackage = ScriptRuntimeScenario.createPackage(ScriptRuntimeScenario.MAIN_NAME, "var other = 1;");
+
+        try (ScriptRuntimeScenario first = new ScriptRuntimeScenario(scriptPackage, ScriptRuntimeScenario.SEED, ScriptRuntime.STEP_LIMIT);
+             ScriptRuntimeScenario other = new ScriptRuntimeScenario(otherPackage, ScriptRuntimeScenario.SEED, ScriptRuntime.STEP_LIMIT);
+             ScriptRuntimeScenario limited = new ScriptRuntimeScenario(scriptPackage, ScriptRuntimeScenario.SEED, ScriptRuntime.STEP_LIMIT / 2)) {
+            byte[] identity = first.getRuntime().computeSaveIdentity();
+
+            Assertions.assertArrayEquals(identity, other.getRuntime().computeSaveIdentity(), "the identity does not depend on the script");
+            Assertions.assertFalse(Arrays.equals(identity, limited.getRuntime().computeSaveIdentity()));
+        }
     }
 
     @Test
@@ -1135,7 +1152,8 @@ final class ScriptRuntimeTest {
             Assertions.assertThrows(IllegalStateException.class, () -> runtime.runFrame(1));
             Assertions.assertTrue(runtime.isStopped());
             Assertions.assertThrows(IllegalArgumentException.class,
-                                    () -> ScriptRuntime.create(scriptPackage, ScriptRuntimeScenario.createGame(), ScriptResources.EMPTY,
+                                    () -> ScriptRuntime.create(TestScriptHostUtils.getHost(),
+                                                               scriptPackage, ScriptRuntimeScenario.createGame(), ScriptResources.EMPTY,
                                                                ScriptRuntimeScenario.SEED, 0, scenario));
         }
     }

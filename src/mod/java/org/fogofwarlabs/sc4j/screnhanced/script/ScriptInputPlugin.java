@@ -147,7 +147,7 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
         scriptRuntime.callLocalFrame(frame);
         scriptRuntime.callRender();
         scriptRuntime.submitCommands(this.submitter.get());
-        ScriptGameInspector.getShared().onFramePlayed(scriptRuntime);
+        scriptRuntime.getHost().getInspector().onFramePlayed(scriptRuntime);
     }
 
     /**

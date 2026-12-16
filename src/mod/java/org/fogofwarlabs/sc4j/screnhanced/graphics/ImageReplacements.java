@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.content.ScrImages;
@@ -265,6 +266,29 @@ public final class ImageReplacements {
 
 
     /**
+     * Checks the frame sets and the frame time of a play ({@link #setTypeAnimation}, {@link #playImage}).
+     *
+     * @param frameSets the frame sets, drawn one after another
+     * @param frameTime the game frames each frame set is drawn
+     * @throws IllegalArgumentException if the frame sets are empty or one is negative, or the frame time is below {@code 1}
+     */
+    public static void checkPlay(int @NotNull [] frameSets, int frameTime) {
+        if (frameSets.length == 0) {
+            throw Exceptions.newIllegalArgumentException("A play needs a frame set.");
+        }
+
+        if (frameTime < 1) {
+            throw Exceptions.newIllegalArgumentException("The frame time {0} is below 1.", frameTime);
+        }
+
+        for (int frameSet : frameSets) {
+            if (frameSet < 0) {
+                throw Exceptions.newIllegalArgumentException("The frame set {0} is negative.", frameSet);
+            }
+        }
+    }
+
+    /**
      * Checks whether a replacement's unit is still in its slot.
      *
      * @param pool        the game's unit pool
@@ -315,27 +339,15 @@ public final class ImageReplacements {
 
     private static @NotNull Playback createPlayback(int @NotNull [] frameSets, int frameTime, int startFrame, boolean loop,
                                                     @Nullable ImageGraphics graphics) {
-        if (frameSets.length == 0) {
-            throw Exceptions.newIllegalArgumentException("A play needs a frame set.");
-        }
-
-        if (frameTime < 1) {
-            throw Exceptions.newIllegalArgumentException("The frame time {0} is below 1.", frameTime);
-        }
-
-        for (int frameSet : frameSets) {
-            if (frameSet < 0) {
-                throw Exceptions.newIllegalArgumentException("The frame set {0} is negative.", frameSet);
-            }
-        }
+        checkPlay(frameSets, frameTime);
 
         return new Playback(frameSets.clone(), frameTime, startFrame, loop, graphics);
     }
 
     /**
-     * Writes whether a play exists and its values, its graphics as a number of the references.
+     * Writes whether a play exists and its values, its graphics as a reference.
      */
-    private static void writePlayback(@NotNull StateSnapshotWriter writer, @NotNull SnapshotReferences references, @Nullable Playback playback) {
+    private static void writePlayback(@NotNull StateSnapshotWriter writer, @NotNull ReplacementReferences references, @Nullable Playback playback) {
         if (writer.writePresence(playback)) {
             writer.writeInts(playback.frameSets);
             writer.writeInt(playback.frameTime);
@@ -350,7 +362,7 @@ public final class ImageReplacements {
      *
      * @return the play, or {@code null} for none
      */
-    private static @Nullable Playback readPlayback(@NotNull StateSnapshotReader reader, @NotNull SnapshotReferences references) throws IOException {
+    private static @Nullable Playback readPlayback(@NotNull StateSnapshotReader reader, @NotNull ReplacementReferences references) throws IOException {
         if (!reader.readBoolean()) {
             return null;
         }
@@ -418,29 +430,32 @@ public final class ImageReplacements {
     /**
      * Creates an {@link ImageReplacements} instance without replacements over the native image types, whose plays stay at their first frame set.
      *
+     * @param work  the work scope that the anims are parsed in
      * @param units the game's unit pool, {@code null} before the game has one
      */
-    public ImageReplacements(@NotNull Supplier<@Nullable UnitPool> units) {
-        this(units, () -> null, () -> 0, ScrImages.COUNT, imageTypeId -> false);
+    public ImageReplacements(@NotNull WorkScope work, @NotNull Supplier<@Nullable UnitPool> units) {
+        this(work, units, () -> null, () -> 0, ScrImages.COUNT, imageTypeId -> false);
     }
 
     /**
      * Creates an {@link ImageReplacements} instance without replacements.
      *
+     * @param work           the work scope that the anims are parsed in
      * @param units          the game's unit pool, {@code null} before the game has one
      * @param sprites        the game's sprite pool, which holds the sprites of remains; {@code null} before the game has one
      * @param frames         the game's current frame, which times the plays
      * @param imageTypeCount the number of image types that take graphics, the native ones first
      * @param turning        tells whether an image type has Graphic Turns, which makes graphics of unknown frame sets turn
      */
-    public ImageReplacements(@NotNull Supplier<@Nullable UnitPool> units, @NotNull Supplier<@Nullable SpritePool> sprites,
+    public ImageReplacements(@NotNull WorkScope work,
+                             @NotNull Supplier<@Nullable UnitPool> units, @NotNull Supplier<@Nullable SpritePool> sprites,
                              @NotNull IntSupplier frames, int imageTypeCount, @NotNull IntPredicate turning) {
         this.units   = units;
         this.sprites = sprites;
         this.frames  = frames;
         this.turning = turning;
 
-        this.animations = new EmbeddedAnim.Cache(ClassicImageGraphics.ANIMATION_BUDGET);
+        this.animations = new EmbeddedAnim.Cache(EmbeddedAnim.createParser(work), ClassicImageGraphics.ANIMATION_BUDGET);
 
         this.typeGraphics     = new ImageGraphics[imageTypeCount];
         this.typeAnimations   = new Playback[imageTypeCount];
@@ -1040,12 +1055,12 @@ public final class ImageReplacements {
     /**
      * Writes the replacements into a state snapshot: the graphics, frame sets, shadows and remains of the image types, the replacements and parts
      * of the units with their slot generations, the sprites of remains and the overrides of single images by slot, the slots in ascending order.
-     * The graphics, the units, the images and the image pool are written as numbers of the references, valid in this process.
+     * The graphics, the units, the images and the image pool are written as references ({@link ReplacementReferences}).
      *
      * @param writer     the writer of the snapshot
-     * @param references the numbers of the objects the replacements refer to
+     * @param references the references of the objects the replacements refer to
      */
-    public void writeSnapshot(@NotNull StateSnapshotWriter writer, @NotNull SnapshotReferences references) {
+    public void writeSnapshot(@NotNull StateSnapshotWriter writer, @NotNull ReplacementReferences references) {
         for (int index = 0; index < this.typeGraphics.length; index++) {
             references.write(writer, this.typeGraphics[index]);
             writePlayback(writer, references, this.typeAnimations[index]);
@@ -1113,13 +1128,13 @@ public final class ImageReplacements {
     }
 
     /**
-     * Reads the replacements back from a state snapshot that {@link #writeSnapshot} wrote in this process, replacing the current ones.
+     * Reads the replacements back from a state snapshot that {@link #writeSnapshot} wrote, replacing the current ones.
      *
      * @param reader     the reader of the snapshot
-     * @param references the numbers of the objects the replacements refer to, those the writer used
-     * @throws IOException if the snapshot ends early or holds values or numbers that do not fit the replacements
+     * @param references the references of the objects the replacements refer to, of the kind the writer used
+     * @throws IOException if the snapshot ends early or holds values or references that do not fit the replacements
      */
-    public void readSnapshot(@NotNull StateSnapshotReader reader, @NotNull SnapshotReferences references) throws IOException {
+    public void readSnapshot(@NotNull StateSnapshotReader reader, @NotNull ReplacementReferences references) throws IOException {
         this.typeRemainsCount = 0;
 
         for (int index = 0; index < this.typeGraphics.length; index++) {

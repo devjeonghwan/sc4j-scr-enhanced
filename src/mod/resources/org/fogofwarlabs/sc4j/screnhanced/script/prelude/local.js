@@ -49,6 +49,23 @@ definePreludeArea(function (core, prelude) {
 
                                       return core.local.setScreenPosition(position.x, position.y);
                                   },
+                                  // The zoom of the local game view relative to the native scale (1, 2 twice as near), null while the client shows no
+                                  // game view.
+                                  getZoom: function () {
+                                      return core.local.isZoomKnown() ? core.local.getZoom() : null;
+                                  },
+                                  // The zoom limits of the local game view, which change with the window size; null while the zoom is unknown.
+                                  getMinimumZoom: function () {
+                                      return core.local.isZoomKnown() ? core.local.getMinimumZoom() : null;
+                                  },
+                                  getMaximumZoom: function () {
+                                      return core.local.isZoomKnown() ? core.local.getMaximumZoom() : null;
+                                  },
+                                  // Zooms only the local game view about the middle of the game screen, within the limits: at once, or eased over
+                                  // the duration in milliseconds; false while the zoom is unknown.
+                                  setZoom: function (zoom, duration) {
+                                      return core.local.setZoom(zoom, duration === undefined ? 0 : duration);
+                                  },
                                   // Whether a kind of the local player's camera input moves the camera; every input starts enabled.
                                   isCameraInputEnabled: function (input) {
                                       return core.local.isCameraInputEnabled(readCameraInputId(input));
