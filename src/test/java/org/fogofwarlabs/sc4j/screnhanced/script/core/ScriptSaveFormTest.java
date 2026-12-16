@@ -26,11 +26,7 @@ import org.junit.jupiter.api.Test;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Tests the save form of the game binding ({@link ScriptGame#writeSaveForm}, {@link ScriptGame#writeSavedGraphics}) through its runtime: a runtime
@@ -248,7 +244,7 @@ final class ScriptSaveFormTest {
      */
     private static @NotNull ScriptResources createSheetResources() throws IOException {
         return ScriptMapScenario.createResources(Map.of(SHEET_NAME, ImageFileScenario.createPng(SHEET_FRAME_WIDTH * SHEET_FRAMES, SHEET_FRAME_HEIGHT,
-                                                                                                 OPAQUE_GREEN)));
+                                                                                                OPAQUE_GREEN)));
     }
 
     /**

@@ -226,13 +226,13 @@ final class ScriptMapGameScenario implements AutoCloseable {
      */
     @NotNull SaveGameFile save() {
         SaveGameDescription description = new SaveGameDescription(SaveGameDescription.CLIENT_VERSION,
-                                                                   false,
-                                                                   SAVED_GAME_NAME.getBytes(StandardCharsets.UTF_8),
-                                                                   List.of(PLAYER_NAME),
-                                                                   SaveGameDescription.CUSTOM_GAME_TYPE,
-                                                                   "",
-                                                                   this.map.toString(),
-                                                                   0);
+                                                                  false,
+                                                                  SAVED_GAME_NAME.getBytes(StandardCharsets.UTF_8),
+                                                                  List.of(PLAYER_NAME),
+                                                                  SaveGameDescription.CUSTOM_GAME_TYPE,
+                                                                  "",
+                                                                  this.map.toString(),
+                                                                  0);
 
         return SaveGameUtils.write(this.createContext(), description);
     }
