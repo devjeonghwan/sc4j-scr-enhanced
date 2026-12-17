@@ -23,7 +23,13 @@ public final class NetworkTextExtension implements ScrClientExtension {
     }
 
     /**
-     * Finds a keyed text of the mod in a language.
+     * Finds a keyed text of the mod in a language, such as the text of a control that a dialog overlay of the mod adds
+     * ({@link org.fogofwarlabs.sc4j.scr.data.resource.dialog.ScrDialogImportUtils}) and names by its key
+     * ({@link org.fogofwarlabs.sc4j.scr.data.resource.dialog.ScrDialogControlUtils#getModTextKey}). The client asks for a key that its installed
+     * keyed text tables lack, each time it shows the text; the extensions are asked in extension order until one has the text.
+     * <p>
+     * A text whose first character is its hotkey marks the hotkey's letter with the code {@code 0x04}, as the installed page strings do
+     * ({@code l<04>L<01>eave}); a text without the mark has no hotkey.
      *
      * @param key    the text key
      * @param target the text language of the client

@@ -15,9 +15,9 @@ import java.util.Arrays;
 /**
  * The pause rule of SC:R Enhanced. In a network game with more than one human present a human player pauses any number of times, but again only
  * 30 seconds of played frames after the end of the player's own last pause. The player who paused resumes at any time, the others after 10
- * seconds of executed turn steps, and the game resumes by itself after 60 seconds of executed turn steps; the turn steps continue while the game
- * is paused and count in seconds at the turn rate in effect. Outside a network game, and with one human present (the other players computers or
- * departed), a player pauses and resumes with no limit.
+ * seconds of executed turn steps, and the game resumes by itself after 60 seconds of executed turn steps. The turn steps continue while the game
+ * is paused; a second is as many turn steps as the turns per second in effect. Outside a network game, and with one human present (the other
+ * players computers or departed), a player pauses and resumes with no limit.
  * <p>
  * The rule's state changes only when a pause or resume executes. The state snapshot holds it ({@link #writeSnapshot}); it is not part of the
  * game's saved or hashed state.
@@ -79,8 +79,7 @@ public final class CooldownPauseRule implements PauseRule {
      *
      * @param state the game's pause view
      * @param slot  the command slot of the sender, {@code -1} for an observer
-     * @return {@code true} outside a network game, and in one for a human slot with one human present or whose cooldown has passed;
-     *         {@code false} otherwise
+     * @return {@code true} outside a network game, and in one for a human slot with one human present or whose cooldown has passed; {@code false} otherwise
      */
     @Override
     public boolean mayPause(@NotNull PauseState state, int slot) {
@@ -106,8 +105,7 @@ public final class CooldownPauseRule implements PauseRule {
      *
      * @param state the game's pause view
      * @param slot  the command slot of the sender, {@code -1} for an observer
-     * @return {@code true} for the pausing player, for a pause no player's command made, without a limit and once the resume grace has passed;
-     *         {@code false} otherwise
+     * @return {@code true} for the pausing player, for a pause no player's command made, without a limit and once the resume grace has passed; {@code false} otherwise
      */
     @Override
     public boolean mayResume(@NotNull PauseState state, int slot) {
@@ -136,8 +134,7 @@ public final class CooldownPauseRule implements PauseRule {
      * Called when the game resumed, before the view clears the pausing slot. The pausing player's cooldown starts at the view's frame.
      *
      * @param state the game's pause view
-     * @param slot  the command slot of the player whose Resume command resumed the game, {@code -1} for an observer or a resume by the rule
-     *              ({@link #shouldResume})
+     * @param slot  the command slot of the player whose Resume command resumed the game, {@code -1} for an observer or a resume by the rule ({@link #shouldResume})
      */
     @Override
     public void onResumed(@NotNull PauseState state, int slot) {
@@ -182,8 +179,14 @@ public final class CooldownPauseRule implements PauseRule {
     }
 
     /**
-     * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}. A part made of other
-     * contributors answers for them too.
+     * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}
+     * ({@link org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or
+     * changes only state that no other part's {@link #writeSnapshot},
+     * {@link org.fogofwarlabs.sc4j.engine.state.StateHashContributor#contributeStateHash} or getter reads, and writes the same values on any
+     * thread. It never runs while the game runs a tick or while the same part writes its state for another capture. A part made of other
+     * contributors answers for them too
+     * ({@link org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor#isConcurrentCaptureReady}). A part that answers {@code false} is
+     * written alone, after every part before it and before every part after it, as a single writer writes it.
      * <p>
      * Writing reads only this part's own state.
      *
@@ -221,7 +224,7 @@ public final class CooldownPauseRule implements PauseRule {
     }
 
     /**
-     * Tests whether the turn steps since the start of the pause in effect reach a number of seconds at the turn rate in effect.
+     * Tests whether the turn steps since the start of the pause in effect reach a number of seconds at the turns per second in effect.
      *
      * @param state   the game's pause view
      * @param seconds the seconds

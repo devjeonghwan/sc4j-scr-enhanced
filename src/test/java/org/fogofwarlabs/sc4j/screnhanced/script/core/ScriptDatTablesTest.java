@@ -56,7 +56,7 @@ final class ScriptDatTablesTest {
     }
 
     /**
-     * Writes the generated DAT block of the upper layer's declarations: the interface of each table's type objects.
+     * Writes the generated DAT block of the upper API's declarations: the interface of each table's type objects.
      */
     private static @NotNull String writeDeclarations() {
         StringBuilder text = new StringBuilder(BLOCK_START).append(BLOCK_DESCRIPTION);
@@ -80,7 +80,7 @@ final class ScriptDatTablesTest {
     }
 
     /**
-     * Writes the generated DAT block of the lower layer's declarations: the interface of each table and {@code CoreDat}.
+     * Writes the generated DAT block of the lower API's declarations: the interface of each table and {@code CoreDat}.
      */
     private static @NotNull String writeCoreDeclarations() {
         StringBuilder text = new StringBuilder(CORE_BLOCK_START).append(BLOCK_DESCRIPTION);
