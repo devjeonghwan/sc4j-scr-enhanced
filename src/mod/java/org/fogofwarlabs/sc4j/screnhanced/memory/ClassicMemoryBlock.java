@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.memory;
 
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
+import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicRegion;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicStorageChanges;
 import org.jetbrains.annotations.NotNull;
@@ -101,7 +102,7 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     /**
      * Tells whether the whole region follows the machine: each machine places it or fills it from its own local player or game information. The
      * state hash of the address space leaves such a region out and its machine state hash holds it
-     * ({@link org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace#computeMachineStateHash}).
+     * ({@link ClassicAddressSpace#computeMachineStateHash}).
      *
      * @return {@code true} if the block was created to follow the machine, {@code false} otherwise
      */

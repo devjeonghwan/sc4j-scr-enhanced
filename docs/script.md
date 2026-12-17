@@ -685,7 +685,7 @@ Result: while the pointer is over the command card, a yellow frame is drawn arou
 - `getRectangle()` of a console control and `getChildRectangle(id)` of one of its controls (a command card button, the minimap area) give what the client last drew, or `null` while hidden. `display.console.getMinimapRectangle()` gives the minimap area.
 - `ConsoleChild` names the controls of the console dialogs for `setChildVisible`, `setChildPosition`, `restoreChild` and `getChildRectangle`: `ConsoleChild.MinimapArea`, `MinimapTerrain`, `CommandCardButton1` to `CommandCardButton9`, `SelectionWireframe`, `ResourcesCountdown`, `MenuButton` and more. The declarations list them all.
 - `setAnchor(ConsoleAnchor.Right)` makes the positions of a control stand at the interface's right edge: a layout made for 640 units stays at the same distance from the right edge at any width. `Left` and `Center` (the default) work the same way.
-- `ConsoleControl.GameTimer`, `ConsoleControl.Apm` and `ConsoleControl.Messages` are the game timer, the APM and the message lines. `getControl(control).setVisible(false)` hides one even while the player's option shows it; `setVisible(true)` shows it again as the player's option does. The player's settings do not change. A hidden APM gives no low APM alert. These three are only shown or hidden: their other functions throw a `RangeError`.
+- `ConsoleControl.GameTimer`, `ConsoleControl.Apm` and `ConsoleControl.Messages` are the game timer, the APM and the message lines. `getControl(control).setVisible(false)` hides one even while the user's option shows it; `setVisible(true)` shows it again as the user's option does. The user's settings do not change. A hidden APM gives no low APM alert. These three are only shown or hidden: their other functions throw a `RangeError`.
 - `ConsoleControl.Art` is the console art: the frame, the time and APM plates and the portrait overlay. It is only shown or hidden. While it is hidden, the map shows through the console and the map view takes the whole screen height: selection boxes, the pointer, scrolling, camera jumps and Center View reach the bottom edge. While the art is shown, the map view ends at the console, whichever other parts are hidden.
 - `display.console.setVisible(false)` hides every console part, the art included, and `setVisible(true)` shows every part again. With every part hidden the console draws nothing, the message lines and the chat box included, and takes no clicks. `display.console.isVisible()` is `true` while any part is shown. To hide only some parts, hide them one by one.
 - While `ConsoleControl.TextBox` is hidden, Enter opens no chat box.
@@ -1005,7 +1005,7 @@ Result: the player cannot move the camera, and the screen stays at 1024, 768.
 - The lock stays as last set when the script stops. It holds in replays too; check `local.isReplay()` to leave the replay camera free.
 - Center View of the triggers, `local.setScreenPosition` and `local.setZoom` still move the camera.
 - Orders, targets and pings on the minimap still work. Shift+F2 to F4 still store screen positions, and control groups are still selected.
-- The player's own scroll settings stay as they are.
+- The user's own scroll settings stay as they are.
 
 A cinematic scene can zoom the camera too:
 

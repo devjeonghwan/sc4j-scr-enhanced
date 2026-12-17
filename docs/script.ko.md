@@ -685,7 +685,7 @@ defineHooks({
 - 콘솔 컨트롤의 `getRectangle()`과 그 안 컨트롤의 `getChildRectangle(id)`(커맨드 카드 버튼, 미니맵 영역)는 클라이언트가 마지막으로 그린 사각형을 줍니다. 숨겨져 있으면 `null`입니다. `display.console.getMinimapRectangle()`은 미니맵 영역을 줍니다.
 - `ConsoleChild`는 `setChildVisible`, `setChildPosition`, `restoreChild`, `getChildRectangle`에 쓰는 콘솔 대화 상자 컨트롤의 이름입니다: `ConsoleChild.MinimapArea`, `MinimapTerrain`, `CommandCardButton1`~`CommandCardButton9`, `SelectionWireframe`, `ResourcesCountdown`, `MenuButton` 등. 전체 목록은 선언 파일에 있습니다.
 - `setAnchor(ConsoleAnchor.Right)`를 쓰면 컨트롤의 위치가 인터페이스 오른쪽 가장자리를 기준으로 놓입니다. 640 단위에 맞춘 배치가 어떤 너비에서도 오른쪽 가장자리와 같은 거리에 있습니다. `Left`와 `Center`(기본값)도 같은 방식입니다.
-- `ConsoleControl.GameTimer`, `ConsoleControl.Apm`, `ConsoleControl.Messages`는 게임 타이머, APM, 메시지 줄입니다. `getControl(control).setVisible(false)`는 플레이어 옵션이 켜져 있어도 숨기고, `setVisible(true)`는 플레이어 옵션대로 다시 보이게 합니다. 플레이어 설정은 바뀌지 않습니다. 숨긴 APM은 낮은 APM 알림도 내지 않습니다. 이 셋은 보이기와 숨기기만 됩니다. 다른 함수는 `RangeError`를 던집니다.
+- `ConsoleControl.GameTimer`, `ConsoleControl.Apm`, `ConsoleControl.Messages`는 게임 타이머, APM, 메시지 줄입니다. `getControl(control).setVisible(false)`는 사용자 옵션이 켜져 있어도 숨기고, `setVisible(true)`는 사용자 옵션대로 다시 보이게 합니다. 사용자 설정은 바뀌지 않습니다. 숨긴 APM은 낮은 APM 알림도 내지 않습니다. 이 셋은 보이기와 숨기기만 됩니다. 다른 함수는 `RangeError`를 던집니다.
 - `ConsoleControl.Art`는 콘솔 그림입니다: 테두리, 시간과 APM 판, 초상화 테두리입니다. 보이기와 숨기기만 됩니다. 숨기면 콘솔 자리로 맵이 보이고 맵 화면이 화면 높이 전체를 씁니다. 드래그 선택 상자, 포인터, 스크롤, 카메라 이동과 Center View가 화면 아래 끝까지 닿습니다. 콘솔 그림이 보이는 동안에는 다른 부분을 숨겨도 맵 화면이 콘솔 위에서 끝납니다.
 - `display.console.setVisible(false)`는 콘솔 그림을 포함한 모든 콘솔 부분을 숨기고, `setVisible(true)`는 모든 부분을 다시 보이게 합니다. 모든 부분이 숨겨지면 콘솔은 메시지 줄과 채팅 입력 상자를 포함해 아무것도 그리지 않고 클릭도 받지 않습니다. `display.console.isVisible()`은 한 부분이라도 보이면 `true`입니다. 일부만 숨기려면 부분마다 숨깁니다.
 - `ConsoleControl.TextBox`가 숨겨져 있으면 Enter를 눌러도 채팅 입력 상자가 열리지 않습니다.
@@ -1005,7 +1005,7 @@ function onLocalFrame() {
 - 잠금은 스크립트가 멈춰도 마지막으로 정한 대로 남습니다. 리플레이에서도 잠기므로 리플레이 카메라를 풀어 두려면 `local.isReplay()`를 확인하세요.
 - 트리거의 Center View, `local.setScreenPosition`, `local.setZoom`은 여전히 카메라를 움직입니다.
 - 미니맵의 명령, 대상 지정, 핑은 그대로 동작합니다. Shift+F2~F4는 여전히 화면 위치를 저장하고, 부대도 여전히 선택됩니다.
-- 플레이어의 스크롤 설정은 그대로입니다.
+- 사용자의 스크롤 설정은 그대로입니다.
 
 연출 장면은 카메라를 확대할 수도 있습니다.
 

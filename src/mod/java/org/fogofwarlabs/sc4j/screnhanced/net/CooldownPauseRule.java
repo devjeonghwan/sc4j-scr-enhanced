@@ -1,5 +1,9 @@
 package org.fogofwarlabs.sc4j.screnhanced.net;
 
+import org.fogofwarlabs.sc4j.engine.game.Game;
+import org.fogofwarlabs.sc4j.engine.state.StateHashContributor;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
+import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotBuffer;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
@@ -168,7 +172,7 @@ public final class CooldownPauseRule implements PauseRule {
 
     /**
      * Tests whether this part can write and read its state in its game. If any part returns {@code false}, the game takes no snapshot
-     * ({@link org.fogofwarlabs.sc4j.engine.game.Game#canSnapshot()}). A part made of other contributors answers for them too. The answer does not
+     * ({@link Game#canSnapshot()}). A part made of other contributors answers for them too. The answer does not
      * change once the game's systems are attached.
      *
      * @return {@code true}
@@ -180,12 +184,12 @@ public final class CooldownPauseRule implements PauseRule {
 
     /**
      * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}
-     * ({@link org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or
+     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or
      * changes only state that no other part's {@link #writeSnapshot},
-     * {@link org.fogofwarlabs.sc4j.engine.state.StateHashContributor#contributeStateHash} or getter reads, and writes the same values on any
+     * {@link StateHashContributor#contributeStateHash} or getter reads, and writes the same values on any
      * thread. It never runs while the game runs a tick or while the same part writes its state for another capture. A part made of other
      * contributors answers for them too
-     * ({@link org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor#isConcurrentCaptureReady}). A part that answers {@code false} is
+     * ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that answers {@code false} is
      * written alone, after every part before it and before every part after it, as a single writer writes it.
      * <p>
      * Writing reads only this part's own state.

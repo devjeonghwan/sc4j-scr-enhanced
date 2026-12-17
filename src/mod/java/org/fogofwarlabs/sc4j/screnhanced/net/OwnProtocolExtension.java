@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.net;
 
 import org.fogofwarlabs.sc4j.engine.lockstep.WaitingTimes;
+import org.fogofwarlabs.sc4j.engine.net.lobby.FolderLobbyMaps;
 import org.fogofwarlabs.sc4j.engine.session.InputMode;
 import org.fogofwarlabs.sc4j.engine.session.SessionRules;
 import org.fogofwarlabs.sc4j.scr.net.extension.ScrNetworkExtension;
@@ -72,7 +73,7 @@ public final class OwnProtocolExtension implements ScrNetworkExtension {
      * native lobby's map transfer keeps its own limit.
      *
      * @param provider the network the client lists, hosts and joins its games on
-     * @return {@link #MAXIMUM_MAP_LENGTH} for a network with a Beacon.Link session, {@link org.fogofwarlabs.sc4j.engine.net.lobby.FolderLobbyMaps#DEFAULT_MAXIMUM_MAP_LENGTH} otherwise
+     * @return {@link #MAXIMUM_MAP_LENGTH} for a network with a Beacon.Link session, {@link FolderLobbyMaps#DEFAULT_MAXIMUM_MAP_LENGTH} otherwise
      */
     @Override
     public long getMaximumMapLength(@NotNull NetworkProvider provider) {

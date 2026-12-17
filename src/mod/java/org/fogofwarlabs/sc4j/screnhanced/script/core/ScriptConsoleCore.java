@@ -18,7 +18,8 @@ import java.util.List;
  * every machine, local code only the local one. They change no game state.
  * <p>
  * {@code setVisible(visible)} (shows or hides every console part) and {@code isVisible()} (any part shown); {@code setMinimapOnly(minimapOnly)}
- * and {@code isMinimapOnly()} (deprecated: only the minimap, the text box and the message lines shown, or the other parts shown again);
+ * and {@code isMinimapOnly()} (deprecated, removed in 0.4.0: only the minimap, the text box and the message lines shown, or the other parts
+ * shown again);
  * {@code setDialogVisible(part, visible)} and {@code isDialogVisible(part)} for the console parts: the dialogs of
  * {@link ScrConsolePlacement.Dialog} in order, then the readouts of {@link ScrConsolePlacement.Readout} in order, then the console art
  * ({@value #ART_PART});

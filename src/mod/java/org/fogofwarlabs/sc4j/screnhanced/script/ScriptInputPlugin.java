@@ -1,6 +1,8 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.scr.game.extension.*;
+import org.fogofwarlabs.sc4j.scr.game.presentation.UnitSounds;
+import org.fogofwarlabs.sc4j.scr.game.state.GameContext;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.LocalView;
 import org.fogofwarlabs.sc4j.screnhanced.script.core.ScriptGame;
 import org.fogofwarlabs.sc4j.screnhanced.script.input.ScriptLocalInput;
@@ -176,7 +178,7 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
 
     /**
      * Finds the fog level the world view draws explored tiles that are not visible at, in place of the native level, half of the visible level
-     * ({@link org.fogofwarlabs.sc4j.scr.game.state.GameContext#getVisibleFogLevel()}): {@code 0} draws them black as unexplored tiles, and the
+     * ({@link GameContext#getVisibleFogLevel()}): {@code 0} draws them black as unexplored tiles, and the
      * visible level draws them as visible tiles. Only the world view changes: the tile flags, the vision, the minimap and the game state stay the
      * same. The client reads the level each drawn frame.
      * <p>
@@ -194,7 +196,7 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
     /**
      * Tells whether the plugin blocks a kind of the local player's camera input, which then does not move the camera; the trigger camera moves
      * and the plugin's own moves ({@link LocalView#moveScreen}) still do. The client asks at every interface tick and at every input of the
-     * kind, live and in replays; an input is blocked while any plugin of the game blocks it. The player's own scroll settings stay as they are.
+     * kind, live and in replays; an input is blocked while any plugin of the game blocks it. The user's own scroll settings stay as they are.
      * <p>
      * The input is blocked while the script's local code locks it ({@code local.setCameraInputEnabled}), also after the script stopped.
      *
@@ -245,7 +247,7 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
 
     /**
      * Finds the sound file a played game sound plays instead of its sound table entry
-     * ({@link org.fogofwarlabs.sc4j.scr.game.presentation.UnitSounds}): a WAVE or Ogg Vorbis file on the map sound channels, at the volume of
+     * ({@link UnitSounds}): a WAVE or Ogg Vorbis file on the map sound channels, at the volume of
      * its position. The sound ids from {@value org.fogofwarlabs.sc4j.scr.data.format.dat.SfxdataDat#SOUND_COUNT} up have no table entry and are
      * free for plugins; they fade to silence outside the screen. The same array is returned while the sound is unchanged.
      * <p>

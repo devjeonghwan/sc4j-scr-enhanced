@@ -324,7 +324,7 @@ display.strings.setStatText(1, 'Marine');
 
 | 이름 | 설명 | 표시 |
 |---|---|---|
-| `core`, `Core` | 스크립트 API의 하위 계층. 네임스페이스 `game`, `player`, `unit`, `location`, `terrain`, `creep`, `sprite`, `image`, `bullet`, `vision`, `leaderboard`, `combat`, `ai`, `requirements`, `unitType`, `weaponType`, `flingyType`, `spriteType`, `imageType`, `upgradeType`, `techType`, `orderType`, `dat`, `events`, `command`, `resources`, `graphics`, `local`, `screen`, `world`, `ground`, `minimap`, `console`, `strings`, `messages`, `sound`, `buttons` | - |
+| `core`, `Core` | 하위 API. 네임스페이스 `game`, `player`, `unit`, `location`, `terrain`, `creep`, `sprite`, `image`, `bullet`, `vision`, `leaderboard`, `combat`, `ai`, `requirements`, `unitType`, `weaponType`, `flingyType`, `spriteType`, `imageType`, `upgradeType`, `techType`, `orderType`, `dat`, `events`, `command`, `resources`, `graphics`, `local`, `screen`, `world`, `ground`, `minimap`, `console`, `strings`, `messages`, `sound`, `buttons` | - |
 | `CoreEventRecord` | 프레임의 이벤트. 읽기 전용 | - |
 | `CoreDecisionRecord` | 결정 훅이 결정 객체로 받는 결정 | - |
 | `CoreInputRecord` | 로컬 입력. 게임에 간 뒤에는 읽기 전용 | - |

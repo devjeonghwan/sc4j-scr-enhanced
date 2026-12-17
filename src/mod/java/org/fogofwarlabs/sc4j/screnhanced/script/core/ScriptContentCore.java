@@ -18,6 +18,7 @@ import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageGraphics;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageReplacements;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.PictureSheet;
+import org.fogofwarlabs.sc4j.screnhanced.graphics.PictureSheetConverter;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.SheetLayout;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptContentExtension;
 import org.jetbrains.annotations.NotNull;
@@ -48,7 +49,7 @@ import java.util.function.Function;
  * Clickable, Use Full Iscript, Draw If Cloaked and overlay files it copies.
  * {@code frameSets} ({@code null} for the sheet's own order) names for each frame set the script plays the frame set of the sheet that draws
  * it; the game's frames of the type, which the simulation reads, are the sheet's frames in that order, quantized in shared code from the
- * map's resource bytes and the layout ({@link org.fogofwarlabs.sc4j.screnhanced.graphics.PictureSheetConverter}). {@code drawFunction} is
+ * map's resource bytes and the layout ({@link PictureSheetConverter}). {@code drawFunction} is
  * {@code -1} for that of the script; {@code animationFrameSets} ({@code null} for none) loop for every image of the type, each for
  * {@code animationFrameTime} game frames, as presentation.
  * <p>

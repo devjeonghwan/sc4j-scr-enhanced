@@ -1656,7 +1656,7 @@ interface ConstantTable<T> {
 /**
  * The units.dat values of the unit types: raw values of the current game.
  * <p>
- * The set functions change the game and work in shared code only. They throw a RangeError where the lower layer's
+ * The set functions change the game and work in shared code only. They throw a RangeError where the lower API's
  * set functions do ({@link CoreDatUnits}).
  */
 interface UnitTypeData {
@@ -2144,7 +2144,7 @@ interface UnitTypeData {
 /**
  * The weapons.dat values of the weapon types: raw values of the current game.
  * <p>
- * The set functions change the game and work in shared code only. They throw a RangeError where the lower layer's
+ * The set functions change the game and work in shared code only. They throw a RangeError where the lower API's
  * set functions do ({@link CoreDatWeapons}).
  */
 interface WeaponTypeData {
@@ -2312,7 +2312,7 @@ interface WeaponTypeData {
 /**
  * The flingy.dat values of the flingy types: raw values of the current game.
  * <p>
- * The set functions change the game and work in shared code only. They throw a RangeError where the lower layer's
+ * The set functions change the game and work in shared code only. They throw a RangeError where the lower API's
  * set functions do ({@link CoreDatFlingy}).
  */
 interface FlingyTypeData {
@@ -2355,7 +2355,7 @@ interface FlingyTypeData {
 /**
  * The sprites.dat values of the sprite types: raw values of the current game.
  * <p>
- * The set functions change the game and work in shared code only. They throw a RangeError where the lower layer's
+ * The set functions change the game and work in shared code only. They throw a RangeError where the lower API's
  * set functions do ({@link CoreDatSprites}).
  */
 interface SpriteTypeData {
@@ -2393,7 +2393,7 @@ interface SpriteTypeData {
 /**
  * The images.dat values of the image types: raw values of the current game.
  * <p>
- * The set functions change the game and work in shared code only. They throw a RangeError where the lower layer's
+ * The set functions change the game and work in shared code only. They throw a RangeError where the lower API's
  * set functions do ({@link CoreDatImages}).
  */
 interface ImageTypeData {
@@ -2457,7 +2457,7 @@ interface ImageTypeData {
 /**
  * The upgrades.dat values of the upgrade types: raw values of the current game.
  * <p>
- * The set functions change the game and work in shared code only. They throw a RangeError where the lower layer's
+ * The set functions change the game and work in shared code only. They throw a RangeError where the lower API's
  * set functions do ({@link CoreDatUpgrades}).
  */
 interface UpgradeTypeData {
@@ -2525,7 +2525,7 @@ interface UpgradeTypeData {
 /**
  * The techdata.dat values of the tech types: raw values of the current game.
  * <p>
- * The set functions change the game and work in shared code only. They throw a RangeError where the lower layer's
+ * The set functions change the game and work in shared code only. They throw a RangeError where the lower API's
  * set functions do ({@link CoreDatTechdata}).
  */
 interface TechTypeData {
@@ -2588,7 +2588,7 @@ interface TechTypeData {
 /**
  * The orders.dat values of the orders: raw values of the current game.
  * <p>
- * The set functions change the game and work in shared code only. They throw a RangeError where the lower layer's
+ * The set functions change the game and work in shared code only. They throw a RangeError where the lower API's
  * set functions do ({@link CoreDatOrders}).
  */
 interface OrderData {
@@ -5511,9 +5511,9 @@ interface Resources {
 }
 
 /**
- * Replacement graphics: an SD GRP, an HD anim and an HD2 anim, at least one of them, or a sheet alone. The classic graphics draw the GRP, else the
+ * Replacement graphics: an SD GRP, an HD anim and an HD2 anim, at least one of them, or a sheet alone. The SD graphics draw the GRP, else the
  * installed GRP; HD draws the HD anim, else the HD2 anim; HD2 draws the HD2 anim, else the HD anim at half size; without an anim HD and HD2 draw
- * the GRP. A sheet draws its GRP in the classic graphics and its anim, built when it is first drawn, in HD and HD2.
+ * the GRP. A sheet draws its GRP in the SD graphics and its anim, built when it is first drawn, in HD and HD2.
  */
 interface ImageGraphics {
     /**
@@ -5693,7 +5693,7 @@ interface Terrain {
     /**
      * Replaces the picture of the tile's megatile with an image, for every tile that shows the same megatile (other tiles of the tileset may
      * show it too), as presentation: the HD and HD2 graphics draw the image stretched over the tile with its alpha over the installed tile, the
-     * classic graphics its pixels quantized to the tileset palette where they are opaque. A later call for the same megatile replaces the
+     * SD graphics its pixels quantized to the tileset palette where they are opaque. A later call for the same megatile replaces the
      * earlier one. Shared code only, at the module top level or in onStart; a side of the image that is not a multiple of 32 pixels throws a
      * RangeError. Changes graphics only.
      *
@@ -5943,7 +5943,7 @@ interface Local {
     /**
      * Lets a kind of the local player's camera input move the camera or locks it, on this machine only: a call in every player's local code
      * locks every player's camera. The lock stays as last set when the script stops and holds in replays too ({@link Local.isReplay}). The
-     * triggers' Center View, {@link Local.setScreenPosition} and {@link Local.setZoom} still move the camera, and the player's own scroll settings
+     * triggers' Center View, {@link Local.setScreenPosition} and {@link Local.setZoom} still move the camera, and the user's own scroll settings
      * stay as they are. Local code only.
      *
      * @param input   the kind of camera input
@@ -6248,7 +6248,7 @@ interface GraphicsKind extends GameType {
  * The graphics sets.
  */
 interface GraphicsTable extends ConstantTable<GraphicsKind> {
-    /** The classic SD graphics. */
+    /** The SD graphics. */
     readonly SD: GraphicsKind;
     /** The HD graphics. */
     readonly HD: GraphicsKind;
@@ -6736,8 +6736,8 @@ interface ConsoleControlHandle {
     setPosition(x: number, y: number): void;
 
     /**
-     * Shows or hides the console part. Hiding a readout hides it even while the player's option shows it; showing it again shows it as the
-     * player's option does, so a readout whose option is off stays hidden. The player's settings never change.
+     * Shows or hides the console part. Hiding a readout hides it even while the user's option shows it; showing it again shows it as the
+     * user's option does, so a readout whose option is off stays hidden. The user's settings never change.
      *
      * @param visible true to show it
      */
@@ -6824,13 +6824,13 @@ interface Console {
      * again (false).
      *
      * @param minimapOnly true to show only the three parts
-     * @deprecated hide the parts one by one ({@link ConsoleControlHandle.setVisible}); removed in 0.3.0
+     * @deprecated hide the parts one by one ({@link ConsoleControlHandle.setVisible}); removed in 0.4.0
      */
     setMinimapOnly(minimapOnly: boolean): void;
 
     /**
      * @returns true while the console art and every part but the minimap, the text box and the message lines are hidden and those three are shown
-     * @deprecated read the parts one by one ({@link ConsoleControlHandle.isVisible}); removed in 0.3.0
+     * @deprecated read the parts one by one ({@link ConsoleControlHandle.isVisible}); removed in 0.4.0
      */
     isMinimapOnly(): boolean;
 

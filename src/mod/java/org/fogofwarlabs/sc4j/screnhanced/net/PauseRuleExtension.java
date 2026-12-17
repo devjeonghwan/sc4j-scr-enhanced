@@ -1,6 +1,8 @@
 package org.fogofwarlabs.sc4j.screnhanced.net;
 
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationExtension;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugin;
+import org.fogofwarlabs.sc4j.scr.game.session.NativePauseRule;
 import org.fogofwarlabs.sc4j.scr.game.session.PauseRule;
 import org.fogofwarlabs.sc4j.scr.game.state.GameSetup;
 import org.jetbrains.annotations.NotNull;
@@ -19,8 +21,8 @@ public final class PauseRuleExtension implements ScrSimulationExtension {
 
     /**
      * Creates the rule that decides the Pause and Resume commands of a live game instead of the native rule
-     * ({@link org.fogofwarlabs.sc4j.scr.game.session.NativePauseRule}), once, when the game's session starts. The rule of a simulation plugin of
-     * the game ({@link org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugin#findPauseRule()}) comes first; otherwise the first extension
+     * ({@link NativePauseRule}), once, when the game's session starts. The rule of a simulation plugin of
+     * the game ({@link ScrSimulationPlugin#findPauseRule()}) comes first; otherwise the first extension
      * in extension order that creates a rule decides. The rule's decisions take part in the simulation ({@link PauseRule}).
      * <p>
      * A live game started from a map file gets a {@link CooldownPauseRule}.

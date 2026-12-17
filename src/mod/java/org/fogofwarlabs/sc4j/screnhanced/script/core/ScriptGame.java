@@ -198,7 +198,7 @@ public final class ScriptGame {
 
     /**
      * Creates a {@link ScriptGame} instance without image replacements, unit stats, events, commands, registered texts and blocked camera input,
-     * without key input while the triggers pause the game, with the pointer recentred at their resume and the native fog level of explored
+     * without key input while the triggers pause the game, with the pointer recentered at their resume and the native fog level of explored
      * tiles, neither read-only nor local.
      *
      * @param work the work scope that the image replacements parse their anims in

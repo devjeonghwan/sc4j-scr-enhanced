@@ -66,7 +66,7 @@ final class ScriptDatTablesTest {
 
             text.append("\n/**\n * The ").append(table.getFileName()).append(" values of the ").append(table.getKind()).append('s')
                 .append(": raw values of the current game.\n * <p>\n * The set functions change the game and work in shared code only.")
-                .append(" They throw a RangeError where the lower layer's\n * set functions do ({@link ").append(getCoreInterfaceName(table))
+                .append(" They throw a RangeError where the lower API's\n * set functions do ({@link ").append(getCoreInterfaceName(table))
                 .append("}).\n */\ninterface ").append(typeName).append("Data {\n");
 
             for (ScriptDatTables.Column column : table.getColumns()) {

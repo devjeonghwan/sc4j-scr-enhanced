@@ -324,7 +324,7 @@ The hooks, their order and their sides are described in [script.md section 4.1](
 
 | Name | Description | Marker |
 |---|---|---|
-| `core`, `Core` | The lower layer of the script API: its namespaces `game`, `player`, `unit`, `location`, `terrain`, `creep`, `sprite`, `image`, `bullet`, `vision`, `leaderboard`, `combat`, `ai`, `requirements`, `unitType`, `weaponType`, `flingyType`, `spriteType`, `imageType`, `upgradeType`, `techType`, `orderType`, `dat`, `events`, `command`, `resources`, `graphics`, `local`, `screen`, `world`, `ground`, `minimap`, `console`, `strings`, `messages`, `sound`, `buttons`. | - |
+| `core`, `Core` | The lower API: its namespaces `game`, `player`, `unit`, `location`, `terrain`, `creep`, `sprite`, `image`, `bullet`, `vision`, `leaderboard`, `combat`, `ai`, `requirements`, `unitType`, `weaponType`, `flingyType`, `spriteType`, `imageType`, `upgradeType`, `techType`, `orderType`, `dat`, `events`, `command`, `resources`, `graphics`, `local`, `screen`, `world`, `ground`, `minimap`, `console`, `strings`, `messages`, `sound`, `buttons`. | - |
 | `CoreEventRecord` | An event of the frame, read-only. | - |
 | `CoreDecisionRecord` | A decision that the decision hooks receive through their decision objects. | - |
 | `CoreInputRecord` | A local input; read-only once it went to the game. | - |
