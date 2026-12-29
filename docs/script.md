@@ -32,7 +32,7 @@ These steps make a map with a script and play it. They need an SC4J install with
 SC4J.bat tool scr-enhanced script init my-map
 ```
 
-The tool prints `Wrote the script folder my-map.` The folder `my-map` holds `manifest.json`, `main.js`, `jsconfig.json`, the declaration files `scr-enhanced.d.ts` and `core.d.ts`, and the empty folder `resources/` (section 3.3).
+The tool prints the folder it wrote. The folder `my-map` holds `manifest.json`, `main.js`, `jsconfig.json`, the declaration files `scr-enhanced.d.ts` and `core.d.ts`, and the empty folder `resources/` (section 3.3).
 
 ### 2.2 Write the first script
 
@@ -57,7 +57,7 @@ SC4J.bat tool scr-enhanced script check my-map
 SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Out.sce
 ```
 
-`check` prints `No problems in my-map.` `pack` writes the map with the script package and prints the file and the compatibility mark:
+`check` prints that the folder has no problems. `pack` writes the map with the script package and prints the file and the compatibility mark:
 
 ```text
 Packed 1 scripts and 0 resources into Out.sce.
@@ -99,7 +99,7 @@ The tool needs the permission to read the StarCraft: Remastered folder. Start SC
 SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhanced script check my-map
 ```
 
-The files and folders that a command names need no permission.
+The files and folders that a command names need no permission. The tool refuses those in the SC4J folder, even with `--allow`, except in the folders of the mods in `<install>/userdata/mods/`: keep script folders and maps elsewhere. A link in a script folder to a file outside it is left out.
 
 | Command | What it does |
 |---|---|
@@ -1079,7 +1079,7 @@ The upper API is a set of globals over objects: units, players, types. The lower
 ## 7. Map protection
 
 ```powershell
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx --protect --source-map Protected.json
+SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.sce --protect --source-map Protected.json
 ```
 
 What `--protect` does:
@@ -1101,6 +1101,8 @@ To read an error of a protected map, trace its location with the source map:
 SC4J.bat tool scr-enhanced script trace Protected.json --at main.js:3
 SC4J.bat tool scr-enhanced script trace Protected.json --log sc4j.log
 ```
+
+The tool may not read the log of SC:R Enhanced in the SC4J folder: copy `<install>/userdata/logs/scr-enhanced/sc4j.log` to another folder first and name the copy.
 
 `trace` prints the original location, such as `main.js:5`. For TypeScript it prints the TypeScript file and line, such as `src/main.ts:12`, or the compiled line for a line that tsc added on its own.
 

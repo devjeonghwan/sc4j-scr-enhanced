@@ -32,7 +32,7 @@ SC:R Enhanced의 맵 스크립트를 쓰는 방법입니다. 스크립트 API의
 SC4J.bat tool scr-enhanced script init my-map
 ```
 
-도구가 `Wrote the script folder my-map.`을 출력합니다. `my-map` 폴더에는 `manifest.json`, `main.js`, `jsconfig.json`, 선언 파일 `scr-enhanced.d.ts`와 `core.d.ts`, 빈 폴더 `resources/`가 있습니다(3.3절).
+도구가 만든 폴더를 출력합니다. `my-map` 폴더에는 `manifest.json`, `main.js`, `jsconfig.json`, 선언 파일 `scr-enhanced.d.ts`와 `core.d.ts`, 빈 폴더 `resources/`가 있습니다(3.3절).
 
 ### 2.2 첫 스크립트 쓰기
 
@@ -57,7 +57,7 @@ SC4J.bat tool scr-enhanced script check my-map
 SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Out.sce
 ```
 
-`check`는 `No problems in my-map.`을 출력합니다. `pack`은 스크립트 패키지를 넣은 맵을 쓰고, 그 파일과 호환성 표시를 출력합니다.
+`check`는 폴더에 문제가 없다고 출력합니다. `pack`은 스크립트 패키지를 넣은 맵을 쓰고, 그 파일과 호환성 표시를 출력합니다.
 
 ```text
 Packed 1 scripts and 0 resources into Out.sce.
@@ -99,7 +99,7 @@ SC4J.bat tool scr-enhanced script <command> [arguments]
 SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhanced script check my-map
 ```
 
-명령에 적은 파일과 폴더에는 권한이 필요 없습니다.
+명령에 적은 파일과 폴더에는 권한이 필요 없습니다. SC4J 폴더 안의 것은 `--allow`를 써도 거부하며, `<install>/userdata/mods/`에 있는 모드들의 폴더만 예외입니다. 스크립트 폴더와 맵은 다른 곳에 두세요. 스크립트 폴더 안의 링크가 폴더 밖의 파일을 가리키면 그 파일은 빠집니다.
 
 | 명령 | 하는 일 |
 |---|---|
@@ -1079,7 +1079,7 @@ function onLocalKeyDown(event) {
 ## 7. 맵 보호
 
 ```powershell
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx --protect --source-map Protected.json
+SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.sce --protect --source-map Protected.json
 ```
 
 `--protect`가 하는 일:
@@ -1101,6 +1101,8 @@ SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx 
 SC4J.bat tool scr-enhanced script trace Protected.json --at main.js:3
 SC4J.bat tool scr-enhanced script trace Protected.json --log sc4j.log
 ```
+
+도구는 SC4J 폴더 안에 있는 SC:R Enhanced 로그를 읽을 수 없습니다. `<install>/userdata/logs/scr-enhanced/sc4j.log`를 먼저 다른 폴더로 복사하고 그 복사본을 적으세요.
 
 `trace`는 `main.js:5`처럼 원래 위치를 출력합니다. TypeScript는 `src/main.ts:12`처럼 TypeScript 파일과 줄을, tsc가 스스로 넣은 줄은 컴파일한 줄을 출력합니다.
 
