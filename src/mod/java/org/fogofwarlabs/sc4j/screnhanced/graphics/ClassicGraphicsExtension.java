@@ -57,7 +57,7 @@ public final class ClassicGraphicsExtension implements ScrGameExtension {
      * <p>
      * The classic image graphics of the run's games parse their anims in the scope.
      *
-     * @param context the run
+     * @param context the run: its work scope, files, permissions and arguments
      */
     @Override
     public void onRunOpened(@NotNull ModContext context) {

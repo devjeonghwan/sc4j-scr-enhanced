@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.engine.simulation.Simulation;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotBuffer;
@@ -177,7 +178,7 @@ final class ClassicGraphicsRestoreTest {
 
     @Test
     void graphics_observers_match_the_restored_memory() throws IOException {
-        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(ExternalInput.INSTALLATION.getPath()), TestWorkUtils.getCompute())) {
             ObservedGame straight = new ObservedGame(gameData);
             ObservedGame restored = new ObservedGame(gameData);
             List<byte[]> start = straight.readRecords();

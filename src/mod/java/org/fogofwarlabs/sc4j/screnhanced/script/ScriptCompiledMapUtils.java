@@ -1,8 +1,8 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.base.file.LocalFolder;
-import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.base.json.JsonReader;
 import org.fogofwarlabs.sc4j.base.json.JsonWriterUtils;
 import org.jetbrains.annotations.NotNull;
@@ -137,7 +137,7 @@ public final class ScriptCompiledMapUtils {
             mapFile = null;
         }
 
-        if (mapFile == null || !mapFile.exists()) {
+        if (mapFile == null) {
             throw Exceptions.newIOException("The script {0} names the source map {1}, which is not a file.", scriptName, reference);
         }
 

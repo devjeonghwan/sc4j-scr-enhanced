@@ -127,6 +127,8 @@ dependencies {
     // those of the module.
     testRuntimeOnly files(new File(overlay, 'scr-net/src/main/resources'))
     testImplementation scrModule('scr-net')
+    // The files and permissions of a run (org.fogofwarlabs.sc4j.scr.net.test.TestModAccess) that the room clients of the lobby tests use.
+    testImplementation testFixtures(scrModule('scr-net'))
     // The Beacon.Link nodes and clients on 127.0.0.1 of the lobby tests over Beacon.Link.
     testImplementation testFixtures(engineModule('sc4j-beaconlink'))
     testImplementation scrLibraries
@@ -204,30 +206,36 @@ tasks.named('processModResources') {
     dependsOn cloneScrMod
 }
 
-// The script tool (ScriptTool) with the mod's classes and libraries, relative paths from the repository root: --args="init <folder>
-// [--ts]", "check <folder>", "pack <map> --script <folder> -o <output> [--protect] [--compatibility enhanced-only|compatible|auto]",
-// "unpack <map> -o <folder>", "trace <source map> --at <script>:<line>", "trace <source map> --log <file>" or
-// "run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]] [--install <folder>]". run starts SC:R Enhanced of the
-// install that installMod uses (sc4jMod.install) unless --install names another; run installMod first.
+// The script tool (ScriptTool) as the tool "script" of the mod jar in the engine runtime of the task run, relative paths from the repository
+// root: --args="init <folder> [--ts]", "check <folder>", "pack <map> --script <folder> -o <output> [--protect <source map>]
+// [--compatibility enhanced-only|compatible|auto]", "unpack <map> -o <folder>", "trace <source map> --at <script>:<line>",
+// "trace <source map> --log <file>" or "run <map> --script <folder> [--melee] [--lan] [--watch]". The tool uses the settings and the files of
+// the install that installMod uses (sc4jMod.install), or of build/sc4j-run without one, and may do everything (--allow all). The game that
+// "run" starts takes its native libraries from the runtime of that install. -Psc4j.scriptInspector=<port> opens the script inspector of the game.
 tasks.register('runScriptTool', JavaExec) {
     description = 'Runs the script tool: init, check, pack, unpack, trace or run (--args passes the command).'
     group = 'sc4j'
-    classpath = sourceSets.mod.runtimeClasspath
-    mainClass = 'org.fogofwarlabs.sc4j.screnhanced.script.ScriptTool'
-    dependsOn prepareScriptNatives
-    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    dependsOn 'prepareRun', prepareScriptNatives
+    def runtime = tasks.named('run', JavaExec).get()
+    def jarFile = tasks.named('jar', Jar).flatMap { task -> task.archiveFile }
     def install = sc4jMod.install
-    jvmArgumentProviders.add(
-        {
-            install.isPresent() ? ['-Dsc4j.install=' + install.get().asFile.absolutePath] : []
-        } as CommandLineArgumentProvider
-    )
-    jvmArgumentProviders.add(
-        {
-            ['-Dorg.fogofwarlabs.sc4j.wasmtime.librarypath=' + scriptNativesFolder.get().absolutePath]
-        } as CommandLineArgumentProvider
-    )
+    def runFolder = layout.buildDirectory.dir('sc4j-run')
+    def inspectorPort = providers.gradleProperty('sc4j.scriptInspector')
+    inputs.files(jarFile).withPropertyName('modJar')
+    classpath = runtime.classpath
+    mainClass = runtime.mainClass
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    // Every task has its own temporary folder.
+    systemProperties runtime.systemProperties.findAll { property -> property.key != 'java.io.tmpdir' }
     checkScriptNatives(it)
+    doFirst {
+        def folder = install.isPresent() && install.get().asFile.isDirectory() ? install.get().asFile : runFolder.get().asFile
+        def options = ['--mod', jarFile.get().asFile.absolutePath, '--install', folder.absolutePath, '--allow', 'all']
+        if (inspectorPort.isPresent()) {
+            options += ['--script-inspector', inspectorPort.get()]
+        }
+        args = options + ['--tool', 'script', '--'] + args
+    }
 }
 
 // The Javadoc of the source set "mod" covers the mod's own packages, not the clone of the SC:R mod, whose Javadoc the SC:R build makes.

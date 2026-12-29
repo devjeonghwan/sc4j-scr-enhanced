@@ -50,9 +50,10 @@ final class ScrEnhancedModTest {
 
         Files.copy(jar, installed);
 
-        String[] arguments = {"--install", install.getRoot().toString(), "--mod", installed.toString(), "--task", MISSING_TASK};
+        String[] arguments = {"--install", install.getRoot().toString(), "--mod", installed.toString(), "--allow",
+                              "read-folder=" + ExternalInput.INSTALLATION.getPath(), "--task", MISSING_TASK};
         RuntimeExitCode exitCode = RuntimeTestUtils.run(arguments);
-        String log = Files.readString(install.getModFiles(modId).getLogDirectory().resolve(RollingLogFile.FILE_NAME), StandardCharsets.UTF_8);
+        String log = Files.readString(install.getModLayout(modId).getLogDirectory().resolve(RollingLogFile.FILE_NAME), StandardCharsets.UTF_8);
 
         Assertions.assertEquals(RuntimeExitCode.MOD_FAILURE, exitCode, log);
         Assertions.assertTrue(log.contains("has no task " + MISSING_TASK), log);
@@ -85,7 +86,7 @@ final class ScrEnhancedModTest {
         Assertions.assertTrue(enhancedLog.contains("IDENTITY: " + enhanced.describe()), enhancedLog);
         Assertions.assertTrue(scrLog.contains("IDENTITY: " + scr.describe()), scrLog);
         Assertions.assertNotEquals(scr.describe(), enhanced.describe());
-        Assertions.assertTrue(Files.isDirectory(install.getModFiles(ENHANCED_ID).getStorageDirectory()));
+        Assertions.assertTrue(Files.isDirectory(install.getModLayout(ENHANCED_ID).getStorageDirectory()));
     }
 
     @Test
@@ -96,10 +97,11 @@ final class ScrEnhancedModTest {
 
         Files.copy(ScrEnhancedTestResources.getModJar(), installed);
 
-        String[] arguments = {"--install", install.getRoot().toString(), "--mod", installed.toString(), "--tool", ScriptToolExtension.TOOL_ID,
-                              "--", "init", scriptFolder.toString()};
+        String[] arguments = {"--install", install.getRoot().toString(), "--mod", installed.toString(), "--allow",
+                              "read-folder=" + ExternalInput.INSTALLATION.getPath(), "--tool", ScriptToolExtension.TOOL_ID, "--", "init",
+                              scriptFolder.toString()};
         RuntimeExitCode exitCode = RuntimeTestUtils.run(arguments);
-        String log = Files.readString(install.getModFiles(ENHANCED_ID).getLogDirectory().resolve(RollingLogFile.FILE_NAME), StandardCharsets.UTF_8);
+        String log = Files.readString(install.getModLayout(ENHANCED_ID).getLogDirectory().resolve(RollingLogFile.FILE_NAME), StandardCharsets.UTF_8);
 
         Assertions.assertEquals(RuntimeExitCode.SUCCESS, exitCode, log);
         Assertions.assertTrue(log.contains("TOOL END: " + ScriptToolExtension.TOOL_ID + " status 0"), log);

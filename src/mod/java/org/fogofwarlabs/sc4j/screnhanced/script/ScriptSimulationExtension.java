@@ -1,13 +1,13 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.base.file.LocalFolder;
-import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.base.log.Logger;
-import org.fogofwarlabs.sc4j.engine.mod.ModContext;
-import org.fogofwarlabs.sc4j.engine.mod.ModRun;
-import org.fogofwarlabs.sc4j.engine.mod.ModFiles;
 import org.fogofwarlabs.sc4j.engine.map.storage.MapFolders;
+import org.fogofwarlabs.sc4j.engine.mod.ModContext;
+import org.fogofwarlabs.sc4j.engine.mod.ModFiles;
+import org.fogofwarlabs.sc4j.engine.mod.ModRun;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.SavedGameStart;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationExtension;
@@ -29,15 +29,15 @@ import java.util.List;
  * A live game started from a map file reads the trailer from the map file and stores it as the replay section
  * {@value ScriptStorageUtils#REPLAY_SECTION}, with the resources as references by name, size and SHA-256 digest. A replay played back reads the
  * manifest and the scripts from that section and the resources from a map file that holds every referenced resource: the first one found in
- * the map folders of the install ({@link ScriptRunner#getMapFolders}). A game loaded from a saved game reads the manifest and the scripts from
+ * the map folders of the mod ({@link ScriptRunner#getMapFolders}). A game loaded from a saved game reads the manifest and the scripts from
  * the saved game's source part ({@link ExtendedSaveLayout#SOURCE_PART}) and the resources from the map file the saved game names, else from
  * the map folders as a replay does; its plugin waits for the saved state ({@link ScriptSimulationPlugin#createLoaded}). A state part of another
  * format or saved by another version is refused before the resources are searched. A trailer, section or part that cannot be read, or a game
  * whose resources no map holds, fails the game with the reason.
  * <p>
  * Each run of the mod has one script host ({@link ScriptHost}), which the extension opens with the run and closes with it: the plugins of the
- * run's games create their script machines with it and share its DevTools console, whose server starts with the run when the system property
- * {@value ScriptGameInspector#PORT_PROPERTY} names a port ({@link ScriptGameInspector#startRequestedServer()}).
+ * run's games create their script machines with it and share its DevTools console, which gets the script inspector of the run when its client
+ * starts ({@link ScriptGameInspector#setInspector}).
  */
 public final class ScriptSimulationExtension implements ScrSimulationExtension {
     private static final @NotNull Logger LOGGER = Logger.of(ScriptSimulationExtension.class);
@@ -67,6 +67,9 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      * The script host of the open run, {@code null} while no run is open.
      */
     private volatile @Nullable ScriptHost host;
+    /**
+     * The files of the open run, {@code null} while no run is open.
+     */
     private volatile @Nullable ModFiles files;
 
     /**
@@ -78,7 +81,8 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      * Creates a {@link ScriptSimulationExtension} instance without an open run that has read no map file.
      */
     public ScriptSimulationExtension() {
-        this.host = null;
+        this.host  = null;
+        this.files = null;
 
         this.lastMap = null;
     }
@@ -89,23 +93,20 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      * <p>
      * Opens the script host of the run.
      *
-     * @param context the run
+     * @param context the run: its work scope, files, permissions and arguments
      */
     @Override
     public void onRunOpened(@NotNull ModContext context) {
-        ScriptHost opened = new ScriptHost(context.getWork());
-
+        this.host  = new ScriptHost(context.getWork());
         this.files = context.getFiles();
-
-        this.host = opened;
     }
 
     /**
-     * Called once when the client of the run starts, before it creates a game.
+     * Called once when the client of the run starts, before it creates a game; a headless task and a tool start none.
      * <p>
-     * Hands the run's script inspector to the DevTools console of the games.
+     * Gives the DevTools console of the run's games the script inspector of the run.
      *
-     * @param run the run
+     * @param run the run, with its services
      */
     @Override
     public void onClientStarted(@NotNull ModRun run) {
@@ -126,7 +127,8 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
         ScriptHost opened = this.host;
 
         if (opened != null) {
-            this.host = null;
+            this.host  = null;
+            this.files = null;
 
             opened.close();
         }
@@ -229,7 +231,7 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
 
     /**
      * Finds the resources a saved game references: in the map file the saved game names when it holds every referenced resource, else in the
-     * map folders of the install ({@link #findMapResources}).
+     * map folders of the mod ({@link #findMapResources}).
      *
      * @param references the referenced resources
      * @param mapPath    the map file the saved game names, or {@code null} for none
@@ -258,7 +260,10 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
     }
 
     /**
-     * Finds the map a saved game names, only in the mod's own map folders: the path may come from another computer.
+     * Finds the map file a saved game names. A map outside the mod's storage needs the permission of the user.
+     *
+     * @param mapPath the path, or {@code null} for none
+     * @return the map file, or {@code null} if the path names no file that may be read
      */
     private @Nullable LocalFile findSavedMap(@Nullable String mapPath) {
         ModFiles files = this.files;
@@ -267,19 +272,17 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
             return null;
         }
 
-        for (LocalFolder folder : ScriptRunner.getMapFolders(files)) {
-            LocalFile file = folder.findFile(mapPath);
+        try {
+            LocalFile file = files.getFile(mapPath);
 
-            if (file != null && file.exists()) {
-                return file;
-            }
+            return file.exists() ? file : null;
+        } catch (IllegalArgumentException exception) {
+            return null;
         }
-
-        return null;
     }
 
     /**
-     * Finds the resources a replay or a saved game references in the map folders of the install.
+     * Finds the resources a replay or a saved game references in the map folders of the mod.
      *
      * @param references the referenced resources
      * @return the resources of the references with the stored bytes of the first map file that holds each of them

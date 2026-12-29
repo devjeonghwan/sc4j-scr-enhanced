@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugins;
@@ -12,6 +13,7 @@ import org.fogofwarlabs.sc4j.scr.game.session.setup.MeleeGameSetup;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.fogofwarlabs.sc4j.scr.game.test.LiveMapGameScenario;
+import org.fogofwarlabs.sc4j.screnhanced.TestModContextUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -180,7 +182,8 @@ final class ScriptMapGameScenario implements AutoCloseable {
      * Creates a {@link ScriptMapGameScenario} instance: starts the game on the map.
      */
     private ScriptMapGameScenario(@NotNull GameData gameData, @NotNull Path map) throws IOException {
-        this(gameData, map, new LiveGame(MeleeGameSetup.load(map, PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT, GameSpeed.FASTEST), GAME_SEED));
+        this(gameData, map, new LiveGame(MeleeGameSetup.load(LocalFile.of(map), PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT,
+                                                             GameSpeed.FASTEST), GAME_SEED));
     }
 
     /**
@@ -258,6 +261,8 @@ final class ScriptMapGameScenario implements AutoCloseable {
      * @throws IllegalStateException if the saved game cannot be read into the started game
      */
     @NotNull ScriptMapGameScenario load(@NotNull GameData gameData, @NotNull SaveGameFile file) throws IOException {
+        TestModContextUtils.allowReading(this.map);
+
         ScriptMapGameScenario loaded = new ScriptMapGameScenario(gameData, this.map, SaveGameSession.read(file).createLiveGame());
 
         SaveGameUtils.read(file, loaded.createContext());

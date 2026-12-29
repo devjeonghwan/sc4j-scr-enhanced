@@ -238,7 +238,7 @@ final class ScriptTerrainCore {
      * @throws ScriptCoreException if the argument is not an array or an element is neither an integer nor an object with an integer {@code id}
      */
     private static int @NotNull [] readTileValues(@NotNull ScriptCall call, int index) throws ScriptException {
-        Object argument = call.isUndefined(index) ? null : call.getPlainValue(index);
+        Object argument = call.isUndefined(index) ? null : call.findPlainValue(index);
 
         if (!(argument instanceof List<?> elements)) {
             throw ScriptCoreException.newTypeError("Argument {0} is not an array.", index + 1);

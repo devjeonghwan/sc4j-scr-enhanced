@@ -1,15 +1,13 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.base.file.LocalFile;
-import org.fogofwarlabs.sc4j.base.exception.Exceptions;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.engine.mod.ModContext;
 import org.fogofwarlabs.sc4j.engine.mod.ModFiles;
 import org.fogofwarlabs.sc4j.engine.mod.RuntimeStarter;
 import org.fogofwarlabs.sc4j.engine.mod.StartedRuntime;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -18,8 +16,13 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Packs a script folder into a copy of a map and starts SC:R Enhanced again on it ({@link RuntimeStarter}). The packed map lies in the folder
- * {@value #RUN_FOLDER} of the mod, outside the map folder the client lists; the source map stays as it is.
+ * Packs a script folder into a copy of a map and starts a new run of SC:R Enhanced on it ({@link RuntimeStarter}) with the arguments
+ * {@code --ums <packed map>}.
+ * <p>
+ * A melee run has the arguments {@code --melee <packed map> --computer random} instead: one computer player of a random race against the human
+ * of the client's default race, name and slot. A LAN run adds {@code --lan}: the client hosts the map as a LAN game and starts it from the
+ * lobby with the rules of a network game. The packed map is {@value #RUN_FOLDER}{@code /<map file name>} in the mod's storage, outside the map
+ * folder the client lists; the source map stays as it is.
  * <p>
  * {@link #repackIfChanged()} packs again when a file that the package holds ({@value ScriptManifest#FILE_NAME}, a script or a resource) was
  * added, removed or changed in size or modification time since the last pack; a running game keeps the scripts it loaded.
@@ -33,6 +36,7 @@ public final class ScriptRunner {
      * The folder of the packed maps in the mod's storage.
      */
     public static final @NotNull String RUN_FOLDER = "script-run";
+
     private static final @NotNull String MAP_SETTINGS_OPTION = "--ums";
     private static final @NotNull String MELEE_OPTION = "--melee";
     private static final @NotNull String COMPUTER_OPTION = "--computer";
@@ -40,9 +44,9 @@ public final class ScriptRunner {
     private static final @NotNull String LAN_OPTION = "--lan";
     private static final @NotNull String RESOURCE_PREFIX = ScriptPackage.RESOURCE_FOLDER + "/";
 
-
     /**
-     * Lists the folders of the mod that hold its maps: the map folder, downloads included, and the folder of the packed maps ({@value #RUN_FOLDER}).
+     * Lists the folders of the mod's storage that hold maps: the map folder, downloads included, and the folder of the packed maps
+     * ({@value #RUN_FOLDER}).
      *
      * @param files the files of the mod
      * @return the folders in search order
@@ -84,7 +88,7 @@ public final class ScriptRunner {
     }
 
     /**
-     * @return the packed map: {@code <install>/userdata/mods/scr-enhanced/script-run/<map file name>}
+     * @return the packed map: {@value #RUN_FOLDER}{@code /<map file name>} in the mod's storage
      */
     public @NotNull LocalFile getPackedMap() {
         return this.packedMap;
@@ -147,8 +151,8 @@ public final class ScriptRunner {
     }
 
     /**
-     * Starts SC:R Enhanced on the packed map, as a melee or a Use Map Settings game, hosted as a LAN game for a LAN run, with the DevTools console
-     * when the run has a port for it.
+     * Starts SC:R Enhanced on the packed map, as a melee or a Use Map Settings game, hosted as a LAN game for a LAN run. The new run has the
+     * permissions and the script inspector's port of this one.
      *
      * @return the started run
      * @throws IOException if the run cannot start

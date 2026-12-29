@@ -4,6 +4,7 @@ import org.fogofwarlabs.sc4j.base.identity.SessionIdentityMismatch;
 import org.fogofwarlabs.sc4j.engine.mod.identity.ModContentDigestUtils;
 import org.fogofwarlabs.sc4j.engine.mod.identity.ModIdentity;
 import org.fogofwarlabs.sc4j.manifest.ManifestException;
+import org.fogofwarlabs.sc4j.manifest.ModJar;
 import org.fogofwarlabs.sc4j.manifest.ModManifest;
 import org.fogofwarlabs.sc4j.manifest.ModManifestReader;
 import org.fogofwarlabs.sc4j.manifest.ModToolEntry;
@@ -48,8 +49,10 @@ final class ScrEnhancedJarTest {
      * mod's identity data.
      */
     static @NotNull ModIdentity createIdentity(@NotNull Path jar) throws IOException, ManifestException {
-        return ModIdentity.create(EngineVersion.CURRENT, ModManifestReader.read(jar).getManifest(), ModContentDigestUtils.compute(jar),
-                                  List.of(ScrMod.SUPPORTED_BUILD.getBytes(StandardCharsets.UTF_8)));
+        try (ModJar modJar = ModJar.open(jar)) {
+            return ModIdentity.create(EngineVersion.CURRENT, ModManifestReader.read(modJar).getManifest(), ModContentDigestUtils.compute(modJar),
+                                      List.of(ScrMod.SUPPORTED_BUILD.getBytes(StandardCharsets.UTF_8)));
+        }
     }
 
     /**
@@ -187,8 +190,8 @@ final class ScrEnhancedJarTest {
         Assertions.assertEquals(scr.getEngine(), enhanced.getEngine());
         Assertions.assertNotNull(enhancedFolder);
         Assertions.assertNotNull(scrFolder);
-        Assertions.assertNotNull(scrFolder.getSharedName());
-        Assertions.assertEquals(scrFolder.getSharedName(), enhancedFolder.getSharedName());
+        Assertions.assertNotNull(scrFolder.findSharedName());
+        Assertions.assertEquals(scrFolder.findSharedName(), enhancedFolder.findSharedName());
         Assertions.assertNotNull(enhanced.getSettings().findDefinition(ScrMod.LOCALE_SETTING));
     }
 
@@ -201,7 +204,7 @@ final class ScrEnhancedJarTest {
         for (ModToolEntry tool : enhanced.getTools()) {
             declared.add(tool.getId());
 
-            Assertions.assertNotNull(tool.getDescription(), tool.getId());
+            Assertions.assertNotNull(tool.findDescription(), tool.getId());
         }
 
         for (ScrToolExtension extension : ServiceLoader.load(ScrToolExtension.class)) {

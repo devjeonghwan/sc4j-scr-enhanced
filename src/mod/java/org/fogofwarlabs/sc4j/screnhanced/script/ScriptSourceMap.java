@@ -1,7 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.base.json.JsonReader;
 import org.fogofwarlabs.sc4j.base.json.JsonWriterUtils;
 import org.jetbrains.annotations.NotNull;
@@ -19,8 +19,8 @@ import java.util.regex.Pattern;
  * ({@link ScriptCompiledMapUtils}, such as TypeScript compiled by tsc). A location maps through both: a protected line to the line of the
  * script, then to the source line when the line has one ({@link #findOriginalLocation}).
  * <p>
- * The tool writes the map of a protected map to a file of its own; the map does not hold it. The runtime reads the
- * sources of the scripts of a map that is not protected from the scripts ({@link #readCompiled}).
+ * The tool writes the map of a protected map to a file of its own; the map does not hold it. The runtime reads the sources of the scripts of a
+ * map that is not protected from the scripts ({@link #readCompiled}).
  * <p>
  * The file is UTF-8 JSON:
  * {@snippet lang = "json":

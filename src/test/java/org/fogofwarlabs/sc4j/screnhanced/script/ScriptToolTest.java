@@ -9,7 +9,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +22,7 @@ import java.util.Set;
  */
 final class ScriptToolTest {
     private static final byte @NotNull [] VERSION_PAYLOAD = {(byte) 0xCD, 0x00};
+    private static final @NotNull String SOURCE_MAP_NAME = "packed-lines.json";
 
     private static final @NotNull Map<String, String> SCRIPT_FOLDER = Map.of(
             ScriptManifest.FILE_NAME, "{\n  \"name\": \"Round Trip\",\n  \"main\": \"main.js\",\n  \"api\": \"1\"\n}\n",
@@ -60,8 +60,7 @@ final class ScriptToolTest {
     }
 
     private static int runTool(@NotNull ByteArrayOutputStream output, @NotNull ByteArrayOutputStream errors, @NotNull String @NotNull ... arguments) {
-        return ScriptTool.run(TestScriptHostUtils.getHost(), arguments,
-                              new PrintStream(output, true, StandardCharsets.UTF_8), new PrintStream(errors, true, StandardCharsets.UTF_8));
+        return TestScriptToolUtils.run(output, errors, arguments);
     }
 
     private static @NotNull Path writeMap(@NotNull Path folder) throws IOException {
@@ -120,7 +119,8 @@ final class ScriptToolTest {
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
 
         Assertions.assertEquals(0, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
-                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION));
+                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION,
+                                           folder.resolve(SOURCE_MAP_NAME).toString()));
 
         ScriptTrailer trailer = ScriptStorageUtils.readTrailer(Files.readAllBytes(packedMap), packedMap.toString());
 
@@ -129,7 +129,7 @@ final class ScriptToolTest {
         Assertions.assertEquals("const util=require('lib/util.js');\nfunction onStart(){\nutil.greet();\n}",
                                 new String(trailer.getScripts().getScripts().get("main.js"), StandardCharsets.UTF_8));
         Assertions.assertEquals(2, trailer.getResources().getEntries().size());
-        Assertions.assertTrue(Files.isRegularFile(ScriptSourceMap.resolveFile(packedMap)));
+        Assertions.assertTrue(Files.isRegularFile(folder.resolve(SOURCE_MAP_NAME)));
         Assertions.assertEquals(1, runTool(new ByteArrayOutputStream(), errors, ScriptTool.UNPACK_COMMAND, packedMap.toString(),
                                            ScriptTool.OUTPUT_OPTION, unpackedFolder.toString()));
         Assertions.assertTrue(errors.toString(StandardCharsets.UTF_8).contains("is protected"), errors.toString(StandardCharsets.UTF_8));
@@ -150,9 +150,10 @@ final class ScriptToolTest {
                           StandardCharsets.UTF_8);
 
         Assertions.assertEquals(0, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
-                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION));
+                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION,
+                                           folder.resolve(SOURCE_MAP_NAME).toString()));
 
-        String sourceMap = ScriptSourceMap.resolveFile(packedMap).toString();
+        String sourceMap = folder.resolve(SOURCE_MAP_NAME).toString();
 
         Assertions.assertEquals(0, runTool(location, new ByteArrayOutputStream(), ScriptTool.TRACE_COMMAND, sourceMap, ScriptTool.AT_OPTION,
                                            "main.js:3"));
@@ -193,7 +194,6 @@ final class ScriptToolTest {
         Assertions.assertEquals(List.of("notes.ts"), trailer.getResources().getEntries().stream().map(ScriptResources.Entry::getName).toList());
         Assertions.assertEquals(Map.of("version", 3L, "sources", List.of("src/main.ts"), "mappings", ";;AACA;AACA;AACA;AACA"), inlineMap);
         Assertions.assertEquals("src/main.ts:4", ScriptSourceMap.readCompiled(packed.getScripts()).findOriginalLocation("main.js", 5));
-        Assertions.assertFalse(Files.exists(ScriptSourceMap.resolveFile(packedMap)));
     }
 
     @Test
@@ -210,10 +210,11 @@ final class ScriptToolTest {
                           StandardCharsets.UTF_8);
 
         Assertions.assertEquals(0, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
-                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION));
+                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION,
+                                           folder.resolve(SOURCE_MAP_NAME).toString()));
 
         ScriptTrailer trailer = ScriptStorageUtils.readTrailer(Files.readAllBytes(packedMap), packedMap.toString());
-        String sourceMap = ScriptSourceMap.resolveFile(packedMap).toString();
+        String sourceMap = folder.resolve(SOURCE_MAP_NAME).toString();
 
         Assertions.assertNotNull(trailer);
 
@@ -267,12 +268,8 @@ final class ScriptToolTest {
         Assertions.assertEquals(1, runTool(ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.WATCH_OPTION));
         Assertions.assertEquals(1, runTool(ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString(),
                                            ScriptTool.MELEE_OPTION, ScriptTool.MELEE_OPTION));
-        Assertions.assertEquals(1, runTool(ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString(),
-                                           ScriptTool.INSPECT_OPTION + "=port"));
-        Assertions.assertEquals(1, runTool(ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString(),
-                                           ScriptTool.INSPECT_OPTION + "=0"));
-        Assertions.assertEquals(1, runTool(ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString(),
-                                           ScriptTool.INSPECT_OPTION, ScriptTool.INSPECT_OPTION + "=9340"));
+        Assertions.assertEquals(1, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString(),
+                                           ScriptTool.OUTPUT_OPTION, folder.resolve("packed.scx").toString(), ScriptTool.PROTECT_OPTION));
         Assertions.assertEquals(1, runTool(ScriptTool.PACK_COMMAND));
     }
 }

@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.scr.content.ScrOrderIds;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
@@ -89,7 +90,8 @@ final class ScriptTerrainChangesTest {
     }
 
     private static @NotNull LiveGame createLive() throws IOException {
-        return new LiveGame(MeleeGameSetup.load(getMap(), PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT, GameSpeed.FASTEST), GAME_SEED);
+        return new LiveGame(MeleeGameSetup.load(LocalFile.of(getMap()), PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT, GameSpeed.FASTEST),
+                            GAME_SEED);
     }
 
     /**

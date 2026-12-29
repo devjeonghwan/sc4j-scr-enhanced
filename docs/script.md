@@ -54,7 +54,7 @@ function onStart() {
 
 ```powershell
 SC4J.bat tool scr-enhanced script check my-map
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Out.scx
+SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Out.sce
 ```
 
 `check` prints `No problems in my-map.` `pack` writes the map with the script package and prints the file and the compatibility mark:
@@ -65,7 +65,7 @@ The map is enhanced-only: the scripts change the game.
   main.js:5: CorePlayer.addMinerals or Player.addMinerals
 ```
 
-`addMinerals` changes the game, so the map is `enhanced-only` and its file takes the extension `.sce` (chapter 9).
+`addMinerals` changes the game, so the map is `enhanced-only` and the name of its file has to end with `.sce` (chapter 9).
 
 ### 2.4 Play the map
 
@@ -93,14 +93,22 @@ SC4J.bat tool scr-enhanced script <command> [arguments]
 
 The examples use `SC4J.bat` and `.\gradlew.bat`; on Linux and macOS write `./SC4J` (or the path of the install's `SC4J`) and `./gradlew`. Relative paths are relative to the current folder.
 
+The tool needs the permission to read the StarCraft: Remastered folder. Start SC:R Enhanced once in the launcher and choose to always allow it, or name the folder before the mod id:
+
+```powershell
+SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhanced script check my-map
+```
+
+The files and folders that a command names need no permission.
+
 | Command | What it does |
 |---|---|
 | `init <folder>` | writes a new script folder; the folder must be absent or empty |
 | `init <folder> --ts` | writes a new TypeScript project (section 3.7); the folder must be absent or empty |
 | `check <folder>` | prints the errors and warnings of a script folder |
-| `run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]] [--install <folder>]` | packs the folder into a copy of the map and starts SC:R Enhanced on it |
+| `run <map> --script <folder> [--melee] [--lan] [--watch]` | packs the folder into a copy of the map and starts SC:R Enhanced on it |
 | `pack <map> --script <folder> -o <output>` | writes the map with the script package to `<output>`; an old package is replaced |
-| `pack <map> --script <folder> -o <output> --protect` | the same, as a protected map (chapter 7) |
+| `pack <map> --script <folder> -o <output> --protect <source map>` | the same, as a protected map, with its source map in a file of its own (chapter 7) |
 | `pack <map> --script <folder> -o <output> --compatibility <mark>` | the same, with the compatibility mark `enhanced-only`, `compatible` or `auto` (chapter 9) |
 | `unpack <map> -o <folder>` | writes the script package of a map to a folder that is absent or empty |
 | `trace <source map> --at <script>:<line>` | prints the original line of a line of a protected script |
@@ -111,8 +119,8 @@ The options of `run`:
 - Without options `run` starts a Use Map Settings game. `--melee` starts a melee game against one computer of a random race.
 - `--lan` hosts the game as a LAN game on UDP port 6118, which starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving).
 - `--watch` packs the folder again after a change; the change loads when the map starts again.
-- `--inspect` lets DevTools debug the script (section 3.8). `run` refuses `--inspect` together with `--lan`.
-- `--install` names another SC4J install.
+
+To debug the script with DevTools, see section 3.8.
 
 The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; the source map stays as it is. The client stays open after the game, and the command ends when it closes.
 
@@ -128,7 +136,8 @@ In a clone of this repository the same commands run with Gradle, paths relative 
 ./gradlew runScriptTool --args="init my-map"
 ```
 
-- `run` starts SC:R Enhanced of the install that `installMod` uses, unless `--install` names another. Run `installMod` first.
+- The tool uses the settings and files of the install that `installMod` uses, or of `build/sc4j-run` without one, and has every permission. `run` needs an install.
+- `-Psc4j.scriptInspector=9339` lets DevTools debug the script of `run` (section 3.8).
 - A build with an SC4J engine checkout makes the script host natives from the extracted wasmtime 50.0.3 C API release of this platform: name its folder with `-Psc4j.wasmtime.dir=<folder>` or the environment variable `SC4J_WASMTIME_DIR`. Without the natives `runScriptTool` fails.
 
 ### 3.3 The script folder
@@ -233,7 +242,7 @@ my-map/                 the TypeScript project
 ```powershell
 tsc -p my-map
 SC4J.bat tool scr-enhanced script check my-map/script
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map/script -o Out.scx
+SC4J.bat tool scr-enhanced script pack Map.scx --script my-map/script -o Out.sce
 ```
 
 `tsc -w -p my-map` next to `run Map.scx --script my-map/script --watch` loads each compile when the map starts again. `--protect` works on the output too.
@@ -287,15 +296,15 @@ Errors in the log name the TypeScript file and line, relative to the project, su
 
 Chrome or Edge DevTools can debug the script of a running game: a console with completion, object previews and the script's log, the scripts in the Sources panel, breakpoints and stepping.
 
-DevTools is off unless `run` starts the game with `--inspect`. The port is 9339; `--inspect=<port>` picks another.
+DevTools is off unless the tool starts with `--script-inspector <port>` before the mod id. The examples use the port 9339.
 
 ```powershell
-SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
+SC4J.bat tool --script-inspector 9339 scr-enhanced script run Map.scx --script my-map
 ```
 
-- With `--inspect` the scripts of a single-player game or a replay run on a debug build of QuickJS, which has the debugger. Otherwise they run on the normal build; a multiplayer game always does.
+- With `--script-inspector` the scripts of a single-player game or a replay run on a debug build of QuickJS, which has the debugger. Otherwise they run on the normal build; a multiplayer game always does.
 - The debug build runs the same script with the same steps, a little slower; near the fuel and memory limits (chapter 8) it can stop at another point.
-- With `--inspect` DevTools also debugs the other single-player games and the replays the client plays, such as the replay of the game just played.
+- With `--script-inspector` DevTools also debugs the other single-player games and the replays the client plays, such as the replay of the game just played.
 
 When it attaches to a game, the message area shows `DevTools console: 127.0.0.1:9339, shared code` (`local code` in a replay).
 
@@ -1072,7 +1081,7 @@ The upper API is a set of globals over objects: units, players, types. The lower
 ## 7. Map protection
 
 ```powershell
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx --protect
+SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx --protect Protected.json
 ```
 
 What `--protect` does:
@@ -1080,8 +1089,8 @@ What `--protect` does:
 - Each script loses its comments and spare whitespace, and the names declared inside functions and blocks get short names. The script runs as the original does.
 - Every line of the protected script comes from one original line, so error lines can be traced back.
 - The map is marked protected, and the replays of its games keep the mark. `unpack` refuses a protected map.
-- The source map `Protected.scx.sourcemap.json` is written next to the output. The map does not hold it; keep it to yourself.
-- For TypeScript the scripts lose their tsc source maps too. The source map next to the output holds their TypeScript lines instead.
+- The source map is written to the file that `--protect` names. The map does not hold it; keep it to yourself.
+- For TypeScript the scripts lose their tsc source maps too. The source map of `--protect` holds their TypeScript lines instead.
 
 What it does not do:
 
@@ -1091,8 +1100,8 @@ What it does not do:
 To read an error of a protected map, trace its location with the source map:
 
 ```powershell
-SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --at main.js:3
-SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --log sc4j.log
+SC4J.bat tool scr-enhanced script trace Protected.json --at main.js:3
+SC4J.bat tool scr-enhanced script trace Protected.json --log sc4j.log
 ```
 
 `trace` prints the original location, such as `main.js:5`. For TypeScript it prints the TypeScript file and line, such as `src/main.ts:12`, or the compiled line for a line that tsc added on its own.
@@ -1112,7 +1121,7 @@ SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --log sc4j.
 - Script buttons: at most 256 per game.
 - Types of your own: 256 image types, 256 sprite types and 128 flingy types per game. A sheet's canvas is at most 255 by 255 map pixels, a picture at most 4096 by 4096 pixels, and the graphics made of a map's sheets at most 256 MiB, one byte per texel and layer of each distinct frame they show (frames no graphics shows take nothing).
 - Effects take sprite, image and effect slots that spells and dust use too; `createEffect` returns `null` when they are full.
-- Saved games: a game can be saved once the script has started. The save holds the scripts and their state, not the resources: loading reads them from the map file the game was played on, or from a map in `<install>/userdata/mods/scr-enhanced/maps/`. A save loads only in the same SC:R Enhanced and SC4J version; StarCraft: Remastered and the SC:R mod do not load it. The replay of a loaded game holds the save it started from, so it plays only where that save loads.
+- Saved games: a game can be saved once the script has started. The save holds the scripts and their state, not the resources: loading reads them from the map file the game was played on, if the mod may read it, or from a map in `<install>/userdata/mods/scr-enhanced/maps/`. A save loads only in the same SC:R Enhanced and SC4J version; StarCraft: Remastered and the SC:R mod do not load it. The replay of a loaded game holds the save it started from, so it plays only where that save loads.
 - Start units: as in StarCraft: Remastered, a Use Map Settings game gives every player whose race in the map is User Selectable a town hall and four workers, with or without triggers, and keeps only the neutral preplaced units of those players. Set fixed races in the map, or remove the units in `onStart`.
 
 ## 9. Map compatibility
@@ -1139,6 +1148,6 @@ The scan:
 - The scan cannot judge, warns, and picks `enhanced-only` for: a name that a declaration also has without changing the game (such as `set`) on a value of an unknown type, a computed member `value[key]` of an object with gameplay members, a computed member called on a value of an unknown type, `with`, and a script that does not parse.
 - If the scan is wrong, set the mark by hand. A map marked `compatible` whose scripts seem to change the game gets a warning.
 
-The output file takes the extension of the mark: an `enhanced-only` map replaces `.scm`, `.scx` or `.sce` at the end of `-o` with `.sce`, or adds `.sce` to a name without one; a `compatible` map keeps the `.scm` or `.scx` of `-o`, else takes the one of the input map, else the one its scenario version gives.
+The name of the output file has to fit the mark: it ends with `.sce` for an `enhanced-only` map and with `.scm` or `.scx` for a `compatible` map. Otherwise `pack` writes nothing and names the extension.
 
 Not covered: a client of StarCraft: Remastered or the SC:R mod that joins a LAN game of a `.sce` map, a renamed file, and replays, which keep no mark.

@@ -9,7 +9,6 @@ import org.fogofwarlabs.sc4j.scr.client.extension.ScrTextPresenter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-
 /**
  * Shows map texts and the texts of other players in the text language, translated by the run's translator ({@link ModContext#getTranslator}):
  * other players' chat while the setting {@value #TRANSLATE_CHAT_SETTING} is on and the texts of the map while the setting

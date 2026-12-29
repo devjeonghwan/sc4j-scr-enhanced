@@ -166,8 +166,8 @@ public final class ScriptHost implements AutoCloseable {
     /**
      * Closes resources.
      * <p>
-     * The host creates no machine afterwards. The engine script runtime closes at once, or, while
-     * machines of the host are open, when the last of them closes ({@link #closeMachine}). A failure is logged.
+     * The host creates no machine afterwards. The engine script runtime closes at once, or, while machines of the host are open, when the last
+     * of them closes ({@link #closeMachine}). A failure is logged.
      */
     @Override
     public void close() {

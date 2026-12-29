@@ -110,7 +110,7 @@ final class ScriptModule {
         } catch (ScriptBudgetException | ScriptTrapException | ScriptMemoryException exception) {
             throw exception;
         } catch (ScriptException exception) {
-            String errorName = exception.getErrorName() != null ? exception.getErrorName() : ScriptErrorType.SYNTAX_ERROR.getName();
+            String errorName = exception.findErrorName() != null ? exception.findErrorName() : ScriptErrorType.SYNTAX_ERROR.getName();
             String message = exception.getMessage();
             String prefix = errorName + MESSAGE_SEPARATOR;
 

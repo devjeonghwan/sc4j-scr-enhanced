@@ -42,10 +42,6 @@ public final class ScriptDatTables {
     public static final int NO_LIMIT = -1;
 
     /**
-     * The prefix of the flag constants without an established meaning.
-     */
-    private static final @NotNull String UNNAMED_FLAG_PREFIX = "FLAG_";
-    /**
      * The suffix of a flag column's constant that its flags leave out.
      */
     private static final @NotNull String FLAG_COLUMN_SUFFIX = "FLAGS";
@@ -503,28 +499,28 @@ public final class ScriptDatTables {
     }
 
     /**
-     * Creates the description of a table from its SC:R schema and definitions class.
+     * Creates the description of a table from its SC:R schema and the names of its constants.
      *
-     * @param name        the name of the table under {@code core.dat}
-     * @param fileName    the DAT file name
-     * @param kind        the kind of an entry id in messages and parameter names
-     * @param type        the type objects of the table's entries
-     * @param count       the number of entries
-     * @param table       finds the table of a game's data
-     * @param constantNamesthe class whose public string constants name the schema's fields
-     * @param schema      the SC:R schema of the table
-     * @param references  the reference of each column that refers to type objects, by field name
-     * @param flagClasses the flag class of each flag column, by field name
-     * @param firstIds    the first id of each column that holds fewer entries than the table and not from id {@code 0}, by field name
-     * @param limits      the first value a write may not store of each validated column, by field name
-     * @param readOnly    the field names of the columns a script may not write
+     * @param name          the name of the table under {@code core.dat}
+     * @param fileName      the DAT file name
+     * @param kind          the kind of an entry id in messages and parameter names
+     * @param type          the type objects of the table's entries
+     * @param count         the number of entries
+     * @param table         finds the table of a game's data
+     * @param constantNames the name of the constant of each field of the schema, by field name
+     * @param schema        the SC:R schema of the table
+     * @param references    the reference of each column that refers to type objects, by field name
+     * @param flagNames     the bits of each flag column by the name of their constant, by field name
+     * @param firstIds      the first id of each column that holds fewer entries than the table and not from id {@code 0}, by field name
+     * @param limits        the first value a write may not store of each validated column, by field name
+     * @param readOnly      the field names of the columns a script may not write
      * @return the created description
-     * @throws IllegalStateException if a field has no constant or more than one
+     * @throws IllegalStateException if a field has no constant
      */
     private static @NotNull Table createTable(@NotNull String name, @NotNull String fileName, @NotNull String kind, @NotNull Reference type,
                                               int count, @NotNull Function<GameData, DatTable> table, @NotNull Map<String, String> constantNames,
                                               @NotNull DatSchema schema, @NotNull Map<String, Reference> references,
-                                              @NotNull Map<String, Map<String, Integer>> flagClasses, @NotNull Map<String, Integer> firstIds,
+                                              @NotNull Map<String, Map<String, Integer>> flagNames, @NotNull Map<String, Integer> firstIds,
                                               @NotNull Map<String, Integer> limits, @NotNull Set<String> readOnly) {
         List<Column> columns = new ArrayList<>();
 
@@ -535,8 +531,8 @@ public final class ScriptDatTables {
                 throw Exceptions.newIllegalStateException("The {0} field {1} has no constant.", fileName, field.getName());
             }
 
-            Map<String, Integer> flagClass = flagClasses.get(field.getName());
-            List<Flag> flags = flagClass == null ? List.of() : readFlags(constantName, flagClass);
+            Map<String, Integer> bits = flagNames.get(field.getName());
+            List<Flag> flags = bits == null ? List.of() : createFlags(constantName, bits);
 
             columns.add(new Column(constantName, field.getName(), field.getType(), firstIds.getOrDefault(field.getName(), 0), field.getCount(),
                                    !readOnly.contains(field.getName()), limits.getOrDefault(field.getName(), NO_LIMIT),
@@ -547,20 +543,19 @@ public final class ScriptDatTables {
     }
 
     /**
-     * Reads the flags of a flag column: the int constants of its flag class in the order of their bits, without the bits named
-     * {@code FLAG_<bits>}.
+     * Creates the flags of a flag column in the order of their bits.
      *
      * @param columnConstant the constant of the column ({@code GROUP_FLAGS})
-     * @param flagClass      the flag class
+     * @param bits           the bits of each flag by the name of its constant
      * @return the flags
      */
-    private static @NotNull List<Flag> readFlags(@NotNull String columnConstant, @NotNull Map<String, Integer> flagClass) {
+    private static @NotNull List<Flag> createFlags(@NotNull String columnConstant, @NotNull Map<String, Integer> bits) {
         String prefix = columnConstant.endsWith(FLAG_COLUMN_SUFFIX)
                         ? toPascalCase(columnConstant.substring(0, columnConstant.length() - FLAG_COLUMN_SUFFIX.length()))
                         : toPascalCase(columnConstant);
         List<Flag> flags = new ArrayList<>();
 
-        flagClass.forEach((name, mask) -> flags.add(new Flag(name, prefix + toPascalCase(name), mask)));
+        bits.forEach((name, mask) -> flags.add(new Flag(name, prefix + toPascalCase(name), mask)));
         flags.sort((first, second) -> Integer.compareUnsigned(first.getMask(), second.getMask()));
 
         return List.copyOf(flags);

@@ -1,12 +1,12 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
+import org.fogofwarlabs.sc4j.base.io.ChannelUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.EOFException;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -644,13 +644,7 @@ public final class ScriptStorageUtils {
     private static @NotNull ByteBuffer readBytes(@NotNull SeekableByteChannel channel, long position, int size) throws IOException {
         ByteBuffer bytes = ByteBuffer.allocate(size);
 
-        channel.position(position);
-
-        while (bytes.hasRemaining()) {
-            if (channel.read(bytes) < 0) {
-                throw new EOFException(Exceptions.format("The file ends before byte {0}.", position + size));
-            }
-        }
+        ChannelUtils.readFully(channel, position, bytes);
 
         return bytes.flip();
     }

@@ -200,7 +200,7 @@ final class ScriptCommandCore {
      */
     void define(@NotNull ScriptCoreNamespace namespace) {
         namespace.define("submit", 1, call -> {
-            Object submitted = call.getPlainValue(0);
+            Object submitted = call.findPlainValue(0);
             byte[] value = ScriptPlainValueUtils.encode(submitted == null ? ScriptNull.INSTANCE : submitted);
 
             if (!this.scriptGame.isEffectsHeldBack()) {

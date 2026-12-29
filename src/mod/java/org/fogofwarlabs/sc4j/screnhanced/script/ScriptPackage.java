@@ -1,8 +1,8 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.base.file.LocalFolder;
-import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -96,7 +96,8 @@ public final class ScriptPackage {
      * @param resources receives the resource contents by name
      * @throws IOException if the folder or a file cannot be read
      */
-    static void readFolderFiles(@NotNull LocalFolder folder, @NotNull Map<String, byte[]> scripts, @NotNull Map<String, byte[]> resources) throws IOException {
+    static void readFolderFiles(@NotNull LocalFolder folder, @NotNull Map<String, byte[]> scripts,
+                                @NotNull Map<String, byte[]> resources) throws IOException {
         String resourcePrefix = RESOURCE_FOLDER + NAME_SEPARATOR;
 
         for (LocalFile file : folder.getAllFiles()) {
@@ -193,6 +194,9 @@ public final class ScriptPackage {
 
     /**
      * Checks that a folder to write is absent or holds only hidden entries, whose names start with {@code .}.
+     *
+     * @param folder the folder
+     * @throws IOException if the folder holds a file or a folder that is not hidden, or cannot be read
      */
     static void requireEmpty(@NotNull LocalFolder folder) throws IOException {
         if (!folder.exists()) {
@@ -212,10 +216,6 @@ public final class ScriptPackage {
         if (!isHidden(name)) {
             throw Exceptions.newIOException("The script folder is not empty: {0}", folder);
         }
-    }
-
-    private static void writeFile(@NotNull LocalFolder folder, @NotNull String name, byte @NotNull [] content) throws IOException {
-        folder.getFile(name).write(content);
     }
 
 
@@ -265,15 +265,17 @@ public final class ScriptPackage {
      * @throws IOException if the folder holds files or a file cannot be written
      */
     public void writeFolder(@NotNull LocalFolder folder) throws IOException {
+        LocalFolder resourceFolder = folder.getFolder(RESOURCE_FOLDER);
+
         requireEmpty(folder);
         folder.getFile(ScriptManifest.FILE_NAME).write(this.manifest.getContent());
 
         for (Map.Entry<String, byte[]> script : this.scripts.entrySet()) {
-            writeFile(folder, script.getKey(), script.getValue());
+            folder.getFile(script.getKey()).write(script.getValue());
         }
 
         for (Map.Entry<String, byte[]> resource : this.resources.entrySet()) {
-            writeFile(folder.getFolder(RESOURCE_FOLDER), resource.getKey(), resource.getValue());
+            resourceFolder.getFile(resource.getKey()).write(resource.getValue());
         }
     }
 }

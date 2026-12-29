@@ -1,19 +1,18 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
-import org.fogofwarlabs.sc4j.base.file.LocalFolder;
-import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
+import org.fogofwarlabs.sc4j.engine.mod.ModContext;
+import org.fogofwarlabs.sc4j.engine.mod.ProgramArguments;
+import org.fogofwarlabs.sc4j.engine.mod.StartedRuntime;
 import org.fogofwarlabs.sc4j.scr.client.glue.lobby.FileBrowserScreen;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import org.fogofwarlabs.sc4j.engine.mod.ModContext;
-import org.fogofwarlabs.sc4j.engine.mod.ProgramArguments;
-import org.fogofwarlabs.sc4j.engine.mod.StartedRuntime;
-
 import java.io.IOException;
-import java.time.Duration;
 import java.io.PrintStream;
+import java.time.Duration;
 import java.util.*;
 
 /**
@@ -23,26 +22,25 @@ import java.util.*;
  * <ul>
  * <li>{@code init <folder> [--ts]} writes a new script folder, with {@code --ts} a TypeScript project ({@link ScriptProjectUtils});</li>
  * <li>{@code check <folder>} prints one line per finding of a script folder ({@link ScriptCheckUtils});</li>
- * <li>{@code pack <map> --script <folder> -o <output> [--protect <source map>] [--compatibility <mark>]} writes the map with the package of the script
- * folder to the output file: the bytes of the map followed by the script trailer ({@link ScriptStorageUtils}), which replaces an old one. A
- * script keeps the source map file that tsc wrote for it inside ({@link ScriptPackage#readFolder}), shrunk to its lines
+ * <li>{@code pack <map> --script <folder> -o <output> [--protect <source map>] [--compatibility <mark>]} writes the map with the package of the
+ * script folder to the output file: the bytes of the map followed by the script trailer ({@link ScriptStorageUtils}), which replaces an old
+ * one. A script keeps the source map file that tsc wrote for it inside ({@link ScriptPackage#readFolder}), shrunk to its lines
  * ({@link ScriptCompiledMapUtils#shrinkMap}). With {@code --protect} the scripts are packed in protected form without their source maps
- * ({@link ScriptProtector}) and the source map of the protected scripts and their sources is written to the file the option names, not into the
- * map;</li>
+ * ({@link ScriptProtector}) and the source map of the protected scripts and their sources is written to the file the option names, not into
+ * the map;</li>
  * <li>{@code unpack <map> -o <folder>} writes the package of the map to the folder, which must be absent or hold only hidden entries, and
  * refuses a protected map;</li>
  * <li>{@code trace <source map> --at <script>:<line>} prints the original location of a location of a protected script, and
  * {@code trace <source map> --log <file>} prints the file, such as a player's log, with the original locations;</li>
- * <li>{@code run <map> --script <folder> [--melee] [--lan] [--watch]} packs the script folder, with
- * whole source maps, into a copy of the map and runs SC:R Enhanced of an SC4J install on it until the game ends ({@link ScriptRunner}): as a
- * melee game with {@code --melee}, else as a Use Map Settings game; hosted as a LAN game with {@code --lan}; packing again on every change of
- * the folder with {@code --watch}. The game has the script inspector of the tool's run
- * ({@code --script-inspector}). The install is the one {@code --install} names, else {@link ScriptRunner#findInstall()}.</li>
+ * <li>{@code run <map> --script <folder> [--melee] [--lan] [--watch]} packs the script folder, with whole source maps, into a copy of the map
+ * and starts a new run of SC:R Enhanced on it until the game ends ({@link ScriptRunner}): as a melee game with {@code --melee}, else as a Use
+ * Map Settings game; hosted as a LAN game with {@code --lan}; packing again on every change of the folder with {@code --watch}. The port of
+ * the script inspector the tool was started with ({@code --script-inspector}) belongs to the game.</li>
  * </ul>
  * <p>
  * The compatibility mark of {@code pack} ({@link ScriptCompatibility}) is the one of {@code --compatibility}, else that of the manifest;
- * with {@code auto} the scan of the scripts picks it ({@link ScriptCompatibilityScan}). The name of the output file has to fit the mark: it ends
- * with {@value ScriptCompatibility#ENHANCED_MAP_EXTENSION} for an {@code enhanced-only} map, with {@code .scm} or {@code .scx} for a
+ * with {@code auto} the scan of the scripts picks it ({@link ScriptCompatibilityScan}). The name of the output file has to fit the mark: it
+ * ends with {@value ScriptCompatibility#ENHANCED_MAP_EXTENSION} for an {@code enhanced-only} map, with {@code .scm} or {@code .scx} for a
  * {@code compatible} one. {@code pack} prints the file it wrote, the mark and its reasons.
  */
 public final class ScriptTool {
@@ -115,7 +113,8 @@ public final class ScriptTool {
      * The usage line.
      */
     public static final @NotNull String USAGE = "Usage: init <folder> [--ts] | check <folder> | " +
-                                                "pack <map> --script <folder> -o <output> [--protect <source map>] [--compatibility enhanced-only|compatible|auto] | " +
+                                                "pack <map> --script <folder> -o <output> [--protect <source map>] " +
+                                                "[--compatibility enhanced-only|compatible|auto] | " +
                                                 "unpack <map> -o <folder> | " +
                                                 "trace <source map> --at <script>:<line> | trace <source map> --log <file> | " +
                                                 "run <map> --script <folder> [--melee] [--lan] [--watch]";
@@ -138,34 +137,35 @@ public final class ScriptTool {
     /**
      * Runs one command.
      *
-     * @param context   the run of the tool
+     * @param context   the context of the tool's run
      * @param host      the script host that creates the script machines of the command
-     * @param program   the command and its arguments
+     * @param arguments the command and its arguments
      * @param output    the stream of the result lines
      * @param errors    the stream of the failure messages
      * @return {@code 0} if the command ran ({@value #CHECK_COMMAND}: found no error; {@value #RUN_COMMAND}: the game ended normally), {@code 1} otherwise
      */
-    public static int run(@NotNull ModContext context, @NotNull ScriptHost host, @NotNull ProgramArguments program,
+    public static int run(@NotNull ModContext context, @NotNull ScriptHost host, @NotNull ProgramArguments arguments,
                           @NotNull PrintStream output, @NotNull PrintStream errors) {
-        String[] arguments = program.getTexts().toArray(String[]::new);
+        List<String> texts = arguments.getTexts();
 
         try {
-            if (arguments.length <= PATH_ARGUMENT) {
+            if (texts.size() <= PATH_ARGUMENT) {
                 throw Exceptions.newIllegalArgumentException("A command and a path are needed.");
             }
 
-            String path = arguments[PATH_ARGUMENT];
+            String command = texts.get(COMMAND_ARGUMENT);
+            String path = texts.get(PATH_ARGUMENT);
 
-            return switch (arguments[COMMAND_ARGUMENT]) {
-                case INIT_COMMAND -> runInit(arguments, program.getSaveFolder(path), output);
-                case CHECK_COMMAND -> runCheck(host, arguments, program.getFolder(path), output);
-                case PACK_COMMAND -> runPack(program, arguments, requireMap(program.getFile(path)), output);
-                case UNPACK_COMMAND -> runUnpack(program, arguments, requireMap(program.getFile(path)), output);
-                case TRACE_COMMAND -> runTrace(program, arguments, program.getFile(path), output);
-                case RUN_COMMAND -> runGame(context, program, arguments, requireMap(program.getFile(path)), output, errors);
-                default -> throw Exceptions.newIllegalArgumentException("Unknown command {0}: expected {1}, {2}, {3}, {4}, {5} or {6}.",
-                                                                        arguments[COMMAND_ARGUMENT], INIT_COMMAND, CHECK_COMMAND, PACK_COMMAND,
-                                                                        UNPACK_COMMAND, TRACE_COMMAND, RUN_COMMAND);
+            return switch (command) {
+                case INIT_COMMAND -> runInit(arguments, arguments.getSaveFolder(path), output);
+                case CHECK_COMMAND -> runCheck(host, arguments, arguments.getFolder(path), output);
+                case PACK_COMMAND -> runPack(arguments, requireMap(arguments.getFile(path)), output);
+                case UNPACK_COMMAND -> runUnpack(arguments, requireMap(arguments.getFile(path)), output);
+                case TRACE_COMMAND -> runTrace(arguments, arguments.getFile(path), output);
+                case RUN_COMMAND -> runGame(context, arguments, requireMap(arguments.getFile(path)), output, errors);
+                default -> throw Exceptions.newIllegalArgumentException("Unknown command {0}: expected {1}, {2}, {3}, {4}, {5} or {6}.", command,
+                                                                        INIT_COMMAND, CHECK_COMMAND, PACK_COMMAND, UNPACK_COMMAND, TRACE_COMMAND,
+                                                                        RUN_COMMAND);
             };
         } catch (IllegalArgumentException exception) {
             errors.println(exception.getMessage());
@@ -195,7 +195,7 @@ public final class ScriptTool {
     /**
      * Writes a new script folder, or with {@value #TYPESCRIPT_OPTION} a TypeScript project.
      */
-    private static int runInit(@NotNull String @NotNull [] arguments, @NotNull LocalFolder folder, @NotNull PrintStream output) throws IOException {
+    private static int runInit(@NotNull ProgramArguments arguments, @NotNull LocalFolder folder, @NotNull PrintStream output) throws IOException {
         if (readOptions(arguments, List.of(), List.of(TYPESCRIPT_OPTION), List.of()).containsKey(TYPESCRIPT_OPTION)) {
             ScriptProjectUtils.writeTypeScriptProject(folder);
             output.println(Exceptions.format("Wrote the TypeScript project {0}; its script folder is {1}.", folder,
@@ -210,7 +210,8 @@ public final class ScriptTool {
         return SUCCESS_EXIT;
     }
 
-    private static int runCheck(@NotNull ScriptHost host, @NotNull String @NotNull [] arguments, @NotNull LocalFolder folder, @NotNull PrintStream output) throws IOException {
+    private static int runCheck(@NotNull ScriptHost host, @NotNull ProgramArguments arguments, @NotNull LocalFolder folder,
+                                @NotNull PrintStream output) throws IOException {
         readOptions(arguments, List.of(), List.of(), List.of());
 
         List<ScriptFinding> findings = ScriptCheckUtils.check(host, folder);
@@ -232,17 +233,17 @@ public final class ScriptTool {
      * {@value #PROTECT_OPTION} it protects the scripts and writes the source map of the protected scripts and of their compiled sources to the
      * file the option names.
      */
-    private static int runPack(@NotNull ProgramArguments program, @NotNull String @NotNull [] arguments, @NotNull LocalFile map, @NotNull PrintStream output) throws IOException {
+    private static int runPack(@NotNull ProgramArguments arguments, @NotNull LocalFile map, @NotNull PrintStream output) throws IOException {
         List<String> options = List.of(SCRIPT_OPTION, OUTPUT_OPTION);
         Map<String, String> values = readOptions(arguments, List.of(SCRIPT_OPTION, OUTPUT_OPTION, PROTECT_OPTION, COMPATIBILITY_OPTION), List.of(),
                                                  options);
-        ScriptPackage scriptPackage = ScriptCompiledMapUtils.shrinkMaps(ScriptPackage.readFolder(program.getFolder(values.get(SCRIPT_OPTION))));
+        ScriptPackage scriptPackage = ScriptCompiledMapUtils.shrinkMaps(ScriptPackage.readFolder(arguments.getFolder(values.get(SCRIPT_OPTION))));
         byte[] mapFile = map.readAllBytes();
         ScriptCompatibility mark = values.containsKey(COMPATIBILITY_OPTION) ? readCompatibility(values.get(COMPATIBILITY_OPTION))
                                                                             : scriptPackage.getManifest().getCompatibility();
         ScriptCompatibilityScan scan = mark == ScriptCompatibility.ENHANCED_ONLY ? null : ScriptCompatibilityScan.scan(scriptPackage);
         ScriptCompatibility compatibility = mark == ScriptCompatibility.AUTO && scan != null ? scan.getCompatibility() : mark;
-        LocalFile outputFile = program.getSaveFile(values.get(OUTPUT_OPTION));
+        LocalFile outputFile = arguments.getSaveFile(values.get(OUTPUT_OPTION));
 
         requireExtension(outputFile, compatibility);
 
@@ -256,7 +257,7 @@ public final class ScriptTool {
 
         ScriptSourceMap sourceMap = ScriptSourceMap.readCompiled(scriptPackage.getScripts());
         ScriptPackage protectedPackage = ScriptProtector.protectPackage(scriptPackage, sourceMap);
-        LocalFile sourceMapFile = program.getSaveFile(values.get(PROTECT_OPTION));
+        LocalFile sourceMapFile = arguments.getSaveFile(values.get(PROTECT_OPTION));
 
         outputFile.write(ScriptStorageUtils.writePackage(mapFile, map.getLocation(), protectedPackage, true));
         sourceMap.write(sourceMapFile);
@@ -280,7 +281,7 @@ public final class ScriptTool {
     }
 
     /**
-     * Checks that the name of the output file fits the mark of the map, since only the named file may be written.
+     * Checks that the name of the output file fits the compatibility mark of the map.
      */
     private static void requireExtension(@NotNull LocalFile outputFile, @NotNull ScriptCompatibility compatibility) {
         String name = outputFile.getName().toLowerCase(Locale.ROOT);
@@ -289,8 +290,8 @@ public final class ScriptTool {
                                   : List.of(FileBrowserScreen.ORIGINAL_MAP_EXTENSION, FileBrowserScreen.EXPANSION_MAP_EXTENSION);
 
         if (extensions.stream().noneMatch(name::endsWith)) {
-            throw Exceptions.newIllegalArgumentException("The map is {0}: the name of {1} has to end with {2}.", compatibility.getName(),
-                                                         OUTPUT_OPTION, String.join(" or ", extensions));
+            throw Exceptions.newIllegalArgumentException("The map is {0}; the name of the {1} file has to end with {2}.",
+                                                         compatibility.getName(), OUTPUT_OPTION, String.join(" or ", extensions));
         }
     }
 
@@ -335,9 +336,9 @@ public final class ScriptTool {
         }
     }
 
-    private static int runUnpack(@NotNull ProgramArguments program, @NotNull String @NotNull [] arguments, @NotNull LocalFile map, @NotNull PrintStream output) throws IOException {
+    private static int runUnpack(@NotNull ProgramArguments arguments, @NotNull LocalFile map, @NotNull PrintStream output) throws IOException {
         List<String> options = List.of(OUTPUT_OPTION);
-        LocalFolder outputFolder = program.getSaveFolder(readOptions(arguments, options, List.of(), options).get(OUTPUT_OPTION));
+        LocalFolder outputFolder = arguments.getSaveFolder(readOptions(arguments, options, List.of(), options).get(OUTPUT_OPTION));
         ScriptTrailer trailer = ScriptStorageUtils.readTrailer(map.readAllBytes(), map.getLocation());
 
         if (trailer == null) {
@@ -360,7 +361,7 @@ public final class ScriptTool {
     /**
      * Prints the original location of {@value #AT_OPTION}, or the file of {@value #LOG_OPTION} with the original locations.
      */
-    private static int runTrace(@NotNull ProgramArguments program, @NotNull String @NotNull [] arguments, @NotNull LocalFile sourceMapFile, @NotNull PrintStream output) throws IOException {
+    private static int runTrace(@NotNull ProgramArguments arguments, @NotNull LocalFile sourceMapFile, @NotNull PrintStream output) throws IOException {
         Map<String, String> values = readOptions(arguments, List.of(AT_OPTION, LOG_OPTION), List.of(), List.of());
 
         if (values.size() != 1) {
@@ -375,7 +376,7 @@ public final class ScriptTool {
         String location = values.get(AT_OPTION);
 
         if (location == null) {
-            output.print(sourceMap.translate(program.getFile(values.get(LOG_OPTION)).readText()));
+            output.print(sourceMap.translate(arguments.getFile(values.get(LOG_OPTION)).readText()));
 
             return SUCCESS_EXIT;
         }
@@ -403,16 +404,15 @@ public final class ScriptTool {
 
     /**
      * Packs the script folder into a copy of the map, starts SC:R Enhanced on it, as a melee game with {@value #MELEE_OPTION}, as a LAN game
-     * with {@value #LAN_OPTION}, and waits for the game to end; the started run has the script inspector of this one; with
-     * {@value #WATCH_OPTION} it packs again on every change of the script folder meanwhile.
+     * with {@value #LAN_OPTION}, and waits for the game to end; with {@value #WATCH_OPTION} it packs again on every change of the script folder
+     * meanwhile.
      */
-    private static int runGame(@NotNull ModContext context, @NotNull ProgramArguments program, @NotNull String @NotNull [] arguments, @NotNull LocalFile map,
+    private static int runGame(@NotNull ModContext context, @NotNull ProgramArguments arguments, @NotNull LocalFile map,
                                @NotNull PrintStream output, @NotNull PrintStream errors) throws IOException, InterruptedException {
-        Map<String, String> values = readOptions(arguments, List.of(SCRIPT_OPTION),
-                                                 List.of(MELEE_OPTION, LAN_OPTION, WATCH_OPTION), List.of(SCRIPT_OPTION));
-        ScriptRunner runner = 
-                new ScriptRunner(context, map, program.getFolder(values.get(SCRIPT_OPTION)), values.containsKey(MELEE_OPTION),
-                                               values.containsKey(LAN_OPTION));
+        Map<String, String> values = readOptions(arguments, List.of(SCRIPT_OPTION), List.of(MELEE_OPTION, LAN_OPTION, WATCH_OPTION),
+                                                 List.of(SCRIPT_OPTION));
+        LocalFolder scriptFolder = arguments.getFolder(values.get(SCRIPT_OPTION));
+        ScriptRunner runner = new ScriptRunner(context, map, scriptFolder, values.containsKey(MELEE_OPTION), values.containsKey(LAN_OPTION));
         boolean watching = values.containsKey(WATCH_OPTION);
 
         printPacked(output, runner.pack(), runner.getPackedMap());
@@ -455,20 +455,21 @@ public final class ScriptTool {
      * @return the option values by option, an empty value for a flag
      * @throws IllegalArgumentException if an option is unknown, repeated, without value or missing
      */
-    private static @NotNull Map<String, String> readOptions(@NotNull String @NotNull [] arguments, @NotNull List<String> valueOptions,
+    private static @NotNull Map<String, String> readOptions(@NotNull ProgramArguments arguments, @NotNull List<String> valueOptions,
                                                             @NotNull List<String> flagOptions, @NotNull List<String> requiredOptions) {
+        List<String> texts = arguments.getTexts();
         Map<String, String> values = new HashMap<>();
         int index = FIRST_OPTION_ARGUMENT;
 
-        while (index < arguments.length) {
-            String option = arguments[index];
+        while (index < texts.size()) {
+            String option = texts.get(index);
             String value;
 
             if (flagOptions.contains(option)) {
                 value = "";
                 index++;
-            } else if (valueOptions.contains(option) && index + 1 < arguments.length) {
-                value = arguments[index + 1];
+            } else if (valueOptions.contains(option) && index + 1 < texts.size()) {
+                value = texts.get(index + 1);
                 index += 2;
             } else {
                 throw Exceptions.newIllegalArgumentException("Unknown option or missing value: {0}", option);
@@ -481,7 +482,7 @@ public final class ScriptTool {
 
         for (String option : requiredOptions) {
             if (!values.containsKey(option)) {
-                throw Exceptions.newIllegalArgumentException("The command {0} needs {1}.", arguments[COMMAND_ARGUMENT], option);
+                throw Exceptions.newIllegalArgumentException("The command {0} needs {1}.", texts.get(COMMAND_ARGUMENT), option);
             }
         }
 

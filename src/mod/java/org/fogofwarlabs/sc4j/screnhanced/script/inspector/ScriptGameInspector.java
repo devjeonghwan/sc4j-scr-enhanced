@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
+import org.fogofwarlabs.sc4j.engine.mod.ModServices;
 import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
@@ -26,11 +27,9 @@ import java.nio.charset.StandardCharsets;
  * local context. The log output of a game ({@link #createLogOutput}) sends the script's {@code log} messages and errors of the attached game
  * to the sessions.
  * <p>
- * The game thread calls {@link #onFrameStarted}, {@link #onFramePlayed} and the log outputs; the runtime
- * starts and stops the server.
+ * The game thread calls {@link #onFrameStarted}, {@link #onFramePlayed} and the log outputs; the engine starts and stops the server.
  */
 public final class ScriptGameInspector {
-
     /**
      * The time the message area shows the console's address.
      */
@@ -62,6 +61,9 @@ public final class ScriptGameInspector {
     }
 
 
+    /**
+     * The inspector of the run, {@code null} while it has none.
+     */
     private volatile @Nullable ScriptInspector inspector;
 
     /**
@@ -72,7 +74,7 @@ public final class ScriptGameInspector {
     }
 
     /**
-     * Sets the inspector of the run ({@link org.fogofwarlabs.sc4j.engine.mod.ModServices#findScriptInspector()}).
+     * Sets the inspector of the run ({@link ModServices#findScriptInspector()}).
      *
      * @param inspector the inspector, or {@code null} for a run without one
      */
@@ -88,9 +90,9 @@ public final class ScriptGameInspector {
      * @return {@code true} if the server runs and the game is inspectable, {@code false} otherwise
      */
     public boolean isDebuggable(@NotNull Game game) {
-        ScriptInspector current = this.inspector;
+        ScriptInspector opened = this.inspector;
 
-        return current != null && current.isRunning() && isInspectable(game);
+        return opened != null && opened.isRunning() && isInspectable(game);
     }
 
     /**
@@ -102,9 +104,9 @@ public final class ScriptGameInspector {
      * @param runtime the script runtime of the game, started
      */
     public void onFrameStarted(@NotNull Game game, @NotNull ScriptRuntime runtime) {
-        ScriptInspector inspector = this.inspector;
+        ScriptInspector opened = this.inspector;
 
-        if (inspector == null || !inspector.isRunning()) {
+        if (opened == null || !opened.isRunning()) {
             return;
         }
 
@@ -113,12 +115,12 @@ public final class ScriptGameInspector {
         if (current == null) {
             ScriptConsole console = runtime.getConsole();
 
-            if (console == null || !isInspectable(game) || !inspector.attach(new InspectedGame(game, runtime, console, isSharedGame(game)))) {
+            if (console == null || !isInspectable(game) || !opened.attach(new InspectedGame(game, runtime, console, isSharedGame(game)))) {
                 return;
             }
         }
 
-        inspector.runRequests();
+        opened.runRequests();
     }
 
     /**
@@ -127,16 +129,16 @@ public final class ScriptGameInspector {
      * @param runtime the script runtime of the game
      */
     public void onFramePlayed(@NotNull ScriptRuntime runtime) {
-        ScriptInspector inspector = this.inspector;
+        ScriptInspector opened = this.inspector;
         InspectedGame current = this.findInspected(runtime);
 
-        if (inspector == null || current == null || current.isAnnounced()) {
+        if (opened == null || current == null || current.isAnnounced()) {
             return;
         }
 
         String code = current.isShared() ? "shared code" : "local code";
         String announcement = Exceptions.format("DevTools console: {0}:{1}, {2}",
-                                                ScriptInspector.HOST, Integer.toString(inspector.getPort()), code);
+                                                ScriptInspector.HOST, Integer.toString(opened.getPort()), code);
 
         current.setAnnounced();
         current.getGame().getInterfaceLink().getMessageLines().writeGameMessage(announcement.getBytes(StandardCharsets.UTF_8), ANNOUNCE_MILLISECONDS);
@@ -162,11 +164,11 @@ public final class ScriptGameInspector {
             public void write(@NotNull LogLevel level, @NotNull String moduleName, @NotNull String message) {
                 ScriptRuntime.LOGGER_OUTPUT.write(level, moduleName, message);
 
-                ScriptInspector inspector = ScriptGameInspector.this.inspector;
+                ScriptInspector opened = ScriptGameInspector.this.inspector;
                 InspectedGame current = ScriptGameInspector.this.findInspected(game);
 
-                if (inspector != null && current != null) {
-                    inspector.sendConsoleMessage(current, level, moduleName + ": " + message);
+                if (opened != null && current != null) {
+                    opened.sendConsoleMessage(current, level, moduleName + ": " + message);
                 }
             }
 
@@ -182,11 +184,11 @@ public final class ScriptGameInspector {
             public void writeScriptError(@NotNull String moduleName, @NotNull String message, @NotNull String errorText, @Nullable String stack) {
                 ScriptRuntime.LOGGER_OUTPUT.writeScriptError(moduleName, message);
 
-                ScriptInspector inspector = ScriptGameInspector.this.inspector;
+                ScriptInspector opened = ScriptGameInspector.this.inspector;
                 InspectedGame current = ScriptGameInspector.this.findInspected(game);
 
-                if (inspector != null && current != null) {
-                    inspector.sendException(current, errorText, stack);
+                if (opened != null && current != null) {
+                    opened.sendException(current, errorText, stack);
                 }
             }
         };
@@ -196,17 +198,17 @@ public final class ScriptGameInspector {
      * Finds the attached game whose script runtime is the given one.
      */
     private @Nullable InspectedGame findInspected(@NotNull ScriptRuntime runtime) {
-        ScriptInspector inspector = this.inspector;
+        ScriptInspector opened = this.inspector;
 
-        return inspector != null && inspector.findTarget() instanceof InspectedGame current && current.getRuntime() == runtime ? current : null;
+        return opened != null && opened.findTarget() instanceof InspectedGame current && current.getRuntime() == runtime ? current : null;
     }
 
     /**
      * Finds the attached game.
      */
     private @Nullable InspectedGame findInspected(@NotNull Game game) {
-        ScriptInspector inspector = this.inspector;
+        ScriptInspector opened = this.inspector;
 
-        return inspector != null && inspector.findTarget() instanceof InspectedGame current && current.getGame() == game ? current : null;
+        return opened != null && opened.findTarget() instanceof InspectedGame current && current.getGame() == game ? current : null;
     }
 }

@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.screnhanced.script.*;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
@@ -60,17 +61,17 @@ final class TypeScriptOutputTest {
 
     @Test
     void check_should_find_nothing_in_the_compiled_output() throws IOException, URISyntaxException {
-        Assertions.assertEquals(List.of(), ScriptCheckUtils.check(TestScriptHostUtils.getHost(), getScriptFolder()));
+        Assertions.assertEquals(List.of(), ScriptCheckUtils.check(TestScriptHostUtils.getHost(), LocalFolder.of(getScriptFolder())));
     }
 
     @Test
     void the_compiled_output_should_run_as_its_sources_with_errors_at_source_lines() throws IOException, URISyntaxException {
-        assertRun(ScriptPackage.readFolder(getScriptFolder()), THROWING_SOURCE_LINE);
+        assertRun(ScriptPackage.readFolder(LocalFolder.of(getScriptFolder())), THROWING_SOURCE_LINE);
     }
 
     @Test
     void shrunk_source_maps_should_give_every_line_the_location_of_the_full_maps() throws IOException, URISyntaxException {
-        ScriptPackage scriptPackage = ScriptPackage.readFolder(getScriptFolder());
+        ScriptPackage scriptPackage = ScriptPackage.readFolder(LocalFolder.of(getScriptFolder()));
         ScriptPackage shrunkPackage = ScriptCompiledMapUtils.shrinkMaps(scriptPackage);
         ScriptSourceMap fullMap = ScriptSourceMap.readCompiled(scriptPackage.getScripts());
         ScriptSourceMap shrunkMap = ScriptSourceMap.readCompiled(shrunkPackage.getScripts());
@@ -91,7 +92,7 @@ final class TypeScriptOutputTest {
 
     @Test
     void the_protected_output_should_run_as_its_sources_with_errors_that_trace_to_source_lines() throws IOException, URISyntaxException {
-        ScriptPackage scriptPackage = ScriptPackage.readFolder(getScriptFolder());
+        ScriptPackage scriptPackage = ScriptPackage.readFolder(LocalFolder.of(getScriptFolder()));
         ScriptSourceMap sourceMap = ScriptSourceMap.readCompiled(scriptPackage.getScripts());
         ScriptPackage protectedPackage = ScriptProtector.protectPackage(scriptPackage, sourceMap);
 

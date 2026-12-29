@@ -68,7 +68,7 @@ final class TextTranslationTest {
 
                 Assertions.assertEquals("gg", request.getText());
                 Assertions.assertEquals(TARGET, request.getTarget());
-                Assertions.assertSame(chatContext, request.getContext());
+                Assertions.assertSame(chatContext, request.findContext());
                 Assertions.assertEquals(TranslationPriority.INTERACTIVE, request.getPriority());
             }
         }
@@ -391,9 +391,9 @@ final class TextTranslationTest {
         TranslationContext englishChat = CONTEXTS.getContext(TextKind.CHAT, Locale.ENGLISH).join();
 
         Assertions.assertEquals(3, requests.size());
-        Assertions.assertSame(CONTEXTS.getContext(TextKind.CHAT, TARGET).join(), requests.get(0).getContext());
-        Assertions.assertSame(CONTEXTS.getContext(TextKind.MAP_TEXT, TARGET).join(), requests.get(1).getContext());
-        Assertions.assertSame(englishChat, requests.get(2).getContext());
+        Assertions.assertSame(CONTEXTS.getContext(TextKind.CHAT, TARGET).join(), requests.get(0).findContext());
+        Assertions.assertSame(CONTEXTS.getContext(TextKind.MAP_TEXT, TARGET).join(), requests.get(1).findContext());
+        Assertions.assertSame(englishChat, requests.get(2).findContext());
         Assertions.assertEquals(TextKind.CHAT.getLabel(), englishChat.getTextKind());
         Assertions.assertTrue(englishChat.getGlossary().contains(new GlossaryEntry("멀티", Locale.ENGLISH, "expansion")));
     }

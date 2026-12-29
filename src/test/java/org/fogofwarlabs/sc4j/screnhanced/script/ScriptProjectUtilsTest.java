@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.base.json.JsonReader;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
@@ -531,9 +532,9 @@ final class ScriptProjectUtilsTest {
     void write_project_should_write_a_folder_that_checks_and_packs(@TempDir @NotNull Path folder) throws IOException {
         Path project = folder.resolve("Star Map");
 
-        ScriptProjectUtils.writeProject(project);
+        ScriptProjectUtils.writeProject(LocalFolder.of(project));
 
-        ScriptPackage scriptPackage = ScriptPackage.readFolder(project);
+        ScriptPackage scriptPackage = ScriptPackage.readFolder(LocalFolder.of(project));
         Map<?, ?> jsconfig = (Map<?, ?>) JsonReader.parse(Files.readAllBytes(project.resolve(ScriptProjectUtils.JSCONFIG_FILE_NAME)));
         Map<?, ?> options = (Map<?, ?>) jsconfig.get("compilerOptions");
 
@@ -553,7 +554,8 @@ final class ScriptProjectUtilsTest {
         Assertions.assertEquals(List.of(ScriptProjectUtils.CORE_DECLARATIONS_FILE_NAME, ScriptProjectUtils.DECLARATIONS_FILE_NAME, "**/*.js"),
                                 jsconfig.get("include"));
         Assertions.assertEquals(List.of(),
-                                ScriptCheckUtils.check(TestScriptHostUtils.getHost(), project).stream().map(ScriptFinding::toString).toList());
+                                ScriptCheckUtils.check(TestScriptHostUtils.getHost(), LocalFolder.of(project)).stream()
+                                                .map(ScriptFinding::toString).toList());
 
         try (Stream<Path> files = Files.list(project)) {
             Assertions.assertEquals(Set.of(ScriptManifest.FILE_NAME, ScriptProjectUtils.MAIN_FILE_NAME, ScriptProjectUtils.JSCONFIG_FILE_NAME,
@@ -567,7 +569,7 @@ final class ScriptProjectUtilsTest {
     void write_project_should_refuse_a_folder_with_files(@TempDir @NotNull Path folder) throws IOException {
         Files.writeString(folder.resolve("notes.txt"), "keep");
 
-        Assertions.assertThrows(IOException.class, () -> ScriptProjectUtils.writeProject(folder));
+        Assertions.assertThrows(IOException.class, () -> ScriptProjectUtils.writeProject(LocalFolder.of(folder)));
         Assertions.assertFalse(Files.exists(folder.resolve(ScriptManifest.FILE_NAME)));
     }
 
@@ -578,9 +580,9 @@ final class ScriptProjectUtilsTest {
         Files.createDirectories(project.resolve(".git"));
         Files.writeString(project.resolve(".DS_Store"), "-");
 
-        ScriptProjectUtils.writeProject(project);
+        ScriptProjectUtils.writeProject(LocalFolder.of(project));
 
-        Assertions.assertEquals(ScriptProjectUtils.MAIN_FILE_NAME, ScriptPackage.readFolder(project).getManifest().getMain());
+        Assertions.assertEquals(ScriptProjectUtils.MAIN_FILE_NAME, ScriptPackage.readFolder(LocalFolder.of(project)).getManifest().getMain());
     }
 
     @Test
@@ -588,7 +590,7 @@ final class ScriptProjectUtilsTest {
         Path project = folder.resolve("Star Map");
         Path scriptFolder = project.resolve(ScriptProjectUtils.SCRIPT_FOLDER);
 
-        ScriptProjectUtils.writeTypeScriptProject(project);
+        ScriptProjectUtils.writeTypeScriptProject(LocalFolder.of(project));
 
         Map<?, ?> tsconfig = (Map<?, ?>) JsonReader.parse(Files.readAllBytes(project.resolve(ScriptProjectUtils.TSCONFIG_FILE_NAME)));
         Map<?, ?> options = (Map<?, ?>) tsconfig.get("compilerOptions");
@@ -619,7 +621,7 @@ final class ScriptProjectUtilsTest {
         Files.writeString(scriptFolder.resolve("main.js.map"), "{\"version\":3,\"file\":\"main.js\",\"sourceRoot\":\"\"," +
                                                                "\"sources\":[\"../src/main.ts\"],\"names\":[],\"mappings\":\"AAAA\"}");
 
-        ScriptPackage scriptPackage = ScriptPackage.readFolder(scriptFolder);
+        ScriptPackage scriptPackage = ScriptPackage.readFolder(LocalFolder.of(scriptFolder));
         ScriptSourceMap sourceMap = ScriptSourceMap.readCompiled(scriptPackage.getScripts());
 
         Assertions.assertEquals("Star Map", scriptPackage.getManifest().getName());
@@ -634,13 +636,14 @@ final class ScriptProjectUtilsTest {
         Path project = folder.resolve("project");
         Path scriptFolder = folder.resolve("script");
 
-        ScriptProjectUtils.writeTypeScriptProject(project);
+        ScriptProjectUtils.writeTypeScriptProject(LocalFolder.of(project));
         ScriptMapScenario.writeFolder(scriptFolder, Map.of(ScriptManifest.FILE_NAME, "{\"name\": \"A\", \"main\": \"main.js\", \"api\": \"1\"}",
                                                            "main.js", "class Unit {}\n", "lib.js", "export const value = 1;\n"));
 
         Map<?, ?> options = (Map<?, ?>) ((Map<?, ?>) JsonReader.parse(Files.readAllBytes(project.resolve(ScriptProjectUtils.TSCONFIG_FILE_NAME))))
                 .get("compilerOptions");
-        List<String> messages = ScriptCheckUtils.check(TestScriptHostUtils.getHost(), scriptFolder).stream().map(ScriptFinding::getMessage).toList();
+        List<String> messages = ScriptCheckUtils.check(TestScriptHostUtils.getHost(), LocalFolder.of(scriptFolder)).stream()
+                                                .map(ScriptFinding::getMessage).toList();
 
         Assertions.assertEquals(1, messages.size(), messages::toString);
         Assertions.assertTrue(messages.getFirst().contains("compile TypeScript with module " + options.get("module")), messages::toString);
@@ -741,5 +744,33 @@ final class ScriptProjectUtilsTest {
         }
 
         Assertions.assertEquals(List.of(), problems, () -> String.join("\n", problems));
+    }
+
+    @Test
+    void write_project_should_fail_when_the_folder_has_no_name_holds_files_or_is_a_file(@TempDir @NotNull Path folder) throws IOException {
+        Path file = Files.writeString(folder.resolve("file"), "content");
+        Path filled = Files.createDirectory(folder.resolve("filled"));
+
+        Files.createFile(filled.resolve("notes.txt"));
+
+        for (Path refused : List.of(folder.toAbsolutePath().getRoot(), file, filled)) {
+            Assertions.assertThrows(IOException.class, () -> ScriptProjectUtils.writeProject(LocalFolder.of(refused)), refused::toString);
+            Assertions.assertThrows(IOException.class, () -> ScriptProjectUtils.writeTypeScriptProject(LocalFolder.of(refused)), refused::toString);
+        }
+
+        Assertions.assertEquals("content", Files.readString(file));
+
+        try (Stream<Path> entries = Files.list(filled)) {
+            Assertions.assertEquals(List.of(filled.resolve("notes.txt")), entries.toList());
+        }
+    }
+
+    @Test
+    void write_project_should_take_a_folder_that_holds_only_hidden_entries(@TempDir @NotNull Path folder) throws IOException {
+        Files.createDirectory(folder.resolve(".git"));
+
+        ScriptProjectUtils.writeProject(LocalFolder.of(folder));
+
+        Assertions.assertTrue(Files.isRegularFile(folder.resolve(ScriptManifest.FILE_NAME)));
     }
 }

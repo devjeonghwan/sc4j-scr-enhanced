@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
+import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerRelations;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
@@ -311,17 +312,22 @@ final class ScriptGameInspectorTest {
     @Test
     void only_replays_and_single_player_games_are_inspectable_and_run_the_debug_build() throws IOException {
         List<Game> games = List.of(createGame("unknown"), createGame("single"), createGame("multiplayer"), createGame("replay"));
-        ScriptGameInspector inspector = new ScriptGameInspector(TestWorkUtils.getScope());
+        ScriptInspector server = new ScriptInspector("scr-enhanced", TestWorkUtils.getScope());
+        ScriptGameInspector inspector = new ScriptGameInspector();
 
         Assertions.assertEquals(List.of(false, true, false, true), games.stream().map(ScriptGameInspector::isInspectable).toList());
         Assertions.assertEquals(List.of(false, false, false, false), games.stream().map(inspector::isDebuggable).toList());
 
-        inspector.getInspector().start(0);
+        inspector.setInspector(server);
+
+        Assertions.assertEquals(List.of(false, false, false, false), games.stream().map(inspector::isDebuggable).toList());
+
+        server.start(0);
 
         try {
             Assertions.assertEquals(List.of(false, true, false, true), games.stream().map(inspector::isDebuggable).toList());
         } finally {
-            inspector.getInspector().stop();
+            server.stop();
         }
     }
 }
