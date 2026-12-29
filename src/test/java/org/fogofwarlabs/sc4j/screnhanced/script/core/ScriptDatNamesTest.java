@@ -1,18 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
-import org.fogofwarlabs.sc4j.scr.data.format.dat.FlingyDat;
-import org.fogofwarlabs.sc4j.scr.data.format.dat.ImagesDat;
-import org.fogofwarlabs.sc4j.scr.data.format.dat.OrdersDat;
-import org.fogofwarlabs.sc4j.scr.data.format.dat.SpritesDat;
-import org.fogofwarlabs.sc4j.scr.data.format.dat.TechdataDat;
-import org.fogofwarlabs.sc4j.scr.data.format.dat.UnitsDat;
-import org.fogofwarlabs.sc4j.scr.data.format.dat.UpgradesDat;
-import org.fogofwarlabs.sc4j.scr.data.format.dat.WeaponsDat;
-import org.fogofwarlabs.sc4j.scr.data.type.constant.UnitAvailabilityFlags;
-import org.fogofwarlabs.sc4j.scr.data.type.constant.UnitComputerFlags;
-import org.fogofwarlabs.sc4j.scr.data.type.constant.UnitGroupFlags;
-import org.fogofwarlabs.sc4j.scr.data.type.constant.UnitTypeFlags;
-import org.fogofwarlabs.sc4j.scr.data.type.constant.WeaponTargetFlags;
+import org.fogofwarlabs.sc4j.scr.data.format.dat.*;
+import org.fogofwarlabs.sc4j.scr.data.type.constant.*;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;

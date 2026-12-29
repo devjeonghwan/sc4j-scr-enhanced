@@ -79,7 +79,7 @@ final class ScriptSimulationExtensionTest {
         Map<String, byte[]> files = ScriptGraphicsTest.createResources();
 
         try (ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), Path.of(MAP_FOLDER.getLocation()), SCRIPT,
-                                                                                files)) {
+                                                                               files)) {
             scenario.stepFrames(PLAYED_FRAMES);
 
             ScriptSimulationPlugin livePlugin = ScriptMapGameScenario.findPlugin(scenario.getGame());
@@ -131,7 +131,7 @@ final class ScriptSimulationExtensionTest {
         Map<String, byte[]> files = ScriptGraphicsTest.createResources();
 
         try (ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), Path.of(MAP_FOLDER.getLocation()), SCRIPT,
-                                                                                files, true)) {
+                                                                               files, true)) {
             scenario.stepFrames(PLAYED_FRAMES);
 
             byte[] section = scenario.getGame().getReplaySections().get(ScriptStorageUtils.REPLAY_SECTION);
