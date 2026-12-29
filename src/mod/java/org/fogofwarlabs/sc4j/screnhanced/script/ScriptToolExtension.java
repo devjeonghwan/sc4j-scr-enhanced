@@ -1,10 +1,9 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.engine.mod.ModRun;
+import org.fogofwarlabs.sc4j.engine.mod.ProgramArguments;
 import org.fogofwarlabs.sc4j.scr.extension.ScrToolExtension;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 /**
  * Registers the command line tool of SC:R Enhanced Script ({@link ScriptTool}) as the mod's tool {@value #TOOL_ID}
@@ -34,9 +33,9 @@ public final class ScriptToolExtension implements ScrToolExtension {
      * @return the tool's exit status, {@code 0} for success
      */
     @Override
-    public int run(@NotNull ModRun run, @NotNull List<@NotNull String> arguments) {
+    public int run(@NotNull ModRun run, @NotNull ProgramArguments arguments) {
         try (ScriptHost host = new ScriptHost(run.getContext().getWork())) {
-            return ScriptTool.run(host, arguments.toArray(String[]::new), System.out, System.err);
+            return ScriptTool.run(run.getContext(), host, arguments, System.out, System.err);
         }
     }
 }

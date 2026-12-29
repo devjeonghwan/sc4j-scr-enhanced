@@ -1,8 +1,12 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.log.Logger;
-import org.fogofwarlabs.sc4j.base.work.WorkScope;
+import org.fogofwarlabs.sc4j.engine.mod.ModContext;
+import org.fogofwarlabs.sc4j.engine.mod.ModRun;
+import org.fogofwarlabs.sc4j.engine.mod.ModFiles;
 import org.fogofwarlabs.sc4j.engine.map.storage.MapFolders;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.SavedGameStart;
@@ -15,9 +19,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -45,13 +47,13 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      * The trailer of a map file and the file state it was read at.
      */
     private static final class LoadedMap {
-        private final @NotNull Path file;
+        private final @NotNull LocalFile file;
         private final long size;
-        private final @NotNull FileTime modified;
+        private final @NotNull Instant modified;
 
         private final @NotNull ScriptTrailer trailer;
 
-        private LoadedMap(@NotNull Path file, long size, @NotNull FileTime modified, @NotNull ScriptTrailer trailer) {
+        private LoadedMap(@NotNull LocalFile file, long size, @NotNull Instant modified, @NotNull ScriptTrailer trailer) {
             this.file     = file;
             this.size     = size;
             this.modified = modified;
@@ -65,6 +67,7 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      * The script host of the open run, {@code null} while no run is open.
      */
     private volatile @Nullable ScriptHost host;
+    private volatile @Nullable ModFiles files;
 
     /**
      * The map file whose resources a replay read last, kept for the next game of the same replay.
@@ -84,18 +87,33 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      * Called once when a run of the mod opens, before the run creates a game. The tasks and threads that the extension and its plugins start
      * for the run belong in the run's work scope, which closes after the run.
      * <p>
-     * Opens the script host of the run and starts the server of its DevTools console when the system property
-     * {@value ScriptGameInspector#PORT_PROPERTY} names a port.
+     * Opens the script host of the run.
      *
-     * @param work the work scope of the run
+     * @param context the run
      */
     @Override
-    public void onRunOpened(@NotNull WorkScope work) {
-        ScriptHost opened = new ScriptHost(work);
+    public void onRunOpened(@NotNull ModContext context) {
+        ScriptHost opened = new ScriptHost(context.getWork());
 
-        opened.getInspector().startRequestedServer();
+        this.files = context.getFiles();
 
         this.host = opened;
+    }
+
+    /**
+     * Called once when the client of the run starts, before it creates a game.
+     * <p>
+     * Hands the run's script inspector to the DevTools console of the games.
+     *
+     * @param run the run
+     */
+    @Override
+    public void onClientStarted(@NotNull ModRun run) {
+        ScriptHost opened = this.host;
+
+        if (opened != null) {
+            opened.getInspector().setInspector(run.getServices().findScriptInspector());
+        }
     }
 
     /**
@@ -218,15 +236,17 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      * @return the resources of the references with the stored bytes of the map file that holds them
      * @throws IOException if no map file holds every referenced resource, or the found file cannot be read again
      */
-    private @NotNull ScriptResources findSavedResources(@NotNull ScriptResources references, @Nullable Path mapPath) throws IOException {
+    private @NotNull ScriptResources findSavedResources(@NotNull ScriptResources references, @Nullable String mapPath) throws IOException {
         if (references.isEmpty()) {
             return ScriptResources.EMPTY;
         }
 
-        if (mapPath != null && Files.isRegularFile(mapPath)) {
-            ScriptResources index = ScriptStorageUtils.readResourceIndex(mapPath);
+        LocalFile savedMap = this.findSavedMap(mapPath);
+
+        if (savedMap != null) {
+            ScriptResources index = ScriptStorageUtils.readResourceIndex(savedMap);
             ScriptResources resources = index != null && index.select(references.getEntries()) != null
-                                        ? this.readMap(mapPath).getResources().select(references.getEntries())
+                                        ? this.readMap(savedMap).getResources().select(references.getEntries())
                                         : null;
 
             if (resources != null) {
@@ -235,6 +255,27 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
         }
 
         return this.findMapResources(references);
+    }
+
+    /**
+     * Finds the map a saved game names, only in the mod's own map folders: the path may come from another computer.
+     */
+    private @Nullable LocalFile findSavedMap(@Nullable String mapPath) {
+        ModFiles files = this.files;
+
+        if (mapPath == null || files == null) {
+            return null;
+        }
+
+        for (LocalFolder folder : ScriptRunner.getMapFolders(files)) {
+            LocalFile file = folder.findFile(mapPath);
+
+            if (file != null && file.exists()) {
+                return file;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -249,9 +290,9 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
             return ScriptResources.EMPTY;
         }
 
-        Path install = ScriptRunner.findInstall();
-        List<Path> folders = install == null ? List.of() : ScriptRunner.getMapFolders(install);
-        Path mapFile = new MapFolders(folders, null).findFile(file -> {
+        ModFiles files = this.files;
+        List<LocalFolder> folders = files == null ? List.of() : ScriptRunner.getMapFolders(files);
+        LocalFile mapFile = new MapFolders(folders, null).findFile(file -> {
             ScriptResources index = ScriptStorageUtils.readResourceIndex(file);
 
             return index != null && index.select(references.getEntries()) != null;
@@ -280,16 +321,16 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      * @return the trailer
      * @throws IOException if the file cannot be read or has no valid trailer
      */
-    private synchronized @NotNull ScriptTrailer readMap(@NotNull Path mapFile) throws IOException {
-        long size = Files.size(mapFile);
-        FileTime modified = Files.getLastModifiedTime(mapFile);
+    private synchronized @NotNull ScriptTrailer readMap(@NotNull LocalFile mapFile) throws IOException {
+        long size = mapFile.getSize();
+        Instant modified = mapFile.getModifiedTime();
         LoadedMap loaded = this.lastMap;
 
         if (loaded != null && loaded.file.equals(mapFile) && loaded.size == size && loaded.modified.equals(modified)) {
             return loaded.trailer;
         }
 
-        ScriptTrailer trailer = ScriptStorageUtils.readTrailer(Files.readAllBytes(mapFile), mapFile.toString());
+        ScriptTrailer trailer = ScriptStorageUtils.readTrailer(mapFile.readAllBytes(), mapFile.toString());
 
         if (trailer == null) {
             throw Exceptions.newIOException("The map {0} has no script trailer.", mapFile);

@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.work.WorkScope;
+import org.fogofwarlabs.sc4j.engine.mod.ModContext;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGameExtension;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugin;
@@ -56,11 +57,11 @@ public final class ClassicGraphicsExtension implements ScrGameExtension {
      * <p>
      * The classic image graphics of the run's games parse their anims in the scope.
      *
-     * @param work the work scope of the run
+     * @param context the run
      */
     @Override
-    public void onRunOpened(@NotNull WorkScope work) {
-        this.work = work;
+    public void onRunOpened(@NotNull ModContext context) {
+        this.work = context.getWork();
     }
 
     /**
