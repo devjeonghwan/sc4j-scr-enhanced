@@ -2,10 +2,10 @@ package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
-import org.fogofwarlabs.sc4j.engine.mod.ModServices;
 import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
+import org.fogofwarlabs.sc4j.screnhanced.script.ScriptSimulationExtension;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptConsole;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptLogOutput;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
@@ -27,9 +27,19 @@ import java.nio.charset.StandardCharsets;
  * local context. The log output of a game ({@link #createLogOutput}) sends the script's {@code log} messages and errors of the attached game
  * to the sessions.
  * <p>
- * The game thread calls {@link #onFrameStarted}, {@link #onFramePlayed} and the log outputs; the engine starts and stops the server.
+ * The game thread calls {@link #onFrameStarted}, {@link #onFramePlayed} and the log outputs; {@link ScriptSimulationExtension} starts
+ * the server when the client starts with {@code --inspect}, and it stops with the run.
  */
 public final class ScriptGameInspector {
+    /**
+     * The default port of the server.
+     */
+    public static final int DEFAULT_PORT = 9339;
+    /**
+     * The largest port the server takes.
+     */
+    public static final int LARGEST_PORT = 0xFFFF;
+
     /**
      * The time the message area shows the console's address.
      */
@@ -74,7 +84,7 @@ public final class ScriptGameInspector {
     }
 
     /**
-     * Sets the inspector of the run ({@link ModServices#findScriptInspector()}).
+     * Sets the inspector of the run.
      *
      * @param inspector the inspector, or {@code null} for a run without one
      */

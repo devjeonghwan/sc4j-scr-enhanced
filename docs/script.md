@@ -106,9 +106,9 @@ The files and folders that a command names need no permission.
 | `init <folder>` | writes a new script folder; the folder must be absent or empty |
 | `init <folder> --ts` | writes a new TypeScript project (section 3.7); the folder must be absent or empty |
 | `check <folder>` | prints the errors and warnings of a script folder |
-| `run <map> --script <folder> [--melee] [--lan] [--watch]` | packs the folder into a copy of the map and starts SC:R Enhanced on it |
+| `run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]]` | packs the folder into a copy of the map and starts SC:R Enhanced on it |
 | `pack <map> --script <folder> -o <output>` | writes the map with the script package to `<output>`; an old package is replaced |
-| `pack <map> --script <folder> -o <output> --protect <source map>` | the same, as a protected map, with its source map in a file of its own (chapter 7) |
+| `pack <map> --script <folder> -o <output> --protect [--source-map <file>]` | the same, as a protected map (chapter 7) |
 | `pack <map> --script <folder> -o <output> --compatibility <mark>` | the same, with the compatibility mark `enhanced-only`, `compatible` or `auto` (chapter 9) |
 | `unpack <map> -o <folder>` | writes the script package of a map to a folder that is absent or empty |
 | `trace <source map> --at <script>:<line>` | prints the original line of a line of a protected script |
@@ -119,8 +119,7 @@ The options of `run`:
 - Without options `run` starts a Use Map Settings game. `--melee` starts a melee game against one computer of a random race.
 - `--lan` hosts the game as a LAN game on UDP port 6118, which starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving). It needs the permission to use the network: always allow it in the launcher, or add `--allow network` before the mod id.
 - `--watch` packs the folder again after a change; the change loads when the map starts again.
-
-To debug the script with DevTools, see section 3.8.
+- `--inspect` lets DevTools debug the script (section 3.8). `run` refuses `--inspect` together with `--lan`.
 
 The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; the source map stays as it is. The client stays open after the game, and the command ends when it closes.
 
@@ -137,7 +136,6 @@ In a clone of this repository the same commands run with Gradle, paths relative 
 ```
 
 - The tool uses the settings and files of the install that `installMod` uses, or of `build/sc4j-run` without one, and has every permission.
-- `-Psc4j.scriptInspector=9339` lets DevTools debug the script of `run` (section 3.8).
 - A build with an SC4J engine checkout makes the script host natives from the extracted wasmtime 50.0.3 C API release of this platform: name its folder with `-Psc4j.wasmtime.dir=<folder>` or the environment variable `SC4J_WASMTIME_DIR`. Without the natives `runScriptTool` fails.
 
 ### 3.3 The script folder
@@ -296,15 +294,15 @@ Errors in the log name the TypeScript file and line, relative to the project, su
 
 Chrome or Edge DevTools can debug the script of a running game: a console with completion, object previews and the script's log, the scripts in the Sources panel, breakpoints and stepping.
 
-DevTools is off unless the tool starts with `--script-inspector <port>` before the mod id. The examples use the port 9339.
+DevTools is off unless `run` starts the game with `--inspect`. The port is 9339; `--inspect=<port>` picks another. Only this computer reaches it.
 
 ```powershell
-SC4J.bat tool --script-inspector 9339 scr-enhanced script run Map.scx --script my-map
+SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
 ```
 
-- With `--script-inspector` the scripts of a single-player game or a replay run on a debug build of QuickJS, which has the debugger. Otherwise they run on the normal build; a multiplayer game always does.
+- With `--inspect` the scripts of a single-player game or a replay run on a debug build of QuickJS, which has the debugger. Otherwise they run on the normal build; a multiplayer game always does.
 - The debug build runs the same script with the same steps, a little slower; near the fuel and memory limits (chapter 8) it can stop at another point.
-- With `--script-inspector` DevTools also debugs the other single-player games and the replays the client plays, such as the replay of the game just played.
+- With `--inspect` DevTools also debugs the other single-player games and the replays the client plays, such as the replay of the game just played.
 
 When it attaches to a game, the message area shows `DevTools console: 127.0.0.1:9339, shared code` (`local code` in a replay).
 
@@ -1081,7 +1079,7 @@ The upper API is a set of globals over objects: units, players, types. The lower
 ## 7. Map protection
 
 ```powershell
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx --protect Protected.json
+SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx --protect --source-map Protected.json
 ```
 
 What `--protect` does:
@@ -1089,8 +1087,8 @@ What `--protect` does:
 - Each script loses its comments and spare whitespace, and the names declared inside functions and blocks get short names. The script runs as the original does.
 - Every line of the protected script comes from one original line, so error lines can be traced back.
 - The map is marked protected, and the replays of its games keep the mark. `unpack` refuses a protected map.
-- The source map is written to the file that `--protect` names. The map does not hold it; keep it to yourself.
-- For TypeScript the scripts lose their tsc source maps too. The source map of `--protect` holds their TypeScript lines instead.
+- `--source-map <file>` writes the source map to a file, which `trace` needs. The map does not hold it; keep it to yourself. Without the option no source map is written, and error lines cannot be traced back.
+- For TypeScript the scripts lose their tsc source maps too. The source map of `--source-map` holds their TypeScript lines instead.
 
 What it does not do:
 

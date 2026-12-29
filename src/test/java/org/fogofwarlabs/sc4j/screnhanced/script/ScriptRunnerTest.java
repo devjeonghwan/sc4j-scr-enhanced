@@ -87,13 +87,14 @@ final class ScriptRunnerTest {
     /**
      * Creates a runner of the map and the script folder of a test folder, whose storage folder is {@code storage}.
      */
-    private static @NotNull ScriptRunner createRunner(@NotNull Path folder, @NotNull RuntimeStarter starter, boolean melee, boolean lan) throws IOException {
+    private static @NotNull ScriptRunner createRunner(@NotNull Path folder, @NotNull RuntimeStarter starter, boolean melee, boolean lan,
+                                                      int inspectPort) throws IOException {
         Path scriptFolder = folder.resolve("script");
 
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
 
         return new ScriptRunner(TestModContextUtils.create(folder.resolve("storage"), starter), LocalFile.of(writeMap(folder)),
-                                LocalFolder.of(scriptFolder), melee, lan);
+                                LocalFolder.of(scriptFolder), melee, lan, inspectPort);
     }
 
     private static int runTool(@NotNull Path folder, @NotNull RuntimeStarter starter, @NotNull String @NotNull ... arguments) {
@@ -116,7 +117,7 @@ final class ScriptRunnerTest {
 
     @Test
     void pack_should_write_the_map_copy_into_the_mod_storage(@TempDir @NotNull Path folder) throws IOException {
-        ScriptRunner runner = createRunner(folder, new RecordingStarter(0), false, false);
+        ScriptRunner runner = createRunner(folder, new RecordingStarter(0), false, false, ScriptRunner.NO_INSPECT_PORT);
         byte[] original = Files.readAllBytes(folder.resolve(MAP_NAME));
         ScriptPackage packed = runner.pack();
         Path packedMap = folder.resolve(PACKED_FOLDER).resolve(MAP_NAME);
@@ -135,19 +136,22 @@ final class ScriptRunnerTest {
 
         for (boolean lan : new boolean[]{false, true}) {
             for (boolean melee : new boolean[]{false, true}) {
-                createRunner(folder, starter, melee, lan).start();
+                createRunner(folder, starter, melee, lan, ScriptRunner.NO_INSPECT_PORT).start();
             }
         }
+
+        createRunner(folder, starter, false, false, 9400).start();
 
         Assertions.assertEquals(List.of(List.of("--ums", packedMap),
                                         List.of("--melee", packedMap, "--computer", "random"),
                                         List.of("--ums", packedMap, "--lan"),
-                                        List.of("--melee", packedMap, "--computer", "random", "--lan")), starter.runs);
+                                        List.of("--melee", packedMap, "--computer", "random", "--lan"),
+                                        List.of("--ums", packedMap, "--inspect", "9400")), starter.runs);
     }
 
     @Test
     void repack_if_changed_should_pack_after_a_change_of_the_script_folder_only(@TempDir @NotNull Path folder) throws IOException {
-        ScriptRunner runner = createRunner(folder, new RecordingStarter(0), false, false);
+        ScriptRunner runner = createRunner(folder, new RecordingStarter(0), false, false, ScriptRunner.NO_INSPECT_PORT);
         Path packedMap = folder.resolve(PACKED_FOLDER).resolve(MAP_NAME);
         Path scriptFolder = folder.resolve("script");
         Path main = scriptFolder.resolve("main.js");
@@ -197,6 +201,29 @@ final class ScriptRunnerTest {
                                         List.of("--melee", packedMap.toAbsolutePath().toString(), "--computer", "random")), starter.runs);
         Assertions.assertEquals(1, runTool(folder, new RecordingStarter(1), ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
                                            scriptFolder.toString()));
+    }
+
+    @Test
+    void run_command_should_pass_the_port_of_the_devtools_console_to_the_game(@TempDir @NotNull Path folder) throws IOException {
+        String map = writeMap(folder).toString();
+        String packedMap = folder.resolve(PACKED_FOLDER).resolve(MAP_NAME).toAbsolutePath().toString();
+        String scriptFolder = folder.resolve("script").toString();
+        RecordingStarter starter = new RecordingStarter(0);
+
+        ScriptMapScenario.writeFolder(folder.resolve("script"), SCRIPT_FOLDER);
+
+        for (String option : List.of("--inspect", "--inspect=9400")) {
+            Assertions.assertEquals(0, runTool(folder, starter, ScriptTool.RUN_COMMAND, map, ScriptTool.SCRIPT_OPTION, scriptFolder, option));
+        }
+
+        for (String option : List.of("--inspect=0", "--inspect=65536", "--inspect=x", ScriptTool.LAN_OPTION)) {
+            Assertions.assertEquals(1, runTool(folder, starter, ScriptTool.RUN_COMMAND, map, ScriptTool.SCRIPT_OPTION, scriptFolder,
+                                               option.equals(ScriptTool.LAN_OPTION) ? ScriptTool.INSPECT_OPTION : ScriptTool.WATCH_OPTION, option),
+                                    option);
+        }
+
+        Assertions.assertEquals(List.of(List.of("--ums", packedMap, "--inspect", "9339"),
+                                        List.of("--ums", packedMap, "--inspect", "9400")), starter.runs);
     }
 
     @Test

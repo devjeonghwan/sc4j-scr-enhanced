@@ -6,7 +6,9 @@ import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.engine.mod.ModContext;
 import org.fogofwarlabs.sc4j.engine.mod.ProgramArguments;
 import org.fogofwarlabs.sc4j.engine.mod.StartedRuntime;
+import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.client.glue.lobby.FileBrowserScreen;
+import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,20 +27,21 @@ import java.util.Map;
  * <ul>
  * <li>{@code init <folder> [--ts]} writes a new script folder, with {@code --ts} a TypeScript project ({@link ScriptProjectUtils});</li>
  * <li>{@code check <folder>} prints one line per finding of a script folder ({@link ScriptCheckUtils});</li>
- * <li>{@code pack <map> --script <folder> -o <output> [--protect <source map>] [--compatibility <mark>]} writes the map with the package of the
- * script folder to the output file: the bytes of the map followed by the script trailer ({@link ScriptStorageUtils}), which replaces an old
- * one. A script keeps the source map file that tsc wrote for it inside ({@link ScriptPackage#readFolder}), shrunk to its lines
- * ({@link ScriptCompiledMapUtils#shrinkMap}). With {@code --protect} the scripts are packed in protected form without their source maps
- * ({@link ScriptProtector}) and the source map of the protected scripts and their sources is written to the file the option names, not into
- * the map;</li>
+ * <li>{@code pack <map> --script <folder> -o <output> [--protect [--source-map <file>]] [--compatibility <mark>]} writes the map with the
+ * package of the script folder to the output file: the bytes of the map followed by the script trailer ({@link ScriptStorageUtils}), which
+ * replaces an old one. A script keeps the source map file that tsc wrote for it inside ({@link ScriptPackage#readFolder}), shrunk to its
+ * lines ({@link ScriptCompiledMapUtils#shrinkMap}). With {@code --protect} the scripts are packed in protected form without their source
+ * maps ({@link ScriptProtector}), and {@code --source-map} writes the source map of the protected scripts and their sources to a file,
+ * which {@code trace} reads; the map does not hold it;</li>
  * <li>{@code unpack <map> -o <folder>} writes the package of the map to the folder, which must be absent or hold only hidden entries, and
  * refuses a protected map;</li>
  * <li>{@code trace <source map> --at <script>:<line>} prints the original location of a location of a protected script, and
  * {@code trace <source map> --log <file>} prints the file, such as a player's log, with the original locations;</li>
- * <li>{@code run <map> --script <folder> [--melee] [--lan] [--watch]} packs the script folder, with whole source maps, into a copy of the map
- * and starts a new run of SC:R Enhanced on it until the game ends ({@link ScriptRunner}): as a melee game with {@code --melee}, else as a Use
- * Map Settings game; hosted as a LAN game with {@code --lan}; packing again on every change of the folder with {@code --watch}. The port of
- * the script inspector the tool was started with ({@code --script-inspector}) belongs to the game.</li>
+ * <li>{@code run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]]} packs the script folder, with whole source maps,
+ * into a copy of the map and starts a new run of SC:R Enhanced on it until the game ends ({@link ScriptRunner}): as a melee game with
+ * {@code --melee}, else as a Use Map Settings game; hosted as a LAN game with {@code --lan}; packing again on every change of the folder
+ * with {@code --watch}; with the DevTools console on the port, by default {@value ScriptGameInspector#DEFAULT_PORT}, with
+ * {@code --inspect}, which {@code --lan} refuses.</li>
  * </ul>
  * <p>
  * The compatibility mark of {@code pack} ({@link ScriptCompatibility}) is the one of {@code --compatibility}, else that of the manifest;
@@ -84,9 +87,13 @@ public final class ScriptTool {
      */
     public static final @NotNull String OUTPUT_OPTION = "-o";
     /**
-     * The option of {@value #PACK_COMMAND} that packs a protected map; it names the file of the source map.
+     * The option of {@value #PACK_COMMAND} that packs a protected map.
      */
     public static final @NotNull String PROTECT_OPTION = "--protect";
+    /**
+     * The option of {@value #PACK_COMMAND} that names the file of a protected map's source map.
+     */
+    public static final @NotNull String SOURCE_MAP_OPTION = "--source-map";
     /**
      * The option of {@value #PACK_COMMAND} that names the compatibility mark of the map: {@code enhanced-only}, {@code compatible} or
      * {@code auto}, over that of the manifest.
@@ -113,14 +120,19 @@ public final class ScriptTool {
      */
     public static final @NotNull String WATCH_OPTION = "--watch";
     /**
+     * The option of {@value #RUN_COMMAND} that switches the DevTools console on, at the default port or, as {@code --inspect=<port>}, at a
+     * port; a LAN run refuses it.
+     */
+    public static final @NotNull String INSPECT_OPTION = "--inspect";
+    /**
      * The usage line.
      */
     public static final @NotNull String USAGE = "Usage: init <folder> [--ts] | check <folder> | " +
-                                                "pack <map> --script <folder> -o <output> [--protect <source map>] " +
+                                                "pack <map> --script <folder> -o <output> [--protect [--source-map <file>]] " +
                                                 "[--compatibility enhanced-only|compatible|auto] | " +
                                                 "unpack <map> -o <folder> | " +
                                                 "trace <source map> --at <script>:<line> | trace <source map> --log <file> | " +
-                                                "run <map> --script <folder> [--melee] [--lan] [--watch]";
+                                                "run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]]";
 
     private static final int COMMAND_ARGUMENT = 0;
     private static final int PATH_ARGUMENT = 1;
@@ -128,6 +140,7 @@ public final class ScriptTool {
     private static final int SUCCESS_EXIT = 0;
     private static final int FAILURE_EXIT = 1;
     private static final char LOCATION_SEPARATOR = ':';
+    private static final char OPTION_VALUE_SEPARATOR = '=';
     /**
      * The most reasons of each kind that {@value #PACK_COMMAND} prints for its compatibility mark.
      */
@@ -234,12 +247,17 @@ public final class ScriptTool {
      * Packs the script folder into the map, with the source maps of the scripts shrunk to their lines, into the output file, whose extension has
      * to fit the compatibility mark ({@value #COMPATIBILITY_OPTION}, else the manifest's, scanned with {@code auto}); with
      * {@value #PROTECT_OPTION} it protects the scripts and writes the source map of the protected scripts and of their compiled sources to the
-     * file the option names.
+     * file of {@value #SOURCE_MAP_OPTION}, if it is given.
      */
     private static int runPack(@NotNull ProgramArguments arguments, @NotNull LocalFile map, @NotNull PrintStream output) throws IOException {
         List<String> options = List.of(SCRIPT_OPTION, OUTPUT_OPTION);
-        Map<String, String> values = readOptions(arguments, List.of(SCRIPT_OPTION, OUTPUT_OPTION, PROTECT_OPTION, COMPATIBILITY_OPTION), List.of(),
-                                                 options);
+        Map<String, String> values = readOptions(arguments, List.of(SCRIPT_OPTION, OUTPUT_OPTION, SOURCE_MAP_OPTION, COMPATIBILITY_OPTION),
+                                                 List.of(PROTECT_OPTION), options);
+
+        if (values.containsKey(SOURCE_MAP_OPTION) && !values.containsKey(PROTECT_OPTION)) {
+            throw Exceptions.newIllegalArgumentException("The option {0} needs {1}.", SOURCE_MAP_OPTION, PROTECT_OPTION);
+        }
+
         ScriptPackage scriptPackage = ScriptCompiledMapUtils.shrinkMaps(ScriptPackage.readFolder(arguments.getFolder(values.get(SCRIPT_OPTION))));
         byte[] mapFile = map.readAllBytes();
         ScriptCompatibility mark = values.containsKey(COMPATIBILITY_OPTION) ? readCompatibility(values.get(COMPATIBILITY_OPTION))
@@ -260,13 +278,20 @@ public final class ScriptTool {
 
         ScriptSourceMap sourceMap = ScriptSourceMap.readCompiled(scriptPackage.getScripts());
         ScriptPackage protectedPackage = ScriptProtector.protectPackage(scriptPackage, sourceMap);
-        LocalFile sourceMapFile = arguments.getSaveFile(values.get(PROTECT_OPTION));
+        LocalFile sourceMapFile = values.containsKey(SOURCE_MAP_OPTION) ? arguments.getSaveFile(values.get(SOURCE_MAP_OPTION)) : null;
 
         outputFile.write(ScriptStorageUtils.writePackage(mapFile, map.getLocation(), protectedPackage, true));
-        sourceMap.write(sourceMapFile);
+
+        if (sourceMapFile != null) {
+            sourceMap.write(sourceMapFile);
+        }
+
         printPacked(output, protectedPackage, outputFile);
         printCompatibility(output, values.containsKey(COMPATIBILITY_OPTION), mark, compatibility, scan);
-        output.println(Exceptions.format("The map is protected. Wrote the source map {0}; the map does not hold it.", sourceMapFile));
+        output.println(sourceMapFile == null
+                       ? Exceptions.format("The map is protected. Wrote no source map; {0} <file> writes the one that {1} needs.", SOURCE_MAP_OPTION,
+                                           TRACE_COMMAND)
+                       : Exceptions.format("The map is protected. Wrote the source map {0}; the map does not hold it.", sourceMapFile));
 
         return SUCCESS_EXIT;
     }
@@ -407,20 +432,32 @@ public final class ScriptTool {
 
     /**
      * Packs the script folder into a copy of the map, starts SC:R Enhanced on it, as a melee game with {@value #MELEE_OPTION}, as a LAN game
-     * with {@value #LAN_OPTION}, and waits for the game to end; with {@value #WATCH_OPTION} it packs again on every change of the script folder
-     * meanwhile.
+     * with {@value #LAN_OPTION} and with the DevTools console with {@value #INSPECT_OPTION}, and waits for the game to end; with
+     * {@value #WATCH_OPTION} it packs again on every change of the script folder meanwhile.
      */
     private static int runGame(@NotNull ModContext context, @NotNull ProgramArguments arguments, @NotNull LocalFile map,
                                @NotNull PrintStream output, @NotNull PrintStream errors) throws IOException, InterruptedException {
-        Map<String, String> values = readOptions(arguments, List.of(SCRIPT_OPTION), List.of(MELEE_OPTION, LAN_OPTION, WATCH_OPTION),
-                                                 List.of(SCRIPT_OPTION));
+        Map<String, String> values = readOptions(arguments, List.of(SCRIPT_OPTION),
+                                                 List.of(MELEE_OPTION, LAN_OPTION, WATCH_OPTION, INSPECT_OPTION), List.of(SCRIPT_OPTION));
+        int inspectPort = values.containsKey(INSPECT_OPTION) ? parsePort(values.get(INSPECT_OPTION)) : ScriptRunner.NO_INSPECT_PORT;
+
+        if (inspectPort != ScriptRunner.NO_INSPECT_PORT && values.containsKey(LAN_OPTION)) {
+            throw Exceptions.newIllegalArgumentException("The options {0} and {1} exclude each other.", INSPECT_OPTION, LAN_OPTION);
+        }
+
         LocalFolder scriptFolder = arguments.getFolder(values.get(SCRIPT_OPTION));
-        ScriptRunner runner = new ScriptRunner(context, map, scriptFolder, values.containsKey(MELEE_OPTION), values.containsKey(LAN_OPTION));
+        ScriptRunner runner = new ScriptRunner(context, map, scriptFolder, values.containsKey(MELEE_OPTION), values.containsKey(LAN_OPTION),
+                                               inspectPort);
         boolean watching = values.containsKey(WATCH_OPTION);
 
         printPacked(output, runner.pack(), runner.getPackedMap());
 
         StartedRuntime started = runner.start();
+
+        if (inspectPort != ScriptRunner.NO_INSPECT_PORT) {
+            output.println(Exceptions.format("DevTools console on {0}:{1} once the game runs: open chrome://inspect and add {0}:{1} to its targets.",
+                                             ScriptInspector.HOST, Integer.toString(inspectPort)));
+        }
 
         if (watching) {
             output.println("Watching the script folder: a change is packed again and loads when the map starts again.");
@@ -449,7 +486,33 @@ public final class ScriptTool {
     }
 
     /**
-     * Reads the options after the path: each option once, a value option followed by its value.
+     * Reads the port of {@value #INSPECT_OPTION}.
+     *
+     * @param text the value of the option, empty for the option alone
+     * @return the port, {@link ScriptGameInspector#DEFAULT_PORT} for the option alone
+     * @throws IllegalArgumentException if the text is not a port number
+     */
+    private static int parsePort(@NotNull String text) {
+        if (text.isEmpty()) {
+            return ScriptGameInspector.DEFAULT_PORT;
+        }
+
+        try {
+            int port = Integer.parseInt(text);
+
+            if (port > 0 && port <= ScriptGameInspector.LARGEST_PORT) {
+                return port;
+            }
+        } catch (NumberFormatException exception) {
+            // The text is no number.
+        }
+
+        throw Exceptions.newIllegalArgumentException("The port {0} of {1} is not a port number.", text, INSPECT_OPTION);
+    }
+
+    /**
+     * Reads the options after the path: each option once, a value option followed by its value, {@value #INSPECT_OPTION} with its value behind
+     * {@value #OPTION_VALUE_SEPARATOR}.
      *
      * @param arguments       the command and its arguments
      * @param valueOptions    the options of the command that take a value
@@ -470,6 +533,10 @@ public final class ScriptTool {
 
             if (flagOptions.contains(option)) {
                 value = "";
+                index++;
+            } else if (flagOptions.contains(INSPECT_OPTION) && option.startsWith(INSPECT_OPTION + OPTION_VALUE_SEPARATOR)) {
+                value  = option.substring(INSPECT_OPTION.length() + 1);
+                option = INSPECT_OPTION;
                 index++;
             } else if (valueOptions.contains(option) && index + 1 < texts.size()) {
                 value = texts.get(index + 1);

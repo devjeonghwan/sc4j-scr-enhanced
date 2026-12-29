@@ -8,13 +8,15 @@ import org.fogofwarlabs.sc4j.engine.map.storage.MapFolders;
 import org.fogofwarlabs.sc4j.engine.mod.ModContext;
 import org.fogofwarlabs.sc4j.engine.mod.ModFiles;
 import org.fogofwarlabs.sc4j.engine.mod.ModRun;
+import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
+import org.fogofwarlabs.sc4j.manifest.settings.value.SettingValues;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.SavedGameStart;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationExtension;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.state.GameSetup;
 import org.fogofwarlabs.sc4j.screnhanced.save.ExtendedSaveLayout;
-import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
+import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptInspectorExtension;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,9 +37,9 @@ import java.util.List;
  * format or saved by another version is refused before the resources are searched. A trailer, section or part that cannot be read, or a game
  * whose resources no map holds, fails the game with the reason.
  * <p>
- * Each run of the mod has one script host ({@link ScriptHost}), which the extension opens with the run and closes with it: the plugins of the
- * run's games create their script machines with it and share its DevTools console, which gets the script inspector of the run when its client
- * starts ({@link ScriptGameInspector#setInspector}).
+ * Each run of the mod has one script host ({@link ScriptHost}), which the extension opens with the run and closes with it: the plugins of
+ * the run's games create their script machines with it and share its DevTools console, which opens when the client of the run starts with
+ * the launch option {@code --inspect} ({@link ScriptInspectorExtension#INSPECT}).
  */
 public final class ScriptSimulationExtension implements ScrSimulationExtension {
     private static final @NotNull Logger LOGGER = Logger.of(ScriptSimulationExtension.class);
@@ -104,17 +106,32 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
     /**
      * Called once when the client of the run starts, before it creates a game; a headless task and a tool start none.
      * <p>
-     * Gives the DevTools console of the run's games the script inspector of the run.
+     * Opens the DevTools console of the run's games on the port of the launch option {@code --inspect}. A port that cannot be used is logged,
+     * and the run has no console.
      *
-     * @param run the run, with its services
+     * @param run           the run, with its services
+     * @param launchOptions the values of the launch options, those of the client extensions included
      */
     @Override
-    public void onClientStarted(@NotNull ModRun run) {
+    public void onClientStarted(@NotNull ModRun run, @NotNull SettingValues launchOptions) {
         ScriptHost opened = this.host;
+        Integer port = launchOptions.find(ScriptInspectorExtension.INSPECT.getKey());
 
-        if (opened != null) {
-            opened.getInspector().setInspector(run.getServices().findScriptInspector());
+        if (opened == null || port == null) {
+            return;
         }
+
+        ScriptInspector inspector = new ScriptInspector(ScriptRunner.MOD_ID, opened.getWork());
+
+        try {
+            inspector.start(port);
+        } catch (IOException exception) {
+            LOGGER.warning("DEVTOOLS CONSOLE: port {0} cannot be used: {1}", Integer.toString(port), exception.getMessage());
+
+            return;
+        }
+
+        opened.getInspector().setInspector(inspector);
     }
 
     /**

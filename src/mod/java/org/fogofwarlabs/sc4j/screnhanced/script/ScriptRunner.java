@@ -19,10 +19,11 @@ import java.util.TreeMap;
  * Packs a script folder into a copy of a map and starts a new run of SC:R Enhanced on it ({@link RuntimeStarter}) with the arguments
  * {@code --ums <packed map>}.
  * <p>
- * A melee run has the arguments {@code --melee <packed map> --computer random} instead: one computer player of a random race against the human
- * of the client's default race, name and slot. A LAN run adds {@code --lan}: the client hosts the map as a LAN game and starts it from the
- * lobby with the rules of a network game. The packed map is {@value #RUN_FOLDER}{@code /<map file name>} in the mod's storage, outside the map
- * folder the client lists; the source map stays as it is.
+ * A melee run has the arguments {@code --melee <packed map> --computer random} instead: one computer player of a random race against the
+ * human of the client's default race, name and slot. A LAN run adds {@code --lan}: the client hosts the map as a LAN game and starts it
+ * from the lobby with the rules of a network game. A run with the DevTools console adds {@code --inspect <port>}. The packed map is
+ * {@value #RUN_FOLDER}{@code /<map file name>} in the mod's storage, outside the map folder the client lists; the source map stays as it
+ * is.
  * <p>
  * {@link #repackIfChanged()} packs again when a file that the package holds ({@value ScriptManifest#FILE_NAME}, a script or a resource) was
  * added, removed or changed in size or modification time since the last pack; a running game keeps the scripts it loaded.
@@ -36,12 +37,17 @@ public final class ScriptRunner {
      * The folder of the packed maps in the mod's storage.
      */
     public static final @NotNull String RUN_FOLDER = "script-run";
+    /**
+     * The port of a run without the DevTools console.
+     */
+    public static final int NO_INSPECT_PORT = -1;
 
     private static final @NotNull String MAP_SETTINGS_OPTION = "--ums";
     private static final @NotNull String MELEE_OPTION = "--melee";
     private static final @NotNull String COMPUTER_OPTION = "--computer";
     private static final @NotNull String MELEE_COMPUTER_RACES = "random";
     private static final @NotNull String LAN_OPTION = "--lan";
+    private static final @NotNull String INSPECT_OPTION = "--inspect";
     private static final @NotNull String RESOURCE_PREFIX = ScriptPackage.RESOURCE_FOLDER + "/";
 
     /**
@@ -62,6 +68,7 @@ public final class ScriptRunner {
 
     private final boolean melee;
     private final boolean lan;
+    private final int inspectPort;
 
     private final @NotNull LocalFile packedMap;
     private @Nullable Map<String, String> packedFiles;
@@ -74,14 +81,17 @@ public final class ScriptRunner {
      * @param scriptFolder the script folder
      * @param melee        whether the packed map starts as a melee game instead of a Use Map Settings game
      * @param lan          whether the client hosts the game as a LAN game instead of starting it directly
+     * @param inspectPort  the port of the DevTools console, or {@link #NO_INSPECT_PORT} for none
      */
-    public ScriptRunner(@NotNull ModContext context, @NotNull LocalFile map, @NotNull LocalFolder scriptFolder, boolean melee, boolean lan) {
+    public ScriptRunner(@NotNull ModContext context, @NotNull LocalFile map, @NotNull LocalFolder scriptFolder, boolean melee, boolean lan,
+                        int inspectPort) {
         this.starter      = context.getRuntimeStarter();
         this.map          = map;
         this.scriptFolder = scriptFolder;
 
-        this.melee = melee;
-        this.lan   = lan;
+        this.melee       = melee;
+        this.lan         = lan;
+        this.inspectPort = inspectPort;
 
         this.packedMap   = context.getFiles().getFolder(RUN_FOLDER).getFile(map.getName());
         this.packedFiles = null;
@@ -152,7 +162,7 @@ public final class ScriptRunner {
 
     /**
      * Starts SC:R Enhanced on the packed map, as a melee or a Use Map Settings game, hosted as a LAN game for a LAN run. The new run has the
-     * permissions and the script inspector's port of this one.
+     * permissions of this one.
      *
      * @return the started run
      * @throws IOException if the run cannot start
@@ -168,6 +178,10 @@ public final class ScriptRunner {
 
         if (this.lan) {
             arguments.add(LAN_OPTION);
+        }
+
+        if (this.inspectPort != NO_INSPECT_PORT) {
+            arguments.addAll(List.of(INSPECT_OPTION, Integer.toString(this.inspectPort)));
         }
 
         return this.starter.start(arguments);

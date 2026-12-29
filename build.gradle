@@ -207,11 +207,11 @@ tasks.named('processModResources') {
 }
 
 // The script tool (ScriptTool) as the tool "script" of the mod jar in the engine runtime of the task run, relative paths from the repository
-// root: --args="init <folder> [--ts]", "check <folder>", "pack <map> --script <folder> -o <output> [--protect <source map>]
+// root: --args="init <folder> [--ts]", "check <folder>", "pack <map> --script <folder> -o <output> [--protect [--source-map <file>]]
 // [--compatibility enhanced-only|compatible|auto]", "unpack <map> -o <folder>", "trace <source map> --at <script>:<line>",
-// "trace <source map> --log <file>" or "run <map> --script <folder> [--melee] [--lan] [--watch]". The tool uses the settings and the files of
-// the install that installMod uses (sc4jMod.install), or of build/sc4j-run without one, and may do everything (--allow all).
-// -Psc4j.scriptInspector=<port> opens the script inspector of the game.
+// "trace <source map> --log <file>" or "run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]]". The
+// tool uses the settings and the files of the install that installMod uses (sc4jMod.install), or of build/sc4j-run without one, and may do
+// everything (--allow all).
 tasks.register('runScriptTool', JavaExec) {
     description = 'Runs the script tool: init, check, pack, unpack, trace or run (--args passes the command).'
     group = 'sc4j'
@@ -220,7 +220,6 @@ tasks.register('runScriptTool', JavaExec) {
     def jarFile = tasks.named('jar', Jar).flatMap { task -> task.archiveFile }
     def install = sc4jMod.install
     def runFolder = layout.buildDirectory.dir('sc4j-run')
-    def inspectorPort = providers.gradleProperty('sc4j.scriptInspector')
     inputs.files(jarFile).withPropertyName('modJar')
     classpath = runtime.classpath
     mainClass = runtime.mainClass
@@ -230,11 +229,7 @@ tasks.register('runScriptTool', JavaExec) {
     checkScriptNatives(it)
     doFirst {
         def folder = install.isPresent() && install.get().asFile.isDirectory() ? install.get().asFile : runFolder.get().asFile
-        def options = ['--mod', jarFile.get().asFile.absolutePath, '--install', folder.absolutePath, '--allow', 'all']
-        if (inspectorPort.isPresent()) {
-            options += ['--script-inspector', inspectorPort.get()]
-        }
-        args = options + ['--tool', 'script', '--'] + args
+        args = ['--mod', jarFile.get().asFile.absolutePath, '--install', folder.absolutePath, '--allow', 'all', '--tool', 'script', '--'] + args
     }
 }
 

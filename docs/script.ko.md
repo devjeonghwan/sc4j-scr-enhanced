@@ -106,9 +106,9 @@ SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhance
 | `init <folder>` | 새 스크립트 폴더를 만듦. 폴더는 없거나 비어 있어야 함 |
 | `init <folder> --ts` | 새 TypeScript 프로젝트를 만듦(3.7절). 폴더는 없거나 비어 있어야 함 |
 | `check <folder>` | 스크립트 폴더의 오류와 경고를 출력 |
-| `run <map> --script <folder> [--melee] [--lan] [--watch]` | 폴더를 맵 복사본에 넣고 그 맵으로 SC:R Enhanced를 시작 |
+| `run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]]` | 폴더를 맵 복사본에 넣고 그 맵으로 SC:R Enhanced를 시작 |
 | `pack <map> --script <folder> -o <output>` | 스크립트 패키지를 넣은 맵을 `<output>`에 씀. 이전 패키지는 교체 |
-| `pack <map> --script <folder> -o <output> --protect <source map>` | 같은 일을 보호된 맵으로 하고 소스 맵은 따로 파일에 씀(7장) |
+| `pack <map> --script <folder> -o <output> --protect [--source-map <file>]` | 같은 일을 보호된 맵으로(7장) |
 | `pack <map> --script <folder> -o <output> --compatibility <mark>` | 같은 일을 호환성 표시 `enhanced-only`, `compatible`, `auto` 중 하나로(9장) |
 | `unpack <map> -o <folder>` | 맵의 스크립트 패키지를 없거나 빈 폴더에 씀 |
 | `trace <source map> --at <script>:<line>` | 보호된 스크립트의 줄에 해당하는 원래 줄을 출력 |
@@ -119,8 +119,7 @@ SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhance
 - 옵션이 없으면 `run`은 맵 설정 사용 게임을 시작합니다. `--melee`는 무작위 종족 컴퓨터 하나와 하는 밀리 게임을 시작합니다.
 - `--lan`은 게임을 UDP 6118 포트의 LAN 게임으로 열고 로비에서 저절로 시작하므로, 멀티플레이 게임의 규칙으로 진행됩니다(`game.settings.isMultiplayer()`, 일시 정지, 치트, 저장). 네트워크 권한이 필요합니다. 런처에서 항상 허용하거나, 모드 id 앞에 `--allow network`를 적으세요.
 - `--watch`는 폴더가 바뀌면 다시 넣습니다. 바뀐 내용은 맵을 다시 시작하면 불러옵니다.
-
-DevTools로 스크립트를 디버그하려면 3.8절을 보세요.
+- `--inspect`를 주면 DevTools로 스크립트를 디버그할 수 있습니다(3.8절). `run`은 `--inspect`와 `--lan`을 함께 받지 않습니다.
 
 맵 복사본은 `<install>/userdata/mods/scr-enhanced/script-run/`에 놓이고 원본 맵은 그대로입니다. 게임이 끝나도 클라이언트는 열려 있고, 명령은 클라이언트가 닫히면 끝납니다.
 
@@ -137,7 +136,6 @@ DevTools로 스크립트를 디버그하려면 3.8절을 보세요.
 ```
 
 - 도구는 `installMod`가 쓰는 설치본의 설정과 파일을 쓰고, 설치본이 없으면 `build/sc4j-run`의 것을 씁니다. 모든 권한을 가집니다.
-- `-Psc4j.scriptInspector=9339`를 주면 `run`의 스크립트를 DevTools로 디버그할 수 있습니다(3.8절).
 - SC4J 엔진 체크아웃으로 빌드하면 스크립트 호스트 네이티브를 이 플랫폼용 wasmtime 50.0.3 C API 릴리즈를 압축 해제한 폴더에서 만듭니다. `-Psc4j.wasmtime.dir=<폴더>`나 환경 변수 `SC4J_WASMTIME_DIR`로 그 폴더를 지정합니다. 네이티브가 없으면 `runScriptTool`이 실패합니다.
 
 ### 3.3 스크립트 폴더
@@ -296,15 +294,15 @@ target ES5에서 되는 것(tsc가 각 파일에 도우미 함수를 넣습니�
 
 Chrome이나 Edge의 DevTools로 실행 중인 게임의 스크립트를 디버그할 수 있습니다. 자동 완성, 객체 미리 보기, 스크립트 로그가 있는 콘솔, Sources 패널의 스크립트, 중단점과 단계 실행입니다.
 
-DevTools는 도구를 모드 id 앞의 `--script-inspector <port>`와 함께 시작할 때만 켜집니다. 예제는 9339 포트를 씁니다.
+DevTools는 `run`이 게임을 `--inspect`로 시작할 때만 켜집니다. 포트는 9339이고 `--inspect=<port>`로 바꿀 수 있습니다. 이 컴퓨터에서만 접속할 수 있습니다.
 
 ```powershell
-SC4J.bat tool --script-inspector 9339 scr-enhanced script run Map.scx --script my-map
+SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
 ```
 
-- `--script-inspector`를 주면 싱글 플레이 게임과 리플레이의 스크립트는 디버거가 있는 QuickJS 디버그 빌드에서 실행됩니다. 그 밖에는 일반 빌드에서 실행되고, 멀티플레이 게임은 항상 일반 빌드입니다.
+- `--inspect`를 주면 싱글 플레이 게임과 리플레이의 스크립트는 디버거가 있는 QuickJS 디버그 빌드에서 실행됩니다. 그 밖에는 일반 빌드에서 실행되고, 멀티플레이 게임은 항상 일반 빌드입니다.
 - 디버그 빌드는 같은 스크립트를 같은 스텝으로 실행하고, 조금 느립니다. 연료 제한과 메모리 제한(8장) 가까이에서는 다른 지점에서 멈출 수 있습니다.
-- `--script-inspector`를 주면 DevTools는 클라이언트가 실행하는 다른 싱글 플레이 게임과 리플레이도 디버그합니다. 방금 한 게임의 리플레이가 그 예입니다.
+- `--inspect`를 주면 DevTools는 클라이언트가 실행하는 다른 싱글 플레이 게임과 리플레이도 디버그합니다. 방금 한 게임의 리플레이가 그 예입니다.
 
 콘솔이 게임에 붙으면 메시지 영역에 `DevTools console: 127.0.0.1:9339, shared code`(리플레이에서는 `local code`)가 나옵니다.
 
@@ -1081,7 +1079,7 @@ function onLocalKeyDown(event) {
 ## 7. 맵 보호
 
 ```powershell
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx --protect Protected.json
+SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx --protect --source-map Protected.json
 ```
 
 `--protect`가 하는 일:
@@ -1089,8 +1087,8 @@ SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx 
 - 스크립트마다 주석과 불필요한 공백을 없애고, 함수와 블록 안에서 선언한 이름을 짧은 이름으로 바꿉니다. 스크립트는 원본과 똑같이 실행됩니다.
 - 보호된 스크립트의 각 줄은 원본의 한 줄에서 나오므로 오류 줄을 되짚을 수 있습니다.
 - 맵에 보호 표시를 하고, 그 맵으로 한 게임의 리플레이도 표시를 유지합니다. `unpack`은 보호된 맵을 거부합니다.
-- 소스 맵을 `--protect`가 지정한 파일에 씁니다. 맵에는 들어가지 않습니다. 직접 보관하세요.
-- TypeScript는 스크립트의 tsc 소스 맵도 없앱니다. 대신 `--protect`의 소스 맵이 TypeScript 줄을 담습니다.
+- `--source-map <file>`을 주면 `trace`에 필요한 소스 맵을 파일에 씁니다. 맵에는 들어가지 않으니 직접 보관하세요. 이 옵션이 없으면 소스 맵을 쓰지 않고, 오류 줄을 되짚을 수 없습니다.
+- TypeScript는 스크립트의 tsc 소스 맵도 없앱니다. 대신 `--source-map`의 소스 맵이 TypeScript 줄을 담습니다.
 
 하지 않는 일:
 
