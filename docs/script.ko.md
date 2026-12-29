@@ -117,7 +117,7 @@ SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhance
 `run`의 옵션:
 
 - 옵션이 없으면 `run`은 맵 설정 사용 게임을 시작합니다. `--melee`는 무작위 종족 컴퓨터 하나와 하는 밀리 게임을 시작합니다.
-- `--lan`은 게임을 UDP 6118 포트의 LAN 게임으로 열고 로비에서 저절로 시작하므로, 멀티플레이 게임의 규칙으로 진행됩니다(`game.settings.isMultiplayer()`, 일시 정지, 치트, 저장).
+- `--lan`은 게임을 UDP 6118 포트의 LAN 게임으로 열고 로비에서 저절로 시작하므로, 멀티플레이 게임의 규칙으로 진행됩니다(`game.settings.isMultiplayer()`, 일시 정지, 치트, 저장). 네트워크 권한이 필요합니다. 런처에서 항상 허용하거나, 모드 id 앞에 `--allow network`를 적으세요.
 - `--watch`는 폴더가 바뀌면 다시 넣습니다. 바뀐 내용은 맵을 다시 시작하면 불러옵니다.
 
 DevTools로 스크립트를 디버그하려면 3.8절을 보세요.
@@ -136,7 +136,7 @@ DevTools로 스크립트를 디버그하려면 3.8절을 보세요.
 ./gradlew runScriptTool --args="init my-map"
 ```
 
-- 도구는 `installMod`가 쓰는 설치본의 설정과 파일을 쓰고, 설치본이 없으면 `build/sc4j-run`의 것을 씁니다. 모든 권한을 가집니다. `run`에는 설치본이 필요합니다.
+- 도구는 `installMod`가 쓰는 설치본의 설정과 파일을 쓰고, 설치본이 없으면 `build/sc4j-run`의 것을 씁니다. 모든 권한을 가집니다.
 - `-Psc4j.scriptInspector=9339`를 주면 `run`의 스크립트를 DevTools로 디버그할 수 있습니다(3.8절).
 - SC4J 엔진 체크아웃으로 빌드하면 스크립트 호스트 네이티브를 이 플랫폼용 wasmtime 50.0.3 C API 릴리즈를 압축 해제한 폴더에서 만듭니다. `-Psc4j.wasmtime.dir=<폴더>`나 환경 변수 `SC4J_WASMTIME_DIR`로 그 폴더를 지정합니다. 네이티브가 없으면 `runScriptTool`이 실패합니다.
 

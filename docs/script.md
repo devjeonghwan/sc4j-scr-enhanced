@@ -117,7 +117,7 @@ The files and folders that a command names need no permission.
 The options of `run`:
 
 - Without options `run` starts a Use Map Settings game. `--melee` starts a melee game against one computer of a random race.
-- `--lan` hosts the game as a LAN game on UDP port 6118, which starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving).
+- `--lan` hosts the game as a LAN game on UDP port 6118, which starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving). It needs the permission to use the network: always allow it in the launcher, or add `--allow network` before the mod id.
 - `--watch` packs the folder again after a change; the change loads when the map starts again.
 
 To debug the script with DevTools, see section 3.8.
@@ -136,7 +136,7 @@ In a clone of this repository the same commands run with Gradle, paths relative 
 ./gradlew runScriptTool --args="init my-map"
 ```
 
-- The tool uses the settings and files of the install that `installMod` uses, or of `build/sc4j-run` without one, and has every permission. `run` needs an install.
+- The tool uses the settings and files of the install that `installMod` uses, or of `build/sc4j-run` without one, and has every permission.
 - `-Psc4j.scriptInspector=9339` lets DevTools debug the script of `run` (section 3.8).
 - A build with an SC4J engine checkout makes the script host natives from the extracted wasmtime 50.0.3 C API release of this platform: name its folder with `-Psc4j.wasmtime.dir=<folder>` or the environment variable `SC4J_WASMTIME_DIR`. Without the natives `runScriptTool` fails.
 

@@ -210,8 +210,8 @@ tasks.named('processModResources') {
 // root: --args="init <folder> [--ts]", "check <folder>", "pack <map> --script <folder> -o <output> [--protect <source map>]
 // [--compatibility enhanced-only|compatible|auto]", "unpack <map> -o <folder>", "trace <source map> --at <script>:<line>",
 // "trace <source map> --log <file>" or "run <map> --script <folder> [--melee] [--lan] [--watch]". The tool uses the settings and the files of
-// the install that installMod uses (sc4jMod.install), or of build/sc4j-run without one, and may do everything (--allow all). The game that
-// "run" starts takes its native libraries from the runtime of that install. -Psc4j.scriptInspector=<port> opens the script inspector of the game.
+// the install that installMod uses (sc4jMod.install), or of build/sc4j-run without one, and may do everything (--allow all).
+// -Psc4j.scriptInspector=<port> opens the script inspector of the game.
 tasks.register('runScriptTool', JavaExec) {
     description = 'Runs the script tool: init, check, pack, unpack, trace or run (--args passes the command).'
     group = 'sc4j'
