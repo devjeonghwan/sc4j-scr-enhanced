@@ -107,6 +107,7 @@ function onUnitDied(event) {
 1. [SC4J](https://github.com/fogofwarlabs/sc4j)를 설치합니다.
 2. 런처에서 모드를 열고 모드 설치를 눌러 SC:R Enhanced를 고르거나 `fogofwarlabs/sc4j-scr-enhanced`를 입력합니다.
 3. 런처는 시스템에서 흔히 쓰는 위치에서 스타크래프트: 리마스터를 찾습니다. 찾지 못하면 모드 설정의 `스타크래프트: 리마스터 폴더`를 지정합니다.
+4. 처음 시작할 때 SC:R Enhanced가 스타크래프트: 리마스터 폴더를 읽도록 허용합니다.
 
 SC:R Enhanced는 `scr.jar` 없이 실행됩니다. 스타크래프트: 리마스터 폴더 설정은 SC:R 모드와 함께 쓰고, 설정, 저장 파일, 로그, 런처 그림([브랜딩](docs/branding/README.ko.md))은 따로 가집니다.
 

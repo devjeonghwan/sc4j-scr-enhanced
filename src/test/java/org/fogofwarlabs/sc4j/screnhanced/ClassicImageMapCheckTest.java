@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
 import org.fogofwarlabs.sc4j.scr.content.ScrRaceIds;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
@@ -188,7 +189,7 @@ final class ClassicImageMapCheckTest {
 
         Assertions.assertFalse(maps.isEmpty(), "the folder holds no raw map");
 
-        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(ExternalInput.INSTALLATION.getPath()), TestWorkUtils.getCompute())) {
             for (Path map : maps) {
                 MapRun idle = run(gameData, map, false);
                 MapRun asked = run(gameData, map, true);

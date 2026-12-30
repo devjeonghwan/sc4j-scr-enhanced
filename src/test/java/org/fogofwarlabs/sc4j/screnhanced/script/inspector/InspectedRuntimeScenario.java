@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
+import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
@@ -30,6 +31,7 @@ final class InspectedRuntimeScenario implements AutoCloseable {
 
     private static final int MAP_TILE_SIZE = 4;
     private static final long SEED = 0x5C4E5L;
+    private static final @NotNull String INSPECTOR_NAME = "scr-enhanced";
 
     /**
      * Starts a package of a main script and other scripts with the default step limit.
@@ -66,21 +68,24 @@ final class InspectedRuntimeScenario implements AutoCloseable {
 
 
     private final @NotNull Game game;
+    private final @NotNull ScriptInspector server;
     private final @NotNull ScriptGameInspector inspector;
     private final @NotNull ScriptRuntime runtime;
     private final int port;
 
     private InspectedRuntimeScenario(@NotNull ScriptPackage scriptPackage, long stepLimit) throws IOException {
         this.game      = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
-        this.inspector = new ScriptGameInspector(TestWorkUtils.getScope());
+        this.server    = new ScriptInspector(INSPECTOR_NAME, TestWorkUtils.getScope());
+        this.inspector = new ScriptGameInspector();
 
         this.game.setTriggerContext(new ScrTriggerContext());
         this.game.setReplayPlayback(true);
 
         this.runtime = ScriptRuntime.create(TestScriptHostUtils.getHost(), scriptPackage, this.game, ScriptResources.EMPTY, SEED, stepLimit,
                                             this.inspector.createLogOutput(this.game), true);
-        this.port    = this.inspector.getInspector().start(0);
+        this.port    = this.server.start(0);
 
+        this.inspector.setInspector(this.server);
         this.runtime.start();
         this.runtime.runFrame(0);
         this.pump();
@@ -126,7 +131,7 @@ final class InspectedRuntimeScenario implements AutoCloseable {
      */
     @Override
     public void close() {
-        this.inspector.getInspector().stop();
+        this.server.stop();
         this.runtime.close();
     }
 }

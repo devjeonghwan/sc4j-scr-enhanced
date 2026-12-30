@@ -69,7 +69,7 @@ final class ScriptCoreUtils {
      * @throws ScriptCoreException if the argument is missing or not an array, or an element is not an integral number inside the 32-bit range
      */
     static int @NotNull [] readIntegers(@NotNull ScriptCall call, int index) throws ScriptException {
-        Object argument = call.isUndefined(index) ? null : call.getPlainValue(index);
+        Object argument = call.isUndefined(index) ? null : call.findPlainValue(index);
 
         if (!(argument instanceof List<?> elements)) {
             throw ScriptCoreException.newTypeError("Argument {0} is not an array.", index + 1);

@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.net;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.engine.animation.effect.SoundEffect;
 import org.fogofwarlabs.sc4j.engine.animation.effect.SoundEffectListener;
 import org.fogofwarlabs.sc4j.engine.animation.effect.SoundPlayback;
@@ -13,6 +14,7 @@ import org.fogofwarlabs.sc4j.engine.session.InputMode;
 import org.fogofwarlabs.sc4j.engine.session.SessionKind;
 import org.fogofwarlabs.sc4j.engine.session.SessionStatistics;
 import org.fogofwarlabs.sc4j.net.LinkConditions;
+import org.fogofwarlabs.sc4j.net.NetworkAddress;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
@@ -38,7 +40,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -379,7 +380,7 @@ final class RollbackSessionGameTest {
      * @return the transport timing of the Enhanced network games
      */
     private static @NotNull TransportTimeouts createTimeouts() {
-        return new ScrNetworkGameFactory<InetSocketAddress>(WaitingTimes.STANDARD).getTimeouts();
+        return new ScrNetworkGameFactory<NetworkAddress>(WaitingTimes.STANDARD).getTimeouts();
     }
 
     /**
@@ -506,7 +507,7 @@ final class RollbackSessionGameTest {
     private static void assertReferenceGame(@NotNull Path folder, int @NotNull [] delays, @NotNull InputMode @NotNull [] modes) throws IOException {
         Path map = packMap(folder, SCRIPT);
 
-        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(ExternalInput.INSTALLATION.getPath()), TestWorkUtils.getCompute())) {
             RecordingSetup recording = new RecordingSetup();
             RecordingSetup referenceRecording = new RecordingSetup();
             SessionMapGameScenario game = null;
@@ -664,7 +665,7 @@ final class RollbackSessionGameTest {
         Path map = packMap(folder, PAUSE_SCRIPT);
         int[] delays = {1, 2, 1};
 
-        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(ExternalInput.INSTALLATION.getPath()), TestWorkUtils.getCompute())) {
             RecordingSetup recording = new RecordingSetup();
             RecordingSetup referenceRecording = new RecordingSetup();
             SessionMapGameScenario game = null;
@@ -689,10 +690,10 @@ final class RollbackSessionGameTest {
         List<DelayPolicy> policies = new ArrayList<>();
 
         for (int index = 0; index < PEER_COUNT; index++) {
-            policies.add(new ScrNetworkGameFactory<InetSocketAddress>(WaitingTimes.STANDARD).createDelayPolicy());
+            policies.add(new ScrNetworkGameFactory<NetworkAddress>(WaitingTimes.STANDARD).createDelayPolicy());
         }
 
-        try (GameData gameData = GameData.loadFrom(ExternalInput.INSTALLATION.getPath(), TestWorkUtils.getCompute())) {
+        try (GameData gameData = GameData.loadFrom(LocalFolder.of(ExternalInput.INSTALLATION.getPath()), TestWorkUtils.getCompute())) {
             SessionMapGameScenario game = null;
 
             try {

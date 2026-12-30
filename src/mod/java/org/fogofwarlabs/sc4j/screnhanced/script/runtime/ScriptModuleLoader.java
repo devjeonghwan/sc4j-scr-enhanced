@@ -152,7 +152,7 @@ final class ScriptModuleLoader {
 
             Set<String> globalNames = new HashSet<>();
 
-            if (call.getPlainValue(1) instanceof List<?> names) {
+            if (call.findPlainValue(1) instanceof List<?> names) {
                 for (Object globalName : names) {
                     globalNames.add(String.valueOf(globalName));
                 }

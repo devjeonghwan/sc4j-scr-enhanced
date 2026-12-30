@@ -3,15 +3,12 @@ package org.fogofwarlabs.sc4j.screnhanced;
 import org.fogofwarlabs.sc4j.base.identity.SessionIdentityMismatch;
 import org.fogofwarlabs.sc4j.engine.mod.identity.ModContentDigestUtils;
 import org.fogofwarlabs.sc4j.engine.mod.identity.ModIdentity;
-import org.fogofwarlabs.sc4j.manifest.ManifestException;
-import org.fogofwarlabs.sc4j.manifest.ModManifest;
-import org.fogofwarlabs.sc4j.manifest.ModManifestReader;
-import org.fogofwarlabs.sc4j.manifest.ModToolEntry;
+import org.fogofwarlabs.sc4j.manifest.*;
 import org.fogofwarlabs.sc4j.manifest.settings.SettingDefinition;
 import org.fogofwarlabs.sc4j.manifest.version.EngineVersion;
 import org.fogofwarlabs.sc4j.scr.ScrMod;
-import org.fogofwarlabs.sc4j.scr.extension.ScrToolExtension;
 import org.fogofwarlabs.sc4j.screnhanced.clone.CloneOverlay;
+import org.fogofwarlabs.sc4j.screnhanced.script.tool.*;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -42,14 +39,27 @@ final class ScrEnhancedJarTest {
     private static final @NotNull String NOTICE_ENTRY = "META-INF/NOTICE";
     private static final @NotNull String META_INF_FOLDER = "META-INF/";
     private static final @NotNull String MODULE_INFO_ENTRY = "module-info.class";
+    /**
+     * The class names of the script tools by tool id.
+     */
+    private static final @NotNull Map<@NotNull String, @NotNull String> TOOLS = Map.of(
+            ScriptInitTool.ID, ScriptInitTool.class.getName(),
+            ScriptCheckTool.ID, ScriptCheckTool.class.getName(),
+            ScriptPackTool.ID, ScriptPackTool.class.getName(),
+            ScriptUnpackTool.ID, ScriptUnpackTool.class.getName(),
+            ScriptTraceTool.ID, ScriptTraceTool.class.getName(),
+            ScriptRunTool.ID, ScriptRunTool.class.getName()
+    );
 
     /**
      * Creates the identity the runtime computes for a jar of the SC:R mod or its patch with the supported installation, whose build is the
      * mod's identity data.
      */
     static @NotNull ModIdentity createIdentity(@NotNull Path jar) throws IOException, ManifestException {
-        return ModIdentity.create(EngineVersion.CURRENT, ModManifestReader.read(jar).getManifest(), ModContentDigestUtils.compute(jar),
-                                  List.of(ScrMod.SUPPORTED_BUILD.getBytes(StandardCharsets.UTF_8)));
+        try (ModJar modJar = ModJar.open(jar)) {
+            return ModIdentity.create(EngineVersion.CURRENT, ModManifestReader.read(modJar).getManifest(), ModContentDigestUtils.compute(modJar),
+                                      List.of(ScrMod.SUPPORTED_BUILD.getBytes(StandardCharsets.UTF_8)));
+        }
     }
 
     /**
@@ -187,29 +197,25 @@ final class ScrEnhancedJarTest {
         Assertions.assertEquals(scr.getEngine(), enhanced.getEngine());
         Assertions.assertNotNull(enhancedFolder);
         Assertions.assertNotNull(scrFolder);
-        Assertions.assertNotNull(scrFolder.getSharedName());
-        Assertions.assertEquals(scrFolder.getSharedName(), enhancedFolder.getSharedName());
+        Assertions.assertNotNull(scrFolder.findSharedName());
+        Assertions.assertEquals(scrFolder.findSharedName(), enhancedFolder.findSharedName());
         Assertions.assertNotNull(enhanced.getSettings().findDefinition(ScrMod.LOCALE_SETTING));
     }
 
     @Test
-    void the_enhanced_manifest_declares_exactly_the_tools_of_its_tool_extensions() throws ManifestException {
+    void the_enhanced_manifest_declares_the_script_tools_whose_classes_the_jar_holds() throws IOException, ManifestException {
         ModManifest enhanced = ModManifestReader.read(ScrEnhancedTestResources.getModJar()).getManifest();
-        Set<String> declared = new TreeSet<>();
-        Set<String> registered = new TreeSet<>();
+        Set<String> entries = readEntries(ScrEnhancedTestResources.getModJar()).keySet();
+        Map<String, String> declared = new TreeMap<>();
 
         for (ModToolEntry tool : enhanced.getTools()) {
-            declared.add(tool.getId());
+            declared.put(tool.getId(), tool.getEntry());
 
-            Assertions.assertNotNull(tool.getDescription(), tool.getId());
+            Assertions.assertNotNull(tool.findDescription(), tool.getId());
+            Assertions.assertTrue(entries.contains(tool.getEntry().replace('.', '/') + CLASS_SUFFIX), tool.getEntry());
         }
 
-        for (ScrToolExtension extension : ServiceLoader.load(ScrToolExtension.class)) {
-            registered.add(extension.getToolId());
-        }
-
-        Assertions.assertFalse(declared.isEmpty());
-        Assertions.assertEquals(declared, registered);
+        Assertions.assertEquals(TOOLS, declared);
     }
 
     @Test

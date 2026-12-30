@@ -65,14 +65,14 @@ public final class ScriptHost implements AutoCloseable {
     private boolean closed;
 
     /**
-     * Creates a {@link ScriptHost} instance whose engine script runtime is not open and whose console's server does not run.
+     * Creates a {@link ScriptHost} instance whose engine script runtime is not open and whose console has no inspector.
      *
      * @param work the work scope of the run
      * @throws IllegalStateException if the mod's manifest cannot be read
      */
     public ScriptHost(@NotNull WorkScope work) {
         this.work       = work;
-        this.inspector  = new ScriptGameInspector(work);
+        this.inspector  = new ScriptGameInspector();
         this.modVersion = readModVersion();
 
         this.lock          = new Object();
@@ -166,14 +166,13 @@ public final class ScriptHost implements AutoCloseable {
     /**
      * Closes resources.
      * <p>
-     * The host creates no machine afterwards and stops the server of its DevTools console. The engine script runtime closes at once, or, while
-     * machines of the host are open, when the last of them closes ({@link #closeMachine}). A failure is logged.
+     * The host creates no machine afterwards. The engine script runtime closes at once, or, while machines of the host are open, when the last
+     * of them closes ({@link #closeMachine}). A failure is logged.
      */
     @Override
     public void close() {
         IgnoreException.execute(
-                this::closeEngineRuntime,
-                this.inspector.getInspector()::stop
+                this::closeEngineRuntime
         );
     }
 

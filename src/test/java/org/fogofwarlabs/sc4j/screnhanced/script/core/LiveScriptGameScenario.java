@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
 import org.fogofwarlabs.sc4j.scr.game.replay.ReplayRuntime;
@@ -68,7 +69,7 @@ final class LiveScriptGameScenario implements AutoCloseable {
     static @NotNull LiveScriptGameScenario startMelee(@NotNull GameData gameData, @NotNull String mainSource,
                                                       @NotNull ScriptResources resources) throws IOException {
         Path map = getMap();
-        MeleeGameSetup setup = MeleeGameSetup.load(map, PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT, GameSpeed.FASTEST);
+        MeleeGameSetup setup = MeleeGameSetup.load(LocalFile.of(map), PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT, GameSpeed.FASTEST);
 
         return new LiveScriptGameScenario(gameData, map, setup, mainSource, resources);
     }
@@ -82,7 +83,7 @@ final class LiveScriptGameScenario implements AutoCloseable {
      */
     static @NotNull LiveScriptGameScenario startUseMapSettings(@NotNull GameData gameData, @NotNull String mainSource) throws IOException {
         Path map = getMap();
-        MeleeGameSetup setup = MeleeGameSetup.loadUseMapSettings(map, PLAYER_NAME, HUMAN_RACE, HUMAN_SLOT, GameSpeed.FASTEST);
+        MeleeGameSetup setup = MeleeGameSetup.loadUseMapSettings(LocalFile.of(map), PLAYER_NAME, HUMAN_RACE, HUMAN_SLOT, GameSpeed.FASTEST);
 
         return new LiveScriptGameScenario(gameData, map, setup, mainSource, ScriptResources.EMPTY);
     }

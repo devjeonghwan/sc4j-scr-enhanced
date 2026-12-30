@@ -68,10 +68,10 @@ final class ScriptSoundCoreTest {
 
             Assertions.assertEquals(List.of("RangeError", "RangeError", "TypeError"), scenario.getInfoMessages(), scenario.getLines()::toString);
             Assertions.assertEquals(1, sounds.getCount());
-            Assertions.assertEquals(SHARED_SOUND, sounds.getValues(0).getSoundId());
+            Assertions.assertEquals(SHARED_SOUND, sounds.findValues(0).getSoundId());
             Assertions.assertEquals(SOUND_X, sounds.getX(0));
             Assertions.assertEquals(SOUND_Y, sounds.getY(0));
-            Assertions.assertEquals(ScrUnitIds.NONE, sounds.getValues(0).getVoice());
+            Assertions.assertEquals(ScrUnitIds.NONE, sounds.findValues(0).getVoice());
             Assertions.assertNull(scenario.getRuntime().findSoundFile(SHARED_SOUND), "a sound of the table has no sound file");
 
             sounds.clear();
@@ -83,7 +83,7 @@ final class ScriptSoundCoreTest {
             scenario.getRuntime().playLocalSounds();
 
             Assertions.assertEquals(1, sounds.getCount());
-            Assertions.assertEquals(LOCAL_SOUND, sounds.getValues(0).getSoundId());
+            Assertions.assertEquals(LOCAL_SOUND, sounds.findValues(0).getSoundId());
         }
     }
 
@@ -121,13 +121,13 @@ final class ScriptSoundCoreTest {
             Assertions.assertEquals(List.of("sounds/hit.wav true true", "Error", "Error", "RangeError", "RangeError", "TypeError"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);
             Assertions.assertEquals(1, sounds.getCount());
-            Assertions.assertEquals(SfxdataDat.SOUND_COUNT, sounds.getValues(0).getSoundId(),
+            Assertions.assertEquals(SfxdataDat.SOUND_COUNT, sounds.findValues(0).getSoundId(),
                                     "the first sound file takes the first id past the sound table");
             Assertions.assertArrayEquals(wave, scenario.getRuntime().findSoundFile(SfxdataDat.SOUND_COUNT));
             Assertions.assertNull(scenario.getRuntime().findSoundFile(SfxdataDat.SOUND_COUNT + 1));
             Assertions.assertEquals(SOUND_X, sounds.getX(0));
             Assertions.assertEquals(SOUND_Y, sounds.getY(0));
-            Assertions.assertEquals(ScrUnitIds.NONE, sounds.getValues(0).getVoice());
+            Assertions.assertEquals(ScrUnitIds.NONE, sounds.findValues(0).getVoice());
 
             sounds.clear();
             scenario.getRuntime().callLocalFrame(1);
@@ -137,7 +137,7 @@ final class ScriptSoundCoreTest {
             scenario.getRuntime().playLocalSounds();
 
             Assertions.assertEquals(1, sounds.getCount());
-            Assertions.assertEquals(SfxdataDat.SOUND_COUNT, sounds.getValues(0).getSoundId(), "a sound file keeps its sound id");
+            Assertions.assertEquals(SfxdataDat.SOUND_COUNT, sounds.findValues(0).getSoundId(), "a sound file keeps its sound id");
             Assertions.assertEquals(LOCAL_X, sounds.getX(0));
             Assertions.assertEquals(LOCAL_Y, sounds.getY(0));
         }

@@ -1,5 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
+import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.ReplayFile;
@@ -42,6 +44,7 @@ final class InspectedGameScenario implements AutoCloseable {
     private static final int GAME_SEED = 0x2F6A11;
 
     private static final long SCRIPT_SEED = 0x5C4E5L;
+    private static final @NotNull String INSPECTOR_NAME = "scr-enhanced";
 
     private static final int START_FRAMES = 8;
 
@@ -55,7 +58,7 @@ final class InspectedGameScenario implements AutoCloseable {
      */
     static @NotNull InspectedGameScenario startLive(@NotNull GameData gameData, @NotNull String mainSource) throws IOException {
         Path map = ExternalInput.INSTALLATION.getPath().resolve(MAP_PATH);
-        MeleeGameSetup setup = MeleeGameSetup.load(map, PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT, GameSpeed.FASTEST);
+        MeleeGameSetup setup = MeleeGameSetup.load(LocalFile.of(map), PLAYER_NAME, HUMAN_RACE, COMPUTER_RACE, HUMAN_SLOT, GameSpeed.FASTEST);
         LiveGame live = new LiveGame(setup, GAME_SEED);
         ReplayRuntime gameRuntime = LiveMapGameScenario.startLive(gameData, live, map);
 
@@ -70,6 +73,7 @@ final class InspectedGameScenario implements AutoCloseable {
     private final @NotNull ReplayRuntime gameRuntime;
     private final @Nullable LiveGame live;
 
+    private final @NotNull ScriptInspector server;
     private final @NotNull ScriptGameInspector inspector;
     private final @NotNull ScriptRuntime runtime;
     private final int port;
@@ -81,11 +85,14 @@ final class InspectedGameScenario implements AutoCloseable {
         this.gameRuntime = gameRuntime;
         this.live        = live;
 
-        this.inspector = new ScriptGameInspector(TestWorkUtils.getScope());
+        this.server    = new ScriptInspector(INSPECTOR_NAME, TestWorkUtils.getScope());
+        this.inspector = new ScriptGameInspector();
         this.runtime   = ScriptRuntime.create(TestScriptHostUtils.getHost(),
                                               scriptPackage, this.getGame(), ScriptResources.EMPTY, SCRIPT_SEED, ScriptRuntime.STEP_LIMIT,
                                               this.inspector.createLogOutput(this.getGame()), true);
-        this.port      = this.inspector.getInspector().start(0);
+        this.port      = this.server.start(0);
+
+        this.inspector.setInspector(this.server);
 
         int frame = this.getGame().getCurrentFrame();
 
@@ -148,7 +155,7 @@ final class InspectedGameScenario implements AutoCloseable {
      */
     @Override
     public void close() {
-        this.inspector.getInspector().stop();
+        this.server.stop();
         this.runtime.close();
     }
 }

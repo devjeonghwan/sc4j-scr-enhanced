@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
@@ -62,16 +63,15 @@ final class ScriptSourceMapTest {
     @Test
     void write_then_read_gives_the_same_map(@TempDir @NotNull Path folder) throws IOException {
         ScriptSourceMap sourceMap = new ScriptSourceMap();
-        Path file = ScriptSourceMap.resolveFile(folder.resolve("packed.scx"));
+        Path file = folder.resolve("lines.json");
 
         sourceMap.addScript(MAIN_SCRIPT, new int[]{3, 4, 9}, List.of(new ScriptSourceMap.Rename("a", "count", 4)));
         sourceMap.addScript(LIBRARY_SCRIPT, new int[]{1}, List.of());
-        sourceMap.write(file);
+        sourceMap.write(LocalFile.of(file));
 
-        ScriptSourceMap read = ScriptSourceMap.read(file);
+        ScriptSourceMap read = ScriptSourceMap.read(LocalFile.of(file));
         ScriptSourceMap.Rename rename = read.getRenames(MAIN_SCRIPT).getFirst();
 
-        Assertions.assertEquals(folder.resolve("packed.scx" + ScriptSourceMap.FILE_SUFFIX), file);
         Assertions.assertEquals(9, read.findOriginalLine(MAIN_SCRIPT, 3));
         Assertions.assertEquals(1, read.findOriginalLine(LIBRARY_SCRIPT, 1));
         Assertions.assertEquals(ScriptSourceMap.NO_LINE, read.findOriginalLine(MAIN_SCRIPT, 4));
@@ -86,14 +86,14 @@ final class ScriptSourceMapTest {
     @Test
     void write_then_read_keeps_the_sources_of_compiled_scripts(@TempDir @NotNull Path folder) throws IOException {
         ScriptSourceMap sourceMap = new ScriptSourceMap();
-        Path file = folder.resolve("packed.scx" + ScriptSourceMap.FILE_SUFFIX);
+        Path file = folder.resolve("lines.json");
 
         sourceMap.addSource(MAIN_SCRIPT, "src/main.ts", new int[]{0, 0, 7, 9});
         sourceMap.addScript(MAIN_SCRIPT, new int[]{3, 2, 4}, List.of(new ScriptSourceMap.Rename("a", "count", 3)));
         sourceMap.addSource(LIBRARY_SCRIPT, "src/lib/main.ts", new int[]{2});
-        sourceMap.write(file);
+        sourceMap.write(LocalFile.of(file));
 
-        ScriptSourceMap read = ScriptSourceMap.read(file);
+        ScriptSourceMap read = ScriptSourceMap.read(LocalFile.of(file));
 
         Assertions.assertEquals("src/main.ts:7", read.findOriginalLocation(MAIN_SCRIPT, 1));
         Assertions.assertEquals("main.js:2", read.findOriginalLocation(MAIN_SCRIPT, 2));
@@ -113,7 +113,7 @@ final class ScriptSourceMapTest {
 
         Files.writeString(file, "{\"version\": 1, \"scripts\": {\"main.js\": {\"lines\": [1]}}}", StandardCharsets.UTF_8);
 
-        Assertions.assertThrows(IOException.class, () -> ScriptSourceMap.read(file));
+        Assertions.assertThrows(IOException.class, () -> ScriptSourceMap.read(LocalFile.of(file)));
     }
 
     @Test
@@ -122,7 +122,7 @@ final class ScriptSourceMapTest {
 
         Files.writeString(file, "{\"version\": 2, \"scripts\": {}}", StandardCharsets.UTF_8);
 
-        IOException refusal = Assertions.assertThrows(IOException.class, () -> ScriptSourceMap.read(file));
+        IOException refusal = Assertions.assertThrows(IOException.class, () -> ScriptSourceMap.read(LocalFile.of(file)));
 
         Assertions.assertTrue(refusal.getMessage().contains("version"), refusal.getMessage());
     }

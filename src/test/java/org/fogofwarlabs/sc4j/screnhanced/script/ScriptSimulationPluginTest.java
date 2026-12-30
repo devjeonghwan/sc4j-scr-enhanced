@@ -3,6 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
+import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.format.image.GrpFile;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.*;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
@@ -1252,21 +1253,19 @@ final class ScriptSimulationPluginTest {
                                                                                    @TempDir @NotNull Path folder) throws IOException {
         try (ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, "var frames = 0;")) {
             ScriptSimulationPlugin plugin = Objects.requireNonNull(ScriptMapGameScenario.findPlugin(scenario.getGame()));
-            ScriptInspector inspector = plugin.getRuntime().getHost().getInspector().getInspector();
-            boolean running = inspector.isRunning();
+            ScriptGameInspector gameInspector = plugin.getRuntime().getHost().getInspector();
+            ScriptInspector inspector = new ScriptInspector(ScriptRunner.MOD_ID, TestWorkUtils.getScope());
 
-            if (!running) {
-                inspector.start(0);
-            }
+            inspector.start(0);
+            gameInspector.setInspector(inspector);
 
             try {
                 scenario.stepFrames(2);
 
                 Assertions.assertNotNull(plugin.getRuntime().getConsole());
             } finally {
-                if (!running) {
-                    inspector.stop();
-                }
+                gameInspector.setInspector(null);
+                inspector.stop();
             }
         }
     }
@@ -1277,12 +1276,11 @@ final class ScriptSimulationPluginTest {
         try (ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, "var frames = 0;")) {
             Game game = scenario.getGame();
             ScriptSimulationPlugin plugin = Objects.requireNonNull(ScriptMapGameScenario.findPlugin(game));
-            ScriptInspector inspector = plugin.getRuntime().getHost().getInspector().getInspector();
-            boolean running = inspector.isRunning();
+            ScriptGameInspector gameInspector = plugin.getRuntime().getHost().getInspector();
+            ScriptInspector inspector = new ScriptInspector(ScriptRunner.MOD_ID, TestWorkUtils.getScope());
 
-            if (!running) {
-                inspector.start(0);
-            }
+            inspector.start(0);
+            gameInspector.setInspector(inspector);
 
             try {
                 ScrTriggerContext triggers = Objects.requireNonNull(game.getTriggerContext());
@@ -1298,9 +1296,8 @@ final class ScriptSimulationPluginTest {
                 Assertions.assertFalse(ScriptGameInspector.isInspectable(game));
                 Assertions.assertNull(plugin.getRuntime().getConsole());
             } finally {
-                if (!running) {
-                    inspector.stop();
-                }
+                gameInspector.setInspector(null);
+                inspector.stop();
             }
         }
     }

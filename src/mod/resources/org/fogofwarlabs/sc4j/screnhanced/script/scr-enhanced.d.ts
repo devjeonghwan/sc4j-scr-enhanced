@@ -17,7 +17,7 @@
 // "Only in onRender." throws a TypeError outside onRender; a member without such a note works in both. A member that changes the game state
 // also throws a TypeError while the game is read-only, inside a decision hook ({@link Game.isReadOnly}). A shared code member documented
 // "works while the game is read-only" changes no game state, and one documented "Changes graphics only." changes only what is drawn; the
-// script tool's pack takes neither as a change of the game (guide chapter 9).
+// tool pack takes neither as a change of the game (guide chapter 9).
 //
 // Positions and distances are map pixels unless a member names tiles (32 pixels); type and player ids are 0-based. An object that stays with a
 // unit, sprite, image or bullet throws an Error ("... does not exist") once that thing is gone; values outside their range throw a RangeError

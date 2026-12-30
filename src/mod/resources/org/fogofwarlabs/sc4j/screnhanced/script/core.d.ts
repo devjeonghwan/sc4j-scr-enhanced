@@ -9,7 +9,7 @@
 // only." throws a TypeError in local code, "Local code only." throws a TypeError in shared code, and "Only in onRender." throws a TypeError
 // outside onRender; a function without such a note works in both. A function that changes the game state also throws a TypeError while the
 // game is read-only, inside a decision hook. A shared code function documented "works while the game is read-only" changes no game state, and
-// one documented "Changes graphics only." changes only what is drawn; the script tool's pack takes neither as a change of the game.
+// one documented "Changes graphics only." changes only what is drawn; the tool pack takes neither as a change of the game.
 //
 // An integer argument must be an integral number inside the signed 32-bit range, else the function throws a TypeError. An id outside its
 // range, a unit, sprite, image or bullet id that names nothing live ("... does not exist") and a value outside its range throw a RangeError.

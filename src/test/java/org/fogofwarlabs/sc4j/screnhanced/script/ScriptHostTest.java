@@ -3,16 +3,13 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachine;
 import org.fogofwarlabs.sc4j.engine.script.ScriptMachineSettings;
-import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-
 /**
- * Tests that a {@link ScriptHost} creates machines until it closes, keeps its open machines running after it closes and stops its DevTools console.
+ * Tests that a {@link ScriptHost} creates machines until it closes and keeps its open machines running after it closes.
  */
 final class ScriptHostTest {
     private static final @NotNull String SCRIPT_NAME = "main.js";
@@ -55,16 +52,5 @@ final class ScriptHostTest {
 
         host.closeMachine(second);
         host.closeMachine(second);
-    }
-
-    @Test
-    void close_should_stop_the_devtools_console() throws IOException {
-        ScriptHost host = new ScriptHost(TestWorkUtils.getScope());
-        ScriptInspector inspector = host.getInspector().getInspector();
-
-        inspector.start(0);
-        host.close();
-
-        Assertions.assertFalse(inspector.isRunning());
     }
 }

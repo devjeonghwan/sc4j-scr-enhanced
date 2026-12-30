@@ -107,6 +107,7 @@ In a replay, `/save <player> <name>` saves the replayed game at that moment. Loa
 1. Install [SC4J](https://github.com/fogofwarlabs/sc4j).
 2. In the launcher, open Mods, choose Install mod and pick SC:R Enhanced, or type `fogofwarlabs/sc4j-scr-enhanced`.
 3. The launcher looks for StarCraft: Remastered where the system usually has it. Otherwise set `StarCraft: Remastered folder` in the mod's settings.
+4. At the first start, allow SC:R Enhanced to read the StarCraft: Remastered folder.
 
 SC:R Enhanced runs without `scr.jar`. It shares the StarCraft: Remastered folder setting with the SC:R mod and has its own settings, saved files, logs and launcher art ([branding](docs/branding/README.md)).
 
@@ -133,7 +134,7 @@ With an engine checkout, `build`, `test` and `runScriptTool` need the extracted 
 | `.\gradlew.bat installMod` | copies the jar into `mods/` of the development install, or of `-Psc4j.install=<folder>` without an engine checkout |
 | `.\gradlew.bat run` | runs the jar with the user data of that install |
 | `..\sc4j\gradlew.bat -p ..\sc4j runDevLauncher` | opens the launcher of the development install |
-| `.\gradlew.bat runScriptTool --args="<command>"` | runs the map script tool ([Enhanced Script](docs/script.md)) |
+| `.\gradlew.bat runScriptTool --args="<command>"` | runs a map script tool ([Enhanced Script](docs/script.md)) |
 
 ### Layout
 

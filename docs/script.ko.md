@@ -29,10 +29,10 @@ SC:R Enhanced의 맵 스크립트를 쓰는 방법입니다. 스크립트 API의
 ### 2.1 스크립트 폴더 만들기
 
 ```powershell
-SC4J.bat tool scr-enhanced script init my-map
+SC4J.bat tool scr-enhanced init my-map
 ```
 
-도구가 `Wrote the script folder my-map.`을 출력합니다. `my-map` 폴더에는 `manifest.json`, `main.js`, `jsconfig.json`, 선언 파일 `scr-enhanced.d.ts`와 `core.d.ts`, 빈 폴더 `resources/`가 있습니다(3.3절).
+도구가 만든 폴더를 출력합니다. `my-map` 폴더에는 `manifest.json`, `main.js`, `jsconfig.json`, 선언 파일 `scr-enhanced.d.ts`와 `core.d.ts`, 빈 폴더 `resources/`가 있습니다(3.3절).
 
 ### 2.2 첫 스크립트 쓰기
 
@@ -53,11 +53,11 @@ function onStart() {
 ### 2.3 검사하고 맵에 넣기
 
 ```powershell
-SC4J.bat tool scr-enhanced script check my-map
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Out.scx
+SC4J.bat tool scr-enhanced check my-map
+SC4J.bat tool scr-enhanced pack Map.scx --script my-map -o Out.sce
 ```
 
-`check`는 `No problems in my-map.`을 출력합니다. `pack`은 스크립트 패키지를 넣은 맵을 쓰고, 그 파일과 호환성 표시를 출력합니다.
+`check`는 폴더에 문제가 없다고 출력합니다. `pack`은 스크립트 패키지를 넣은 맵을 쓰고, 그 파일과 호환성 표시를 출력합니다.
 
 ```text
 Packed 1 scripts and 0 resources into Out.sce.
@@ -65,42 +65,50 @@ The map is enhanced-only: the scripts change the game.
   main.js:5: CorePlayer.addMinerals or Player.addMinerals
 ```
 
-`addMinerals`는 게임을 바꾸므로 맵은 `enhanced-only`이고 파일은 확장자 `.sce`를 받습니다(9장).
+`addMinerals`는 게임을 바꾸므로 맵은 `enhanced-only`이고 파일 이름은 `.sce`로 끝나야 합니다(9장).
 
 ### 2.4 맵 플레이하기
 
 ```powershell
-SC4J.bat tool scr-enhanced script run Map.scx --script my-map
+SC4J.bat tool scr-enhanced run Map.scx --script my-map
 ```
 
 `run`은 폴더를 맵 복사본에 넣고 그 맵으로 SC:R Enhanced를 시작합니다. 게임에 `The script runs.`가 나오고, 사람 플레이어마다 미네랄 500을 더 가지고 시작합니다.
 
-도구 없이 플레이하려면 `Out.sce`를 `<install>/userdata/mods/scr-enhanced/maps/`에 복사하고 SC:R Enhanced의 맵 목록에서 고르세요.
+`run` 없이 플레이하려면 `Out.sce`를 `<install>/userdata/mods/scr-enhanced/maps/`에 복사하고 SC:R Enhanced의 맵 목록에서 고르세요.
 
 ## 3. 도구
 
 ### 3.1 스크립트 도구
 
-스크립트 도구는 모드 `scr-enhanced`의 도구 `script`입니다. SC4J 설치본의 시작 파일로 실행합니다. Windows에서는 `SC4J.bat`이나 콘솔 프로그램 `SC4J-cli.exe`, Linux와 macOS에서는 `SC4J`입니다.
+모드 `scr-enhanced`에는 스크립트 도구 여섯 개가 있습니다: `init`, `check`, `pack`, `unpack`, `trace`, `run`. SC4J 설치본의 시작 파일로 실행합니다. Windows에서는 `SC4J.bat`이나 콘솔 프로그램 `SC4J-cli.exe`, Linux와 macOS에서는 `SC4J`입니다.
 
 ```powershell
-SC4J.bat tool scr-enhanced script <command> [arguments]
+SC4J.bat tool scr-enhanced <command> [arguments]
 ```
 
 ```sh
-./SC4J tool scr-enhanced script <command> [arguments]
+./SC4J tool scr-enhanced <command> [arguments]
 ```
 
-예제는 `SC4J.bat`과 `.\gradlew.bat`을 씁니다. Linux와 macOS에서는 `./SC4J`(또는 설치본의 `SC4J` 경로)와 `./gradlew`로 바꿔 씁니다. 상대 경로는 현재 폴더 기준입니다.
+명령 없이 `SC4J.bat tool scr-enhanced`를 실행하면 여섯 도구가 나옵니다. 예제는 `SC4J.bat`과 `.\gradlew.bat`을 씁니다. Linux와 macOS에서는 `./SC4J`(또는 설치본의 `SC4J` 경로)와 `./gradlew`로 바꿔 씁니다. 상대 경로는 현재 폴더 기준입니다.
+
+스타크래프트: 리마스터 폴더와 그 폴더를 읽는 권한은 `run`이 켜는 게임에만 필요합니다. 런처에서 SC:R Enhanced를 한 번 시작해 항상 허용하거나, 모드 id 앞에 폴더를 지정합니다.
+
+```powershell
+SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhanced run Map.scx --script my-map
+```
+
+명령에 적은 파일과 폴더에는 권한이 필요 없습니다. SC4J 폴더 안의 것은 `--allow`를 써도 거부하며, `<install>/userdata/mods/`에 있는 모드들의 폴더만 예외입니다. 스크립트 폴더와 맵은 다른 곳에 두세요. 스크립트 폴더 안의 링크가 폴더 밖의 파일을 가리키면 그 파일은 빠집니다.
 
 | 명령 | 하는 일 |
 |---|---|
 | `init <folder>` | 새 스크립트 폴더를 만듦. 폴더는 없거나 비어 있어야 함 |
 | `init <folder> --ts` | 새 TypeScript 프로젝트를 만듦(3.7절). 폴더는 없거나 비어 있어야 함 |
 | `check <folder>` | 스크립트 폴더의 오류와 경고를 출력 |
-| `run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]] [--install <folder>]` | 폴더를 맵 복사본에 넣고 그 맵으로 SC:R Enhanced를 시작 |
+| `run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]]` | 폴더를 맵 복사본에 넣고 그 맵으로 SC:R Enhanced를 시작 |
 | `pack <map> --script <folder> -o <output>` | 스크립트 패키지를 넣은 맵을 `<output>`에 씀. 이전 패키지는 교체 |
-| `pack <map> --script <folder> -o <output> --protect` | 같은 일을 보호된 맵으로(7장) |
+| `pack <map> --script <folder> -o <output> --protect [--source-map <file>]` | 같은 일을 보호된 맵으로(7장) |
 | `pack <map> --script <folder> -o <output> --compatibility <mark>` | 같은 일을 호환성 표시 `enhanced-only`, `compatible`, `auto` 중 하나로(9장) |
 | `unpack <map> -o <folder>` | 맵의 스크립트 패키지를 없거나 빈 폴더에 씀 |
 | `trace <source map> --at <script>:<line>` | 보호된 스크립트의 줄에 해당하는 원래 줄을 출력 |
@@ -109,10 +117,9 @@ SC4J.bat tool scr-enhanced script <command> [arguments]
 `run`의 옵션:
 
 - 옵션이 없으면 `run`은 맵 설정 사용 게임을 시작합니다. `--melee`는 무작위 종족 컴퓨터 하나와 하는 밀리 게임을 시작합니다.
-- `--lan`은 게임을 UDP 6118 포트의 LAN 게임으로 열고 로비에서 저절로 시작하므로, 멀티플레이 게임의 규칙으로 진행됩니다(`game.settings.isMultiplayer()`, 일시 정지, 치트, 저장).
+- `--lan`은 게임을 UDP 6118 포트의 LAN 게임으로 열고 로비에서 저절로 시작하므로, 멀티플레이 게임의 규칙으로 진행됩니다(`game.settings.isMultiplayer()`, 일시 정지, 치트, 저장). 네트워크 권한이 필요합니다. 런처에서 항상 허용하거나, 모드 id 앞에 `--allow network`를 적으세요.
 - `--watch`는 폴더가 바뀌면 다시 넣습니다. 바뀐 내용은 맵을 다시 시작하면 불러옵니다.
-- `--inspect`를 주면 DevTools로 스크립트를 디버그할 수 있습니다(3.8절). `run`은 `--inspect`와 `--lan`을 함께 주면 거부합니다.
-- `--install`은 다른 SC4J 설치본을 지정합니다.
+- `--inspect`를 주면 DevTools로 스크립트를 디버그할 수 있습니다(3.8절). `run`은 `--inspect`와 `--lan`을 함께 받지 않습니다.
 
 맵 복사본은 `<install>/userdata/mods/scr-enhanced/script-run/`에 놓이고 원본 맵은 그대로입니다. 게임이 끝나도 클라이언트는 열려 있고, 명령은 클라이언트가 닫히면 끝납니다.
 
@@ -128,7 +135,7 @@ SC4J.bat tool scr-enhanced script <command> [arguments]
 ./gradlew runScriptTool --args="init my-map"
 ```
 
-- `run`은 `--install`이 다른 설치본을 지정하지 않으면 `installMod`가 쓰는 설치본의 SC:R Enhanced를 시작합니다. 먼저 `installMod`를 실행하세요.
+- 도구는 `installMod`가 쓰는 설치본의 설정과 파일을 쓰고, 설치본이 없으면 `build/sc4j-run`의 것을 씁니다. 모든 권한을 가집니다.
 - SC4J 엔진 체크아웃으로 빌드하면 스크립트 호스트 네이티브를 이 플랫폼용 wasmtime 50.0.3 C API 릴리즈를 압축 해제한 폴더에서 만듭니다. `-Psc4j.wasmtime.dir=<폴더>`나 환경 변수 `SC4J_WASMTIME_DIR`로 그 폴더를 지정합니다. 네이티브가 없으면 `runScriptTool`이 실패합니다.
 
 ### 3.3 스크립트 폴더
@@ -190,7 +197,7 @@ function onStart() {
 스크립트를 TypeScript로 쓰고 `tsc`로 컴파일할 수 있습니다(TypeScript 5.9로 확인). 맵에는 컴파일한 JavaScript만 들어갑니다.
 
 ```powershell
-SC4J.bat tool scr-enhanced script init my-map --ts
+SC4J.bat tool scr-enhanced init my-map --ts
 ```
 
 ```text
@@ -232,8 +239,8 @@ my-map/                 TypeScript 프로젝트
 
 ```powershell
 tsc -p my-map
-SC4J.bat tool scr-enhanced script check my-map/script
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map/script -o Out.scx
+SC4J.bat tool scr-enhanced check my-map/script
+SC4J.bat tool scr-enhanced pack Map.scx --script my-map/script -o Out.sce
 ```
 
 `tsc -w -p my-map`을 `run Map.scx --script my-map/script --watch`와 함께 쓰면 컴파일할 때마다 맵을 다시 시작할 때 불러옵니다. `--protect`도 출력에 그대로 쓸 수 있습니다.
@@ -287,10 +294,10 @@ target ES5에서 되는 것(tsc가 각 파일에 도우미 함수를 넣습니�
 
 Chrome이나 Edge의 DevTools로 실행 중인 게임의 스크립트를 디버그할 수 있습니다. 자동 완성, 객체 미리 보기, 스크립트 로그가 있는 콘솔, Sources 패널의 스크립트, 중단점과 단계 실행입니다.
 
-DevTools는 `run`이 `--inspect`로 게임을 시작할 때만 켜집니다. 포트는 9339이고, `--inspect=<port>`로 다른 포트를 고릅니다.
+DevTools는 `run`이 게임을 `--inspect`로 시작할 때만 켜집니다. 포트는 9339이고 `--inspect=<port>`로 바꿀 수 있습니다. 이 컴퓨터에서만 접속할 수 있습니다.
 
 ```powershell
-SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
+SC4J.bat tool scr-enhanced run Map.scx --script my-map --inspect
 ```
 
 - `--inspect`를 주면 싱글 플레이 게임과 리플레이의 스크립트는 디버거가 있는 QuickJS 디버그 빌드에서 실행됩니다. 그 밖에는 일반 빌드에서 실행되고, 멀티플레이 게임은 항상 일반 빌드입니다.
@@ -1072,7 +1079,7 @@ function onLocalKeyDown(event) {
 ## 7. 맵 보호
 
 ```powershell
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx --protect
+SC4J.bat tool scr-enhanced pack Map.scx --script my-map -o Protected.sce --protect --source-map Protected.json
 ```
 
 `--protect`가 하는 일:
@@ -1080,8 +1087,8 @@ SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx 
 - 스크립트마다 주석과 불필요한 공백을 없애고, 함수와 블록 안에서 선언한 이름을 짧은 이름으로 바꿉니다. 스크립트는 원본과 똑같이 실행됩니다.
 - 보호된 스크립트의 각 줄은 원본의 한 줄에서 나오므로 오류 줄을 되짚을 수 있습니다.
 - 맵에 보호 표시를 하고, 그 맵으로 한 게임의 리플레이도 표시를 유지합니다. `unpack`은 보호된 맵을 거부합니다.
-- 소스 맵 `Protected.scx.sourcemap.json`을 출력 파일 옆에 씁니다. 맵에는 들어가지 않습니다. 직접 보관하세요.
-- TypeScript는 스크립트의 tsc 소스 맵도 없앱니다. 대신 출력 파일 옆의 소스 맵이 TypeScript 줄을 담습니다.
+- `--source-map <file>`을 주면 `trace`에 필요한 소스 맵을 파일에 씁니다. 맵에는 들어가지 않으니 직접 보관하세요. 이 옵션이 없으면 소스 맵을 쓰지 않고, 오류 줄을 되짚을 수 없습니다.
+- TypeScript는 스크립트의 tsc 소스 맵도 없앱니다. 대신 `--source-map`의 소스 맵이 TypeScript 줄을 담습니다.
 
 하지 않는 일:
 
@@ -1091,9 +1098,11 @@ SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.scx 
 보호된 맵의 오류는 소스 맵으로 위치를 되짚습니다.
 
 ```powershell
-SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --at main.js:3
-SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --log sc4j.log
+SC4J.bat tool scr-enhanced trace Protected.json --at main.js:3
+SC4J.bat tool scr-enhanced trace Protected.json --log sc4j.log
 ```
+
+`trace`는 SC4J 폴더 안에 있는 SC:R Enhanced 로그를 읽을 수 없습니다. `<install>/userdata/logs/scr-enhanced/sc4j.log`를 먼저 다른 폴더로 복사하고 그 복사본을 적으세요.
 
 `trace`는 `main.js:5`처럼 원래 위치를 출력합니다. TypeScript는 `src/main.ts:12`처럼 TypeScript 파일과 줄을, tsc가 스스로 넣은 줄은 컴파일한 줄을 출력합니다.
 
@@ -1112,7 +1121,7 @@ SC4J.bat tool scr-enhanced script trace Protected.scx.sourcemap.json --log sc4j.
 - 스크립트 버튼: 게임마다 최대 256개.
 - 직접 만드는 타입: 게임마다 이미지 타입 256개, 스프라이트 타입 256개, 플링기 타입 128개. 시트의 캔버스는 가로세로 최대 255 맵 픽셀, 그림은 가로세로 최대 4096 픽셀, 맵의 시트로 만든 그래픽은 합쳐서 최대 256 MiB입니다. 그래픽이 보여 주는 서로 다른 프레임마다 텍셀 하나, 레이어 하나당 1바이트로 세고, 어떤 그래픽도 보여 주지 않는 프레임은 세지 않습니다.
 - 효과는 마법과 먼지도 쓰는 스프라이트, 이미지, 효과 슬롯을 차지합니다. 가득 차면 `createEffect`는 `null`을 돌려줍니다.
-- 저장된 게임: 스크립트가 시작된 뒤에는 게임을 저장할 수 있습니다. 저장 파일은 스크립트와 그 상태를 담고 리소스는 담지 않습니다. 불러올 때는 게임을 했던 맵 파일이나 `<install>/userdata/mods/scr-enhanced/maps/`의 맵에서 리소스를 읽습니다. 저장 파일은 같은 버전의 SC:R Enhanced와 SC4J에서만 불러오며, 스타크래프트: 리마스터와 SC:R 모드는 불러오지 않습니다. 불러온 게임의 리플레이는 시작한 저장 파일을 담으므로, 그 저장 파일을 불러올 수 있는 곳에서만 재생됩니다.
+- 저장된 게임: 스크립트가 시작된 뒤에는 게임을 저장할 수 있습니다. 저장 파일은 스크립트와 그 상태를 담고 리소스는 담지 않습니다. 불러올 때는 게임을 했던 맵 파일(모드가 읽을 수 있을 때)이나 `<install>/userdata/mods/scr-enhanced/maps/`의 맵에서 리소스를 읽습니다. 저장 파일은 같은 버전의 SC:R Enhanced와 SC4J에서만 불러오며, 스타크래프트: 리마스터와 SC:R 모드는 불러오지 않습니다. 불러온 게임의 리플레이는 시작한 저장 파일을 담으므로, 그 저장 파일을 불러올 수 있는 곳에서만 재생됩니다.
 - 시작 유닛: 스타크래프트: 리마스터와 같이, 맵 설정 사용(Use Map Settings) 게임은 트리거가 있든 없든 맵에서 종족이 User Selectable인 플레이어에게 본진 건물과 일꾼 넷을 주고, 그 플레이어의 미리 놓인 유닛은 중립 유닛만 남깁니다. 맵에서 종족을 정해 두거나 `onStart`에서 유닛을 지우세요.
 
 ## 9. 맵 호환성
@@ -1139,6 +1148,6 @@ The map is enhanced-only: the scripts change the game.
 - 다음은 판단할 수 없으므로 경고하고 `enhanced-only`를 고릅니다. 게임을 바꾸지 않는 선언에도 있는 이름(`set` 등)을 타입을 모르는 값에서 쓸 때, 게임플레이 멤버가 있는 객체의 계산된 멤버 `value[key]`, 타입을 모르는 값의 계산된 멤버 호출, `with`, 파싱되지 않는 스크립트.
 - 검사가 틀리면 표시를 직접 정하세요. 스크립트가 게임을 바꾸는 것으로 보이는데 `compatible`로 표시한 맵에는 경고가 나옵니다.
 
-출력 파일은 표시의 확장자를 받습니다. `enhanced-only` 맵은 `-o` 끝의 `.scm`, `.scx`, `.sce`를 `.sce`로 바꾸고, 확장자가 없는 이름에는 `.sce`를 붙입니다. `compatible` 맵은 `-o`의 `.scm` 또는 `.scx`를 유지하고, 없으면 입력 맵의 것을, 그것도 없으면 시나리오 버전에 맞는 것을 씁니다.
+출력 파일의 이름은 표시에 맞아야 합니다. `enhanced-only` 맵은 `.sce`로, `compatible` 맵은 `.scm`이나 `.scx`로 끝나야 합니다. 맞지 않으면 `pack`은 아무것도 쓰지 않고 필요한 확장자를 알려 줍니다.
 
 다루지 않는 경우: `.sce` 맵의 LAN 게임에 참가하는 스타크래프트: 리마스터나 SC:R 모드의 클라이언트, 이름을 바꾼 파일, 표시를 남기지 않는 리플레이.

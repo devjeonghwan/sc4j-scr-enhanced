@@ -423,7 +423,7 @@ public final class ScriptRuntime implements AutoCloseable {
      * Reads the record argument of a host function: an object of {@code null}, boolean, number and string values.
      */
     private static @NotNull Map<String, Object> readRecord(@NotNull ScriptCall call) throws ScriptException {
-        if (!(call.getPlainValue(0) instanceof Map<?, ?> values)) {
+        if (!(call.findPlainValue(0) instanceof Map<?, ?> values)) {
             throw new ScriptException(ScriptErrorType.TYPE_ERROR, "A record is no object.");
         }
 
@@ -1361,7 +1361,7 @@ public final class ScriptRuntime implements AutoCloseable {
             return null;
         });
         functions.define("sc4j.setDecisionHooks", 1, call -> {
-            this.hookedDecisions = call.isUndefined(0) ? null : readHookedDecisions(call.getPlainValue(0));
+            this.hookedDecisions = call.isUndefined(0) ? null : readHookedDecisions(call.findPlainValue(0));
 
             return null;
         });
@@ -1411,7 +1411,7 @@ public final class ScriptRuntime implements AutoCloseable {
             } catch (ScriptBudgetException | ScriptTrapException | ScriptMemoryException exception) {
                 throw exception;
             } catch (ScriptException exception) {
-                this.writeFailure(guardedCall.callName, guardedCall.moduleName, exception.getMessage(), exception.getScriptStack());
+                this.writeFailure(guardedCall.callName, guardedCall.moduleName, exception.getMessage(), exception.findScriptStack());
             }
         }
     }
@@ -1571,7 +1571,7 @@ public final class ScriptRuntime implements AutoCloseable {
         } catch (ScriptTrapException exception) {
             this.handleTrap(exception);
         } catch (ScriptException exception) {
-            this.writeFailure(callName, null, exception.getMessage(), exception.getScriptStack());
+            this.writeFailure(callName, null, exception.getMessage(), exception.findScriptStack());
         } finally {
             this.callDepth = 0;
 
@@ -1592,7 +1592,7 @@ public final class ScriptRuntime implements AutoCloseable {
         } catch (ScriptBudgetException | ScriptTrapException | ScriptMemoryException exception) {
             return false;
         } catch (ScriptException exception) {
-            this.writeFailure(callName, null, exception.getMessage(), exception.getScriptStack());
+            this.writeFailure(callName, null, exception.getMessage(), exception.findScriptStack());
 
             return false;
         } finally {
@@ -1626,7 +1626,7 @@ public final class ScriptRuntime implements AutoCloseable {
         this.overran = true;
 
         this.resetCalls();
-        this.writeFailure(guardedCall.callName, guardedCall.moduleName, exception.getMessage(), exception.getScriptStack());
+        this.writeFailure(guardedCall.callName, guardedCall.moduleName, exception.getMessage(), exception.findScriptStack());
     }
 
     /**

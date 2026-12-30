@@ -3,17 +3,15 @@ package org.fogofwarlabs.sc4j.screnhanced.graphics;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.Picture;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.PixelStorage;
+import org.fogofwarlabs.sc4j.engine.resource.graphics.PngCodec;
 import org.fogofwarlabs.sc4j.scr.data.format.image.DdsFile;
 import org.jetbrains.annotations.NotNull;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
 /**
- * Reads the pictures a map script draws: a PNG file, decoded by the JDK's image reader, or a DDS file in a format the game's DDS reader decodes
- * ({@link DdsFile}). The picture has straight-alpha colours; a picture without alpha is opaque.
+ * Reads the pictures a map script draws: a PNG file, decoded by the engine ({@link PngCodec}), or a DDS file in a format the game's DDS reader
+ * decodes ({@link DdsFile}). The picture has straight-alpha colours; a picture without alpha is opaque.
  */
 public final class PictureFileUtils {
     /**
@@ -66,17 +64,11 @@ public final class PictureFileUtils {
     }
 
     private static @NotNull Picture readPng(byte @NotNull [] content, @NotNull String name) throws IOException {
-        BufferedImage image = ImageIO.read(new ByteArrayInputStream(content));
-
-        if (image == null || image.getWidth() < 1 || image.getHeight() < 1) {
-            throw Exceptions.newIOException("The PNG {0} cannot be decoded.", name);
+        try {
+            return new Picture(new PngCodec().read(content));
+        } catch (IOException exception) {
+            throw Exceptions.newIOException(exception, "The PNG {0} cannot be decoded.", name);
         }
-
-        int width = image.getWidth();
-        int height = image.getHeight();
-        int[] colors = image.getRGB(0, 0, width, height, null, 0, width);
-
-        return new Picture(PixelStorage.ofRgba(width, height, colors));
     }
 
     private static @NotNull Picture readDds(byte @NotNull [] content, @NotNull String name) throws IOException {

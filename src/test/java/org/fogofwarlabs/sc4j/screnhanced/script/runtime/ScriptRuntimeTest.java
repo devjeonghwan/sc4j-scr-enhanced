@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
+import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.screnhanced.script.*;
 import org.fogofwarlabs.sc4j.screnhanced.script.input.ScriptLocalInput;
 import org.jetbrains.annotations.NotNull;
@@ -1268,9 +1269,9 @@ final class ScriptRuntimeTest {
         );
         Path template = folder.resolve("template");
 
-        ScriptProjectUtils.writeProject(template);
+        ScriptProjectUtils.writeProject(LocalFolder.of(template));
 
-        for (ScriptPackage scriptPackage : List.of(modules, classes, ScriptPackage.readFolder(template))) {
+        for (ScriptPackage scriptPackage : List.of(modules, classes, ScriptPackage.readFolder(LocalFolder.of(template)))) {
             ScriptSourceMap sourceMap = new ScriptSourceMap();
             ScriptPackage protectedPackage = ScriptProtector.protectPackage(scriptPackage, sourceMap);
             List<String> lines = ScriptRuntimeScenario.run(scriptPackage, ScriptRuntimeScenario.SEED, PROTECTED_RUN_FRAMES);
