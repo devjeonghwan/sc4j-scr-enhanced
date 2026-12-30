@@ -1,6 +1,10 @@
 package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
+import org.fogofwarlabs.sc4j.screnhanced.script.tool.ScriptPackTool;
+import org.fogofwarlabs.sc4j.screnhanced.script.tool.ScriptTool;
+import org.fogofwarlabs.sc4j.screnhanced.script.tool.ScriptUnpackTool;
+import org.fogofwarlabs.sc4j.screnhanced.script.tool.TestScriptToolUtils;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -17,8 +21,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Tests the compatibility mark of {@link ScriptTool}'s {@code pack}: the mark of the option, the manifest or the scan, and the extension of the
- * written map, {@value ScriptCompatibility#ENHANCED_MAP_EXTENSION} for a map that needs SC:R Enhanced; and that {@code unpack} takes such a map.
+ * Tests the compatibility mark of {@link ScriptPackTool}: the mark of the option, the manifest or the scan, and the extension of the written
+ * map, {@value ScriptCompatibility#ENHANCED_MAP_EXTENSION} for a map that needs SC:R Enhanced; and that {@link ScriptUnpackTool} takes such a
+ * map.
  */
 final class ScriptCompatibilityTest {
     private static final byte @NotNull [] EXPANSION_VERSION_PAYLOAD = {(byte) 0xCD, 0x00};
@@ -76,12 +81,12 @@ final class ScriptCompatibilityTest {
 
     private static int runPack(@NotNull OutputStream lines, @NotNull OutputStream errors, @NotNull Path map, @NotNull Path scriptFolder,
                                @NotNull Path output, @NotNull String @NotNull [] options) {
-        List<String> arguments = new ArrayList<>(List.of(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+        List<String> arguments = new ArrayList<>(List.of(map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
                                                          ScriptTool.OUTPUT_OPTION, output.toString()));
 
         arguments.addAll(List.of(options));
 
-        return TestScriptToolUtils.run(lines, errors, arguments.toArray(String[]::new));
+        return TestScriptToolUtils.run(new ScriptPackTool(), lines, errors, arguments.toArray(String[]::new));
     }
 
 
@@ -116,8 +121,8 @@ final class ScriptCompatibilityTest {
         Assertions.assertTrue(manifestLines.contains("Warning: the scripts may change the game (main.js:2: Player.setMinerals)"), manifestLines);
 
         pack(map, enhancedFolder, folder.resolve("Second.sce"));
-        pack(map, enhancedFolder, folder.resolve("Third.scx"), ScriptTool.COMPATIBILITY_OPTION, ScriptCompatibility.AUTO.getName());
-        pack(map, compatibleFolder, folder.resolve("Fourth.sce"), ScriptTool.COMPATIBILITY_OPTION, ScriptCompatibility.ENHANCED_ONLY.getName());
+        pack(map, enhancedFolder, folder.resolve("Third.scx"), ScriptPackTool.COMPATIBILITY_OPTION, ScriptCompatibility.AUTO.getName());
+        pack(map, compatibleFolder, folder.resolve("Fourth.sce"), ScriptPackTool.COMPATIBILITY_OPTION, ScriptCompatibility.ENHANCED_ONLY.getName());
     }
 
     @Test
@@ -149,7 +154,7 @@ final class ScriptCompatibilityTest {
         Path scriptFolder = writeFolder(folder, "", DISPLAY_SCRIPT);
 
         packRefused(map, badManifestFolder, folder.resolve("Out.scx"));
-        packRefused(map, scriptFolder, folder.resolve("Out.scx"), ScriptTool.COMPATIBILITY_OPTION, "maybe");
+        packRefused(map, scriptFolder, folder.resolve("Out.scx"), ScriptPackTool.COMPATIBILITY_OPTION, "maybe");
     }
 
     @Test
@@ -160,8 +165,8 @@ final class ScriptCompatibilityTest {
 
         pack(map, scriptFolder, folder.resolve("Packed.sce"));
 
-        Assertions.assertEquals(0, TestScriptToolUtils.run(OutputStream.nullOutputStream(), OutputStream.nullOutputStream(),
-                                                           ScriptTool.UNPACK_COMMAND, folder.resolve("Packed.sce").toString(),
+        Assertions.assertEquals(0, TestScriptToolUtils.run(new ScriptUnpackTool(), OutputStream.nullOutputStream(), OutputStream.nullOutputStream(),
+                                                           folder.resolve("Packed.sce").toString(),
                                                            ScriptTool.OUTPUT_OPTION, unpackedFolder.toString()));
         Assertions.assertEquals(ScriptMapScenario.readFolder(scriptFolder), ScriptMapScenario.readFolder(unpackedFolder));
     }

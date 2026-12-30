@@ -6,6 +6,9 @@ import org.fogofwarlabs.sc4j.engine.mod.RuntimeStarter;
 import org.fogofwarlabs.sc4j.engine.mod.StartedRuntime;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
 import org.fogofwarlabs.sc4j.screnhanced.TestModContextUtils;
+import org.fogofwarlabs.sc4j.screnhanced.script.tool.ScriptRunTool;
+import org.fogofwarlabs.sc4j.screnhanced.script.tool.ScriptTool;
+import org.fogofwarlabs.sc4j.screnhanced.script.tool.TestScriptToolUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
@@ -98,8 +101,8 @@ final class ScriptRunnerTest {
     }
 
     private static int runTool(@NotNull Path folder, @NotNull RuntimeStarter starter, @NotNull String @NotNull ... arguments) {
-        return TestScriptToolUtils.run(TestModContextUtils.create(folder.resolve("storage"), starter, arguments), OutputStream.nullOutputStream(),
-                                       OutputStream.nullOutputStream());
+        return TestScriptToolUtils.run(new ScriptRunTool(), TestModContextUtils.create(folder.resolve("storage"), starter, arguments),
+                                       OutputStream.nullOutputStream(), OutputStream.nullOutputStream());
     }
 
     private static @NotNull Path writeMap(@NotNull Path folder) throws IOException {
@@ -192,14 +195,14 @@ final class ScriptRunnerTest {
 
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
 
-        Assertions.assertEquals(0, runTool(folder, starter, ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
-                                           ScriptTool.WATCH_OPTION));
+        Assertions.assertEquals(0, runTool(folder, starter, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+                                           ScriptRunTool.WATCH_OPTION));
         Assertions.assertTrue(Files.isRegularFile(packedMap));
-        Assertions.assertEquals(0, runTool(folder, starter, ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
-                                           ScriptTool.MELEE_OPTION));
+        Assertions.assertEquals(0, runTool(folder, starter, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+                                           ScriptRunTool.MELEE_OPTION));
         Assertions.assertEquals(List.of(List.of("--ums", packedMap.toAbsolutePath().toString()),
                                         List.of("--melee", packedMap.toAbsolutePath().toString(), "--computer", "random")), starter.runs);
-        Assertions.assertEquals(1, runTool(folder, new RecordingStarter(1), ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
+        Assertions.assertEquals(1, runTool(folder, new RecordingStarter(1), map.toString(), ScriptTool.SCRIPT_OPTION,
                                            scriptFolder.toString()));
     }
 
@@ -213,12 +216,13 @@ final class ScriptRunnerTest {
         ScriptMapScenario.writeFolder(folder.resolve("script"), SCRIPT_FOLDER);
 
         for (String option : List.of("--inspect", "--inspect=9400")) {
-            Assertions.assertEquals(0, runTool(folder, starter, ScriptTool.RUN_COMMAND, map, ScriptTool.SCRIPT_OPTION, scriptFolder, option));
+            Assertions.assertEquals(0, runTool(folder, starter, map, ScriptTool.SCRIPT_OPTION, scriptFolder, option));
         }
 
-        for (String option : List.of("--inspect=0", "--inspect=65536", "--inspect=x", ScriptTool.LAN_OPTION)) {
-            Assertions.assertEquals(1, runTool(folder, starter, ScriptTool.RUN_COMMAND, map, ScriptTool.SCRIPT_OPTION, scriptFolder,
-                                               option.equals(ScriptTool.LAN_OPTION) ? ScriptTool.INSPECT_OPTION : ScriptTool.WATCH_OPTION, option),
+        for (String option : List.of("--inspect=0", "--inspect=65536", "--inspect=x", ScriptRunTool.LAN_OPTION)) {
+            Assertions.assertEquals(1, runTool(folder, starter, map, ScriptTool.SCRIPT_OPTION, scriptFolder,
+                                               option.equals(ScriptRunTool.LAN_OPTION) ? ScriptRunTool.INSPECT_OPTION : ScriptRunTool.WATCH_OPTION,
+                                               option),
                                     option);
         }
 
@@ -235,7 +239,7 @@ final class ScriptRunnerTest {
 
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
 
-        Assertions.assertEquals(0, runTool(folder, starter, ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
+        Assertions.assertEquals(0, runTool(folder, starter, map.toString(), ScriptTool.SCRIPT_OPTION,
                                            scriptFolder.toString()));
         Assertions.assertNotNull(readPackedPackage(packedMap));
         Assertions.assertEquals(List.of(List.of("--ums", packedMap.toAbsolutePath().toString())), starter.runs);

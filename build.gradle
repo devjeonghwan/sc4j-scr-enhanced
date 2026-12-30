@@ -30,7 +30,7 @@ def overlayBase = file('overlay-base')
 def cloneRoot = layout.buildDirectory.dir('clone')
 // The script runtime runs on the engine's script host, whose natives of this platform (the wasmtime library and the precompiled QuickJS build)
 // the mod plugin stages for run and the tests (prepareScriptNatives). An engine checkout builds them from the extracted wasmtime C API release
-// named by the Gradle property sc4j.wasmtime.dir or the environment variable SC4J_WASMTIME_DIR. The tests and the script tool fail without them.
+// named by the Gradle property sc4j.wasmtime.dir or the environment variable SC4J_WASMTIME_DIR. The tests and the script tools fail without them.
 def prepareScriptNatives = tasks.named('prepareScriptNatives', Sync)
 def scriptNativesFolder = prepareScriptNatives.map { task -> task.destinationDir }
 def checkScriptNatives = { Task task ->
@@ -206,14 +206,14 @@ tasks.named('processModResources') {
     dependsOn cloneScrMod
 }
 
-// The script tool (ScriptTool) as the tool "script" of the mod jar in the engine runtime of the task run, relative paths from the repository
-// root: --args="init <folder> [--ts]", "check <folder>", "pack <map> --script <folder> -o <output> [--protect [--source-map <file>]]
-// [--compatibility enhanced-only|compatible|auto]", "unpack <map> -o <folder>", "trace <source map> --at <script>:<line>",
-// "trace <source map> --log <file>" or "run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]]". The
-// tool uses the settings and the files of the install that installMod uses (sc4jMod.install), or of build/sc4j-run without one, and may do
-// everything (--allow all).
+// A script tool of the mod jar (package org.fogofwarlabs.sc4j.screnhanced.script.tool) in the engine runtime of the task run, relative paths
+// from the repository root. The first word of --args is the id of the tool: --args="init <folder> [--ts]", "check <folder>",
+// "pack <map> --script <folder> -o <output> [--protect [--source-map <file>]] [--compatibility enhanced-only|compatible|auto]",
+// "unpack <map> -o <folder>", "trace <source map> --at <script>:<line>", "trace <source map> --log <file>" or
+// "run <map> --script <folder> [--melee] [--lan] [--watch] [--inspect[=<port>]]". The tool uses the settings and the files of the install that
+// installMod uses (sc4jMod.install), or of build/sc4j-run without one, and may do everything (--allow all).
 tasks.register('runScriptTool', JavaExec) {
-    description = 'Runs the script tool: init, check, pack, unpack, trace or run (--args passes the command).'
+    description = 'Runs a script tool: init, check, pack, unpack, trace or run (--args passes the command).'
     group = 'sc4j'
     dependsOn 'prepareRun', prepareScriptNatives
     def runtime = tasks.named('run', JavaExec).get()
@@ -228,8 +228,11 @@ tasks.register('runScriptTool', JavaExec) {
     systemProperties runtime.systemProperties.findAll { property -> property.key != 'java.io.tmpdir' }
     checkScriptNatives(it)
     doFirst {
+        if (args.isEmpty()) {
+            throw new GradleException('runScriptTool needs a command: --args="init|check|pack|unpack|trace|run <arguments>".')
+        }
         def folder = install.isPresent() && install.get().asFile.isDirectory() ? install.get().asFile : runFolder.get().asFile
-        args = ['--mod', jarFile.get().asFile.absolutePath, '--install', folder.absolutePath, '--allow', 'all', '--tool', 'script', '--'] + args
+        args = ['--mod', jarFile.get().asFile.absolutePath, '--install', folder.absolutePath, '--allow', 'all', '--tool', args.first(), '--'] + args.tail()
     }
 }
 

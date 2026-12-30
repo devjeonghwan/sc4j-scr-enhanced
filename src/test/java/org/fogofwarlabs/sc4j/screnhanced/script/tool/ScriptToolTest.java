@@ -1,7 +1,8 @@
-package org.fogofwarlabs.sc4j.screnhanced.script;
+package org.fogofwarlabs.sc4j.screnhanced.script.tool;
 
 import org.fogofwarlabs.sc4j.base.json.JsonReader;
 import org.fogofwarlabs.sc4j.scr.data.format.chk.ChkFile;
+import org.fogofwarlabs.sc4j.screnhanced.script.*;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Tests the init, pack, unpack and trace commands of {@link ScriptTool} on plain, protected and compiled TypeScript scripts.
+ * Tests the script tools ({@link ScriptTool}) that write files or trace locations on plain, protected and compiled TypeScript scripts, and the
+ * failures of wrong arguments.
  */
 final class ScriptToolTest {
     private static final byte @NotNull [] VERSION_PAYLOAD = {(byte) 0xCD, 0x00};
@@ -56,12 +58,13 @@ final class ScriptToolTest {
             "resources/notes.ts", "Kept as a resource."
     );
 
-    private static int runTool(@NotNull String @NotNull ... arguments) {
-        return runTool(new ByteArrayOutputStream(), new ByteArrayOutputStream(), arguments);
+    private static int runTool(@NotNull ScriptTool tool, @NotNull String @NotNull ... arguments) {
+        return runTool(tool, new ByteArrayOutputStream(), new ByteArrayOutputStream(), arguments);
     }
 
-    private static int runTool(@NotNull ByteArrayOutputStream output, @NotNull ByteArrayOutputStream errors, @NotNull String @NotNull ... arguments) {
-        return TestScriptToolUtils.run(output, errors, arguments);
+    private static int runTool(@NotNull ScriptTool tool, @NotNull ByteArrayOutputStream output, @NotNull ByteArrayOutputStream errors,
+                               @NotNull String @NotNull ... arguments) {
+        return TestScriptToolUtils.run(tool, output, errors, arguments);
     }
 
     private static @NotNull Path writeMap(@NotNull Path folder) throws IOException {
@@ -82,9 +85,9 @@ final class ScriptToolTest {
 
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
 
-        Assertions.assertEquals(0, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+        Assertions.assertEquals(0, runTool(new ScriptPackTool(), map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
                                            ScriptTool.OUTPUT_OPTION, packedMap.toString()));
-        Assertions.assertEquals(0, runTool(ScriptTool.UNPACK_COMMAND, packedMap.toString(), ScriptTool.OUTPUT_OPTION, unpackedFolder.toString()));
+        Assertions.assertEquals(0, runTool(new ScriptUnpackTool(), packedMap.toString(), ScriptTool.OUTPUT_OPTION, unpackedFolder.toString()));
         Assertions.assertEquals(ScriptMapScenario.readFolder(scriptFolder), ScriptMapScenario.readFolder(unpackedFolder));
     }
 
@@ -92,7 +95,7 @@ final class ScriptToolTest {
     void unpack_should_fail_when_the_map_has_no_script_package(@TempDir @NotNull Path folder) throws IOException {
         Path map = writeMap(folder);
 
-        Assertions.assertEquals(1, runTool(ScriptTool.UNPACK_COMMAND, map.toString(), ScriptTool.OUTPUT_OPTION, folder.resolve("out").toString()));
+        Assertions.assertEquals(1, runTool(new ScriptUnpackTool(), map.toString(), ScriptTool.OUTPUT_OPTION, folder.resolve("out").toString()));
         Assertions.assertFalse(Files.exists(folder.resolve("out")));
     }
 
@@ -104,9 +107,9 @@ final class ScriptToolTest {
 
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
 
-        Assertions.assertEquals(0, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+        Assertions.assertEquals(0, runTool(new ScriptPackTool(), map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
                                            ScriptTool.OUTPUT_OPTION, packedMap.toString()));
-        Assertions.assertEquals(1, runTool(ScriptTool.UNPACK_COMMAND, packedMap.toString(), ScriptTool.OUTPUT_OPTION, scriptFolder.toString()));
+        Assertions.assertEquals(1, runTool(new ScriptUnpackTool(), packedMap.toString(), ScriptTool.OUTPUT_OPTION, scriptFolder.toString()));
     }
 
     @Test
@@ -119,9 +122,9 @@ final class ScriptToolTest {
 
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
 
-        Assertions.assertEquals(0, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
-                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION,
-                                           ScriptTool.SOURCE_MAP_OPTION, folder.resolve(SOURCE_MAP_NAME).toString()));
+        Assertions.assertEquals(0, runTool(new ScriptPackTool(), map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptPackTool.PROTECT_OPTION,
+                                           ScriptPackTool.SOURCE_MAP_OPTION, folder.resolve(SOURCE_MAP_NAME).toString()));
 
         ScriptTrailer trailer = ScriptStorageUtils.readTrailer(Files.readAllBytes(packedMap), packedMap.toString());
 
@@ -131,7 +134,7 @@ final class ScriptToolTest {
                                 new String(trailer.getScripts().getScripts().get("main.js"), StandardCharsets.UTF_8));
         Assertions.assertEquals(2, trailer.getResources().getEntries().size());
         Assertions.assertTrue(Files.isRegularFile(folder.resolve(SOURCE_MAP_NAME)));
-        Assertions.assertEquals(1, runTool(new ByteArrayOutputStream(), errors, ScriptTool.UNPACK_COMMAND, packedMap.toString(),
+        Assertions.assertEquals(1, runTool(new ScriptUnpackTool(), new ByteArrayOutputStream(), errors, packedMap.toString(),
                                            ScriptTool.OUTPUT_OPTION, unpackedFolder.toString()));
         Assertions.assertTrue(errors.toString(StandardCharsets.UTF_8).contains("is protected"), errors.toString(StandardCharsets.UTF_8));
         Assertions.assertFalse(Files.exists(unpackedFolder));
@@ -148,8 +151,8 @@ final class ScriptToolTest {
         ScriptMapScenario.writeFolder(scriptFolder, SCRIPT_FOLDER);
         Files.createDirectory(packedFolder);
 
-        Assertions.assertEquals(0, runTool(output, new ByteArrayOutputStream(), ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
-                                           scriptFolder.toString(), ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION));
+        Assertions.assertEquals(0, runTool(new ScriptPackTool(), output, new ByteArrayOutputStream(), map.toString(), ScriptTool.SCRIPT_OPTION,
+                                           scriptFolder.toString(), ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptPackTool.PROTECT_OPTION));
 
         ScriptTrailer trailer = ScriptStorageUtils.readTrailer(Files.readAllBytes(packedMap), packedMap.toString());
 
@@ -175,23 +178,23 @@ final class ScriptToolTest {
         Files.writeString(log, "ERROR main.js: onStart failed: TypeError: Cannot read property \"value\" from null (main.js:3)\n",
                           StandardCharsets.UTF_8);
 
-        Assertions.assertEquals(0, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
-                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION,
-                                           ScriptTool.SOURCE_MAP_OPTION, folder.resolve(SOURCE_MAP_NAME).toString()));
+        Assertions.assertEquals(0, runTool(new ScriptPackTool(), map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptPackTool.PROTECT_OPTION,
+                                           ScriptPackTool.SOURCE_MAP_OPTION, folder.resolve(SOURCE_MAP_NAME).toString()));
 
         String sourceMap = folder.resolve(SOURCE_MAP_NAME).toString();
 
-        Assertions.assertEquals(0, runTool(location, new ByteArrayOutputStream(), ScriptTool.TRACE_COMMAND, sourceMap, ScriptTool.AT_OPTION,
+        Assertions.assertEquals(0, runTool(new ScriptTraceTool(), location, new ByteArrayOutputStream(), sourceMap, ScriptTraceTool.AT_OPTION,
                                            "main.js:3"));
-        Assertions.assertEquals(0, runTool(translatedLog, new ByteArrayOutputStream(), ScriptTool.TRACE_COMMAND, sourceMap, ScriptTool.LOG_OPTION,
+        Assertions.assertEquals(0, runTool(new ScriptTraceTool(), translatedLog, new ByteArrayOutputStream(), sourceMap, ScriptTraceTool.LOG_OPTION,
                                            log.toString()));
         Assertions.assertEquals("main.js:5", location.toString(StandardCharsets.UTF_8).strip());
         Assertions.assertEquals("ERROR main.js: onStart failed: TypeError: Cannot read property \"value\" from null (main.js:5)\n",
                                 translatedLog.toString(StandardCharsets.UTF_8));
-        Assertions.assertEquals(1, runTool(ScriptTool.TRACE_COMMAND, sourceMap, ScriptTool.AT_OPTION, "main.js:99"));
-        Assertions.assertEquals(1, runTool(ScriptTool.TRACE_COMMAND, sourceMap, ScriptTool.AT_OPTION, "main.js"));
-        Assertions.assertEquals(1, runTool(ScriptTool.TRACE_COMMAND, sourceMap));
-        Assertions.assertEquals(1, runTool(ScriptTool.TRACE_COMMAND, folder.resolve("missing.json").toString(), ScriptTool.AT_OPTION, "main.js:3"));
+        Assertions.assertEquals(1, runTool(new ScriptTraceTool(), sourceMap, ScriptTraceTool.AT_OPTION, "main.js:99"));
+        Assertions.assertEquals(1, runTool(new ScriptTraceTool(), sourceMap, ScriptTraceTool.AT_OPTION, "main.js"));
+        Assertions.assertEquals(1, runTool(new ScriptTraceTool(), sourceMap));
+        Assertions.assertEquals(1, runTool(new ScriptTraceTool(), folder.resolve("missing.json").toString(), ScriptTraceTool.AT_OPTION, "main.js:3"));
     }
 
     @Test
@@ -202,7 +205,7 @@ final class ScriptToolTest {
 
         ScriptMapScenario.writeFolder(scriptFolder, TYPESCRIPT_FOLDER);
 
-        Assertions.assertEquals(0, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+        Assertions.assertEquals(0, runTool(new ScriptPackTool(), map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
                                            ScriptTool.OUTPUT_OPTION, packedMap.toString()));
 
         ScriptTrailer trailer = ScriptStorageUtils.readTrailer(Files.readAllBytes(packedMap), packedMap.toString());
@@ -235,9 +238,9 @@ final class ScriptToolTest {
         Files.writeString(log, "ERROR main.js: onStart failed: TypeError: Cannot read property \"value\" from null (main.js:5)\n",
                           StandardCharsets.UTF_8);
 
-        Assertions.assertEquals(0, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
-                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptTool.PROTECT_OPTION,
-                                           ScriptTool.SOURCE_MAP_OPTION, folder.resolve(SOURCE_MAP_NAME).toString()));
+        Assertions.assertEquals(0, runTool(new ScriptPackTool(), map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
+                                           ScriptTool.OUTPUT_OPTION, packedMap.toString(), ScriptPackTool.PROTECT_OPTION,
+                                           ScriptPackTool.SOURCE_MAP_OPTION, folder.resolve(SOURCE_MAP_NAME).toString()));
 
         ScriptTrailer trailer = ScriptStorageUtils.readTrailer(Files.readAllBytes(packedMap), packedMap.toString());
         String sourceMap = folder.resolve(SOURCE_MAP_NAME).toString();
@@ -247,9 +250,9 @@ final class ScriptToolTest {
         String protectedScript = new String(trailer.getScripts().getScripts().get("main.js"), StandardCharsets.UTF_8);
 
         Assertions.assertNull(ScriptCompiledMapUtils.findReference(protectedScript));
-        Assertions.assertEquals(0, runTool(location, new ByteArrayOutputStream(), ScriptTool.TRACE_COMMAND, sourceMap, ScriptTool.AT_OPTION,
+        Assertions.assertEquals(0, runTool(new ScriptTraceTool(), location, new ByteArrayOutputStream(), sourceMap, ScriptTraceTool.AT_OPTION,
                                            "main.js:5"));
-        Assertions.assertEquals(0, runTool(translatedLog, new ByteArrayOutputStream(), ScriptTool.TRACE_COMMAND, sourceMap, ScriptTool.LOG_OPTION,
+        Assertions.assertEquals(0, runTool(new ScriptTraceTool(), translatedLog, new ByteArrayOutputStream(), sourceMap, ScriptTraceTool.LOG_OPTION,
                                            log.toString()));
         Assertions.assertEquals("src/main.ts:4", location.toString(StandardCharsets.UTF_8).strip());
         Assertions.assertEquals("ERROR main.js: onStart failed: TypeError: Cannot read property \"value\" from null (src/main.ts:4)\n",
@@ -266,7 +269,7 @@ final class ScriptToolTest {
         ScriptMapScenario.writeFolder(scriptFolder, TYPESCRIPT_FOLDER);
         Files.delete(scriptFolder.resolve("main.js.map"));
 
-        Assertions.assertEquals(1, runTool(new ByteArrayOutputStream(), errors, ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION,
+        Assertions.assertEquals(1, runTool(new ScriptPackTool(), new ByteArrayOutputStream(), errors, map.toString(), ScriptTool.SCRIPT_OPTION,
                                            scriptFolder.toString(), ScriptTool.OUTPUT_OPTION, packedMap.toString()));
         Assertions.assertEquals("The script main.js names the source map main.js.map, which is not a file.",
                                 errors.toString(StandardCharsets.UTF_8).strip());
@@ -277,26 +280,38 @@ final class ScriptToolTest {
     void init_ts_writes_a_typescript_project(@TempDir @NotNull Path folder) {
         Path project = folder.resolve("my-map");
 
-        Assertions.assertEquals(0, runTool(ScriptTool.INIT_COMMAND, project.toString(), ScriptTool.TYPESCRIPT_OPTION));
+        Assertions.assertEquals(0, runTool(new ScriptInitTool(), project.toString(), ScriptInitTool.TYPESCRIPT_OPTION));
         Assertions.assertTrue(Files.isRegularFile(project.resolve(ScriptProjectUtils.TSCONFIG_FILE_NAME)));
         Assertions.assertTrue(Files.isRegularFile(project.resolve(ScriptProjectUtils.SCRIPT_FOLDER).resolve(ScriptManifest.FILE_NAME)));
-        Assertions.assertEquals(1, runTool(ScriptTool.INIT_COMMAND, project.toString(), ScriptTool.TYPESCRIPT_OPTION));
-        Assertions.assertEquals(1, runTool(ScriptTool.INIT_COMMAND, folder.resolve("other").toString(), "--typescript"));
+        Assertions.assertEquals(1, runTool(new ScriptInitTool(), project.toString(), ScriptInitTool.TYPESCRIPT_OPTION));
+        Assertions.assertEquals(1, runTool(new ScriptInitTool(), folder.resolve("other").toString(), "--typescript"));
     }
 
     @Test
     void run_should_fail_when_an_option_is_missing_or_unknown(@TempDir @NotNull Path folder) throws IOException {
         Path map = writeMap(folder);
 
-        Assertions.assertEquals(1, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString()));
-        Assertions.assertEquals(1, runTool(ScriptTool.UNPACK_COMMAND, map.toString(), "--output", folder.toString()));
-        Assertions.assertEquals(1, runTool("verify", map.toString()));
-        Assertions.assertEquals(1, runTool(ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.WATCH_OPTION));
-        Assertions.assertEquals(1, runTool(ScriptTool.RUN_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString(),
-                                           ScriptTool.MELEE_OPTION, ScriptTool.MELEE_OPTION));
-        Assertions.assertEquals(1, runTool(ScriptTool.PACK_COMMAND, map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString(),
-                                           ScriptTool.OUTPUT_OPTION, folder.resolve("packed.scx").toString(), ScriptTool.SOURCE_MAP_OPTION,
+        Assertions.assertEquals(1, runTool(new ScriptPackTool(), map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString()));
+        Assertions.assertEquals(1, runTool(new ScriptUnpackTool(), map.toString(), "--output", folder.toString()));
+        Assertions.assertEquals(1, runTool(new ScriptRunTool(), map.toString(), ScriptRunTool.WATCH_OPTION));
+        Assertions.assertEquals(1, runTool(new ScriptRunTool(), map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString(),
+                                           ScriptRunTool.MELEE_OPTION, ScriptRunTool.MELEE_OPTION));
+        Assertions.assertEquals(1, runTool(new ScriptPackTool(), map.toString(), ScriptTool.SCRIPT_OPTION, folder.toString(),
+                                           ScriptTool.OUTPUT_OPTION, folder.resolve("packed.scx").toString(), ScriptPackTool.SOURCE_MAP_OPTION,
                                            folder.resolve(SOURCE_MAP_NAME).toString()));
-        Assertions.assertEquals(1, runTool(ScriptTool.PACK_COMMAND));
+        Assertions.assertEquals(1, runTool(new ScriptPackTool()));
+    }
+
+    @Test
+    void run_should_print_the_usage_of_the_tool_only_when_the_arguments_are_wrong(@TempDir @NotNull Path folder) {
+        ByteArrayOutputStream argumentErrors = new ByteArrayOutputStream();
+        ByteArrayOutputStream fileErrors = new ByteArrayOutputStream();
+        Path missingMap = folder.resolve("missing.scx");
+
+        Assertions.assertEquals(1, runTool(new ScriptInitTool(), new ByteArrayOutputStream(), argumentErrors));
+        Assertions.assertEquals(List.of("A path is needed.", "Usage: init <folder> [--ts]"),
+                                argumentErrors.toString(StandardCharsets.UTF_8).lines().toList());
+        Assertions.assertEquals(1, runTool(new ScriptUnpackTool(), new ByteArrayOutputStream(), fileErrors, missingMap.toString()));
+        Assertions.assertEquals(List.of("The map " + missingMap + " is not a file."), fileErrors.toString(StandardCharsets.UTF_8).lines().toList());
     }
 }

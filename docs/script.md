@@ -29,7 +29,7 @@ These steps make a map with a script and play it. They need an SC4J install with
 ### 2.1 Create a script folder
 
 ```powershell
-SC4J.bat tool scr-enhanced script init my-map
+SC4J.bat tool scr-enhanced init my-map
 ```
 
 The tool prints the folder it wrote. The folder `my-map` holds `manifest.json`, `main.js`, `jsconfig.json`, the declaration files `scr-enhanced.d.ts` and `core.d.ts`, and the empty folder `resources/` (section 3.3).
@@ -53,8 +53,8 @@ function onStart() {
 ### 2.3 Check and pack the map
 
 ```powershell
-SC4J.bat tool scr-enhanced script check my-map
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Out.sce
+SC4J.bat tool scr-enhanced check my-map
+SC4J.bat tool scr-enhanced pack Map.scx --script my-map -o Out.sce
 ```
 
 `check` prints that the folder has no problems. `pack` writes the map with the script package and prints the file and the compatibility mark:
@@ -70,36 +70,36 @@ The map is enhanced-only: the scripts change the game.
 ### 2.4 Play the map
 
 ```powershell
-SC4J.bat tool scr-enhanced script run Map.scx --script my-map
+SC4J.bat tool scr-enhanced run Map.scx --script my-map
 ```
 
 `run` packs the folder into a copy of the map and starts SC:R Enhanced on it. The game shows `The script runs.`, and every human player starts with 500 more minerals.
 
-To play the packed map without the tool, copy `Out.sce` to `<install>/userdata/mods/scr-enhanced/maps/` and choose it in the map list of SC:R Enhanced.
+To play the packed map without `run`, copy `Out.sce` to `<install>/userdata/mods/scr-enhanced/maps/` and choose it in the map list of SC:R Enhanced.
 
 ## 3. Tools
 
-### 3.1 The script tool
+### 3.1 The script tools
 
-The script tool is the tool `script` of the mod `scr-enhanced`. Run it with the start file of the SC4J install: `SC4J.bat` or the console program `SC4J-cli.exe` on Windows, `SC4J` on Linux and macOS.
+The mod `scr-enhanced` has six script tools: `init`, `check`, `pack`, `unpack`, `trace` and `run`. Run them with the start file of the SC4J install: `SC4J.bat` or the console program `SC4J-cli.exe` on Windows, `SC4J` on Linux and macOS.
 
 ```powershell
-SC4J.bat tool scr-enhanced script <command> [arguments]
+SC4J.bat tool scr-enhanced <command> [arguments]
 ```
 
 ```sh
-./SC4J tool scr-enhanced script <command> [arguments]
+./SC4J tool scr-enhanced <command> [arguments]
 ```
 
-The examples use `SC4J.bat` and `.\gradlew.bat`; on Linux and macOS write `./SC4J` (or the path of the install's `SC4J`) and `./gradlew`. Relative paths are relative to the current folder.
+Without a command `SC4J.bat tool scr-enhanced` lists the six tools. The examples use `SC4J.bat` and `.\gradlew.bat`; on Linux and macOS write `./SC4J` (or the path of the install's `SC4J`) and `./gradlew`. Relative paths are relative to the current folder.
 
-The tool needs the permission to read the StarCraft: Remastered folder. Start SC:R Enhanced once in the launcher and choose to always allow it, or name the folder before the mod id:
+Only the game that `run` starts needs the StarCraft: Remastered folder and the permission to read it. Start SC:R Enhanced once in the launcher and choose to always allow it, or name the folder before the mod id:
 
 ```powershell
-SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhanced script check my-map
+SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhanced run Map.scx --script my-map
 ```
 
-The files and folders that a command names need no permission. The tool refuses those in the SC4J folder, even with `--allow`, except in the folders of the mods in `<install>/userdata/mods/`: keep script folders and maps elsewhere. A link in a script folder to a file outside it is left out.
+The files and folders that a command names need no permission. The tools refuse those in the SC4J folder, even with `--allow`, except in the folders of the mods in `<install>/userdata/mods/`: keep script folders and maps elsewhere. A link in a script folder to a file outside it is left out.
 
 | Command | What it does |
 |---|---|
@@ -123,7 +123,7 @@ The options of `run`:
 
 The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; the source map stays as it is. The client stays open after the game, and the command ends when it closes.
 
-### 3.2 Running the tool from a clone
+### 3.2 Running the tools from a clone
 
 In a clone of this repository the same commands run with Gradle, paths relative to the repository root:
 
@@ -135,7 +135,7 @@ In a clone of this repository the same commands run with Gradle, paths relative 
 ./gradlew runScriptTool --args="init my-map"
 ```
 
-- The tool uses the settings and files of the install that `installMod` uses, or of `build/sc4j-run` without one, and has every permission.
+- The tools use the settings and files of the install that `installMod` uses, or of `build/sc4j-run` without one, and have every permission.
 - A build with an SC4J engine checkout makes the script host natives from the extracted wasmtime 50.0.3 C API release of this platform: name its folder with `-Psc4j.wasmtime.dir=<folder>` or the environment variable `SC4J_WASMTIME_DIR`. Without the natives `runScriptTool` fails.
 
 ### 3.3 The script folder
@@ -197,7 +197,7 @@ Every module can define hooks (section 4.1). Call `require` in shared code (sect
 Scripts can be written in TypeScript and compiled with `tsc` (checked with TypeScript 5.9). The map holds only the compiled JavaScript.
 
 ```powershell
-SC4J.bat tool scr-enhanced script init my-map --ts
+SC4J.bat tool scr-enhanced init my-map --ts
 ```
 
 ```text
@@ -239,8 +239,8 @@ my-map/                 the TypeScript project
 
 ```powershell
 tsc -p my-map
-SC4J.bat tool scr-enhanced script check my-map/script
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map/script -o Out.sce
+SC4J.bat tool scr-enhanced check my-map/script
+SC4J.bat tool scr-enhanced pack Map.scx --script my-map/script -o Out.sce
 ```
 
 `tsc -w -p my-map` next to `run Map.scx --script my-map/script --watch` loads each compile when the map starts again. `--protect` works on the output too.
@@ -297,7 +297,7 @@ Chrome or Edge DevTools can debug the script of a running game: a console with c
 DevTools is off unless `run` starts the game with `--inspect`. The port is 9339; `--inspect=<port>` picks another. Only this computer reaches it.
 
 ```powershell
-SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
+SC4J.bat tool scr-enhanced run Map.scx --script my-map --inspect
 ```
 
 - With `--inspect` the scripts of a single-player game or a replay run on a debug build of QuickJS, which has the debugger. Otherwise they run on the normal build; a multiplayer game always does.
@@ -1079,7 +1079,7 @@ The upper API is a set of globals over objects: units, players, types. The lower
 ## 7. Map protection
 
 ```powershell
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.sce --protect --source-map Protected.json
+SC4J.bat tool scr-enhanced pack Map.scx --script my-map -o Protected.sce --protect --source-map Protected.json
 ```
 
 What `--protect` does:
@@ -1098,11 +1098,11 @@ What it does not do:
 To read an error of a protected map, trace its location with the source map:
 
 ```powershell
-SC4J.bat tool scr-enhanced script trace Protected.json --at main.js:3
-SC4J.bat tool scr-enhanced script trace Protected.json --log sc4j.log
+SC4J.bat tool scr-enhanced trace Protected.json --at main.js:3
+SC4J.bat tool scr-enhanced trace Protected.json --log sc4j.log
 ```
 
-The tool may not read the log of SC:R Enhanced in the SC4J folder: copy `<install>/userdata/logs/scr-enhanced/sc4j.log` to another folder first and name the copy.
+`trace` may not read the log of SC:R Enhanced in the SC4J folder: copy `<install>/userdata/logs/scr-enhanced/sc4j.log` to another folder first and name the copy.
 
 `trace` prints the original location, such as `main.js:5`. For TypeScript it prints the TypeScript file and line, such as `src/main.ts:12`, or the compiled line for a line that tsc added on its own.
 

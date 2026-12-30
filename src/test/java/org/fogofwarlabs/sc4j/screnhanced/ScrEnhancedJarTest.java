@@ -7,8 +7,8 @@ import org.fogofwarlabs.sc4j.manifest.*;
 import org.fogofwarlabs.sc4j.manifest.settings.SettingDefinition;
 import org.fogofwarlabs.sc4j.manifest.version.EngineVersion;
 import org.fogofwarlabs.sc4j.scr.ScrMod;
-import org.fogofwarlabs.sc4j.scr.extension.ScrToolExtension;
 import org.fogofwarlabs.sc4j.screnhanced.clone.CloneOverlay;
+import org.fogofwarlabs.sc4j.screnhanced.script.tool.*;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -39,6 +39,17 @@ final class ScrEnhancedJarTest {
     private static final @NotNull String NOTICE_ENTRY = "META-INF/NOTICE";
     private static final @NotNull String META_INF_FOLDER = "META-INF/";
     private static final @NotNull String MODULE_INFO_ENTRY = "module-info.class";
+    /**
+     * The class names of the script tools by tool id.
+     */
+    private static final @NotNull Map<@NotNull String, @NotNull String> TOOLS = Map.of(
+            ScriptInitTool.ID, ScriptInitTool.class.getName(),
+            ScriptCheckTool.ID, ScriptCheckTool.class.getName(),
+            ScriptPackTool.ID, ScriptPackTool.class.getName(),
+            ScriptUnpackTool.ID, ScriptUnpackTool.class.getName(),
+            ScriptTraceTool.ID, ScriptTraceTool.class.getName(),
+            ScriptRunTool.ID, ScriptRunTool.class.getName()
+    );
 
     /**
      * Creates the identity the runtime computes for a jar of the SC:R mod or its patch with the supported installation, whose build is the
@@ -192,23 +203,19 @@ final class ScrEnhancedJarTest {
     }
 
     @Test
-    void the_enhanced_manifest_declares_exactly_the_tools_of_its_tool_extensions() throws ManifestException {
+    void the_enhanced_manifest_declares_the_script_tools_whose_classes_the_jar_holds() throws IOException, ManifestException {
         ModManifest enhanced = ModManifestReader.read(ScrEnhancedTestResources.getModJar()).getManifest();
-        Set<String> declared = new TreeSet<>();
-        Set<String> registered = new TreeSet<>();
+        Set<String> entries = readEntries(ScrEnhancedTestResources.getModJar()).keySet();
+        Map<String, String> declared = new TreeMap<>();
 
         for (ModToolEntry tool : enhanced.getTools()) {
-            declared.add(tool.getId());
+            declared.put(tool.getId(), tool.getEntry());
 
             Assertions.assertNotNull(tool.findDescription(), tool.getId());
+            Assertions.assertTrue(entries.contains(tool.getEntry().replace('.', '/') + CLASS_SUFFIX), tool.getEntry());
         }
 
-        for (ScrToolExtension extension : ServiceLoader.load(ScrToolExtension.class)) {
-            registered.add(extension.getToolId());
-        }
-
-        Assertions.assertFalse(declared.isEmpty());
-        Assertions.assertEquals(declared, registered);
+        Assertions.assertEquals(TOOLS, declared);
     }
 
     @Test

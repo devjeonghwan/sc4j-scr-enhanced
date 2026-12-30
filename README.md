@@ -134,7 +134,7 @@ With an engine checkout, `build`, `test` and `runScriptTool` need the extracted 
 | `.\gradlew.bat installMod` | copies the jar into `mods/` of the development install, or of `-Psc4j.install=<folder>` without an engine checkout |
 | `.\gradlew.bat run` | runs the jar with the user data of that install |
 | `..\sc4j\gradlew.bat -p ..\sc4j runDevLauncher` | opens the launcher of the development install |
-| `.\gradlew.bat runScriptTool --args="<command>"` | runs the map script tool ([Enhanced Script](docs/script.md)) |
+| `.\gradlew.bat runScriptTool --args="<command>"` | runs a map script tool ([Enhanced Script](docs/script.md)) |
 
 ### Layout
 

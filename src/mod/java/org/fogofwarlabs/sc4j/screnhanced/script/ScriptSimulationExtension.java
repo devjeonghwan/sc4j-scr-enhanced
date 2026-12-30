@@ -104,7 +104,7 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
     }
 
     /**
-     * Called once when the client of the run starts, before it creates a game; a headless task and a tool start none.
+     * Called once when the client of the run starts, before it creates a game. A task starts no client.
      * <p>
      * Opens the DevTools console of the run's games on the port of the launch option {@code --inspect}. A port that cannot be used is logged,
      * and the run has no console.

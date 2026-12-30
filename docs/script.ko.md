@@ -29,7 +29,7 @@ SC:R Enhanced의 맵 스크립트를 쓰는 방법입니다. 스크립트 API의
 ### 2.1 스크립트 폴더 만들기
 
 ```powershell
-SC4J.bat tool scr-enhanced script init my-map
+SC4J.bat tool scr-enhanced init my-map
 ```
 
 도구가 만든 폴더를 출력합니다. `my-map` 폴더에는 `manifest.json`, `main.js`, `jsconfig.json`, 선언 파일 `scr-enhanced.d.ts`와 `core.d.ts`, 빈 폴더 `resources/`가 있습니다(3.3절).
@@ -53,8 +53,8 @@ function onStart() {
 ### 2.3 검사하고 맵에 넣기
 
 ```powershell
-SC4J.bat tool scr-enhanced script check my-map
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Out.sce
+SC4J.bat tool scr-enhanced check my-map
+SC4J.bat tool scr-enhanced pack Map.scx --script my-map -o Out.sce
 ```
 
 `check`는 폴더에 문제가 없다고 출력합니다. `pack`은 스크립트 패키지를 넣은 맵을 쓰고, 그 파일과 호환성 표시를 출력합니다.
@@ -70,33 +70,33 @@ The map is enhanced-only: the scripts change the game.
 ### 2.4 맵 플레이하기
 
 ```powershell
-SC4J.bat tool scr-enhanced script run Map.scx --script my-map
+SC4J.bat tool scr-enhanced run Map.scx --script my-map
 ```
 
 `run`은 폴더를 맵 복사본에 넣고 그 맵으로 SC:R Enhanced를 시작합니다. 게임에 `The script runs.`가 나오고, 사람 플레이어마다 미네랄 500을 더 가지고 시작합니다.
 
-도구 없이 플레이하려면 `Out.sce`를 `<install>/userdata/mods/scr-enhanced/maps/`에 복사하고 SC:R Enhanced의 맵 목록에서 고르세요.
+`run` 없이 플레이하려면 `Out.sce`를 `<install>/userdata/mods/scr-enhanced/maps/`에 복사하고 SC:R Enhanced의 맵 목록에서 고르세요.
 
 ## 3. 도구
 
 ### 3.1 스크립트 도구
 
-스크립트 도구는 모드 `scr-enhanced`의 도구 `script`입니다. SC4J 설치본의 시작 파일로 실행합니다. Windows에서는 `SC4J.bat`이나 콘솔 프로그램 `SC4J-cli.exe`, Linux와 macOS에서는 `SC4J`입니다.
+모드 `scr-enhanced`에는 스크립트 도구 여섯 개가 있습니다: `init`, `check`, `pack`, `unpack`, `trace`, `run`. SC4J 설치본의 시작 파일로 실행합니다. Windows에서는 `SC4J.bat`이나 콘솔 프로그램 `SC4J-cli.exe`, Linux와 macOS에서는 `SC4J`입니다.
 
 ```powershell
-SC4J.bat tool scr-enhanced script <command> [arguments]
+SC4J.bat tool scr-enhanced <command> [arguments]
 ```
 
 ```sh
-./SC4J tool scr-enhanced script <command> [arguments]
+./SC4J tool scr-enhanced <command> [arguments]
 ```
 
-예제는 `SC4J.bat`과 `.\gradlew.bat`을 씁니다. Linux와 macOS에서는 `./SC4J`(또는 설치본의 `SC4J` 경로)와 `./gradlew`로 바꿔 씁니다. 상대 경로는 현재 폴더 기준입니다.
+명령 없이 `SC4J.bat tool scr-enhanced`를 실행하면 여섯 도구가 나옵니다. 예제는 `SC4J.bat`과 `.\gradlew.bat`을 씁니다. Linux와 macOS에서는 `./SC4J`(또는 설치본의 `SC4J` 경로)와 `./gradlew`로 바꿔 씁니다. 상대 경로는 현재 폴더 기준입니다.
 
-도구에는 스타크래프트: 리마스터 폴더를 읽는 권한이 필요합니다. 런처에서 SC:R Enhanced를 한 번 시작해 항상 허용하거나, 모드 id 앞에 폴더를 지정합니다.
+스타크래프트: 리마스터 폴더와 그 폴더를 읽는 권한은 `run`이 켜는 게임에만 필요합니다. 런처에서 SC:R Enhanced를 한 번 시작해 항상 허용하거나, 모드 id 앞에 폴더를 지정합니다.
 
 ```powershell
-SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhanced script check my-map
+SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhanced run Map.scx --script my-map
 ```
 
 명령에 적은 파일과 폴더에는 권한이 필요 없습니다. SC4J 폴더 안의 것은 `--allow`를 써도 거부하며, `<install>/userdata/mods/`에 있는 모드들의 폴더만 예외입니다. 스크립트 폴더와 맵은 다른 곳에 두세요. 스크립트 폴더 안의 링크가 폴더 밖의 파일을 가리키면 그 파일은 빠집니다.
@@ -197,7 +197,7 @@ function onStart() {
 스크립트를 TypeScript로 쓰고 `tsc`로 컴파일할 수 있습니다(TypeScript 5.9로 확인). 맵에는 컴파일한 JavaScript만 들어갑니다.
 
 ```powershell
-SC4J.bat tool scr-enhanced script init my-map --ts
+SC4J.bat tool scr-enhanced init my-map --ts
 ```
 
 ```text
@@ -239,8 +239,8 @@ my-map/                 TypeScript 프로젝트
 
 ```powershell
 tsc -p my-map
-SC4J.bat tool scr-enhanced script check my-map/script
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map/script -o Out.sce
+SC4J.bat tool scr-enhanced check my-map/script
+SC4J.bat tool scr-enhanced pack Map.scx --script my-map/script -o Out.sce
 ```
 
 `tsc -w -p my-map`을 `run Map.scx --script my-map/script --watch`와 함께 쓰면 컴파일할 때마다 맵을 다시 시작할 때 불러옵니다. `--protect`도 출력에 그대로 쓸 수 있습니다.
@@ -297,7 +297,7 @@ Chrome이나 Edge의 DevTools로 실행 중인 게임의 스크립트를 디버�
 DevTools는 `run`이 게임을 `--inspect`로 시작할 때만 켜집니다. 포트는 9339이고 `--inspect=<port>`로 바꿀 수 있습니다. 이 컴퓨터에서만 접속할 수 있습니다.
 
 ```powershell
-SC4J.bat tool scr-enhanced script run Map.scx --script my-map --inspect
+SC4J.bat tool scr-enhanced run Map.scx --script my-map --inspect
 ```
 
 - `--inspect`를 주면 싱글 플레이 게임과 리플레이의 스크립트는 디버거가 있는 QuickJS 디버그 빌드에서 실행됩니다. 그 밖에는 일반 빌드에서 실행되고, 멀티플레이 게임은 항상 일반 빌드입니다.
@@ -1079,7 +1079,7 @@ function onLocalKeyDown(event) {
 ## 7. 맵 보호
 
 ```powershell
-SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.sce --protect --source-map Protected.json
+SC4J.bat tool scr-enhanced pack Map.scx --script my-map -o Protected.sce --protect --source-map Protected.json
 ```
 
 `--protect`가 하는 일:
@@ -1098,11 +1098,11 @@ SC4J.bat tool scr-enhanced script pack Map.scx --script my-map -o Protected.sce 
 보호된 맵의 오류는 소스 맵으로 위치를 되짚습니다.
 
 ```powershell
-SC4J.bat tool scr-enhanced script trace Protected.json --at main.js:3
-SC4J.bat tool scr-enhanced script trace Protected.json --log sc4j.log
+SC4J.bat tool scr-enhanced trace Protected.json --at main.js:3
+SC4J.bat tool scr-enhanced trace Protected.json --log sc4j.log
 ```
 
-도구는 SC4J 폴더 안에 있는 SC:R Enhanced 로그를 읽을 수 없습니다. `<install>/userdata/logs/scr-enhanced/sc4j.log`를 먼저 다른 폴더로 복사하고 그 복사본을 적으세요.
+`trace`는 SC4J 폴더 안에 있는 SC:R Enhanced 로그를 읽을 수 없습니다. `<install>/userdata/logs/scr-enhanced/sc4j.log`를 먼저 다른 폴더로 복사하고 그 복사본을 적으세요.
 
 `trace`는 `main.js:5`처럼 원래 위치를 출력합니다. TypeScript는 `src/main.ts:12`처럼 TypeScript 파일과 줄을, tsc가 스스로 넣은 줄은 컴파일한 줄을 출력합니다.
 
