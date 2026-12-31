@@ -10,6 +10,7 @@ import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrInputModifiers;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrKeyInput;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrScreenOverlay;
 import org.fogofwarlabs.sc4j.scr.game.order.UnitSelection;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerColorRows;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
@@ -292,6 +293,18 @@ final class ScriptSimulationPluginTest {
                                                            """;
 
     /**
+     * The script of the screen pixel test: shared code shows a rectangle of classic screen pixels, and local code shows one more pixel beside it.
+     */
+    private static final @NotNull String SCREEN_PIXEL_SCRIPT = """
+                                                               function onStart() {
+                                                                   core.screen.fillPixels(10, 0, 3, 2, 5);
+                                                               }
+                                                               function onLocalFrame(frame) {
+                                                                   core.screen.setPixel(13, 0, 7);
+                                                               }
+                                                               """;
+
+    /**
      * Counts the images of the game's sprites that draw nothing ({@link ImageGraphics#HIDDEN}).
      */
     private static int countHidden(@NotNull Game game, @NotNull ImageReplacements replacements) {
@@ -337,6 +350,27 @@ final class ScriptSimulationPluginTest {
         }
 
         return replaced;
+    }
+
+    /**
+     * Describes the pixels a game shows over its screen.
+     *
+     * @return the offset and the palette index of each shown pixel, in offset order
+     */
+    private static @NotNull List<String> describeScreenPixels(@NotNull Game game) {
+        List<String> pixels = new ArrayList<>();
+
+        for (ScrGamePlugin plugin : game.getPlugins()) {
+            ScrScreenOverlay overlay = plugin.findScreenOverlay();
+
+            for (int offset = 0; overlay != null && offset < overlay.getWidth() * overlay.getHeight(); offset++) {
+                if (overlay.isShown(offset)) {
+                    pixels.add(offset + ":" + overlay.getPixel(offset));
+                }
+            }
+        }
+
+        return pixels;
     }
 
     private static @NotNull ScriptInputPlugin findInputPlugin(@NotNull Game game) {
@@ -1502,6 +1536,23 @@ final class ScriptSimulationPluginTest {
                                             "the games loaded from the save and from its re-save continue identically");
                     Assertions.assertEquals(straight, continued, "the loaded game continues the types, the tables and the bullet generations");
                 }
+            }
+        }
+    }
+
+    @Test
+    void a_loaded_script_game_shows_the_screen_pixels_of_the_saved_one(@NotNull InstallationTestResources resources,
+                                                                       @TempDir @NotNull Path folder) throws IOException {
+        try (ScriptMapGameScenario saved = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, SCREEN_PIXEL_SCRIPT)) {
+            saved.stepFrames(SAVE_FRAMES);
+            findInputPlugin(saved.getGame()).onFramePlayed(saved.getGame().getCurrentFrame());
+
+            List<String> pixels = describeScreenPixels(saved.getGame());
+
+            Assertions.assertEquals(List.of("10:5", "11:5", "12:5", "13:7", "650:5", "651:5", "652:5"), pixels);
+
+            try (ScriptMapGameScenario loaded = saved.load(resources.getGameData(), saved.save())) {
+                Assertions.assertEquals(pixels, describeScreenPixels(loaded.getGame()));
             }
         }
     }

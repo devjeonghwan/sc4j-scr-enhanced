@@ -3,6 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.script.ScriptApiDefinition;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
+import org.fogofwarlabs.sc4j.engine.script.ScriptStackFrame;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptSourceMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -14,59 +15,6 @@ import org.jetbrains.annotations.Nullable;
  * TypeScript source line ({@link ScriptSourceMap#readCompiled}). The files of the script API are no modules.
  */
 final class ScriptErrorReporter {
-    private static final @NotNull String STACK_FRAME_PREFIX = "at ";
-    private static final @NotNull String STACK_FILE_START = " (";
-    private static final @NotNull String STACK_FILE_END = ")";
-    private static final @NotNull String NATIVE_FRAME = "native";
-    private static final char LOCATION_SEPARATOR = ':';
-
-    /**
-     * Represents the location of a frame of a script stack.
-     */
-    private static final class StackLocation {
-        private final @NotNull String fileName;
-        private final int line;
-
-        private StackLocation(@NotNull String fileName, int line) {
-            this.fileName = fileName;
-            this.line     = line;
-        }
-    }
-
-    /**
-     * Reads the location of a frame of a script stack: {@code at name (file:line:column)} or {@code at file:line:column}.
-     *
-     * @return the location, or {@code null} if the line is no frame with a location
-     */
-    private static @Nullable StackLocation readStackLocation(@NotNull String stackLine) {
-        String frame = stackLine.trim();
-
-        if (!frame.startsWith(STACK_FRAME_PREFIX)) {
-            return null;
-        }
-
-        String location = frame.substring(STACK_FRAME_PREFIX.length());
-        int fileStart = location.lastIndexOf(STACK_FILE_START);
-
-        if (location.endsWith(STACK_FILE_END) && fileStart >= 0) {
-            location = location.substring(fileStart + STACK_FILE_START.length(), location.length() - STACK_FILE_END.length());
-        }
-
-        int columnSeparator = location.lastIndexOf(LOCATION_SEPARATOR);
-        int lineSeparator = columnSeparator > 0 ? location.lastIndexOf(LOCATION_SEPARATOR, columnSeparator - 1) : -1;
-
-        if (location.equals(NATIVE_FRAME) || lineSeparator <= 0) {
-            return null;
-        }
-
-        try {
-            return new StackLocation(location.substring(0, lineSeparator), Integer.parseInt(location.substring(lineSeparator + 1, columnSeparator)));
-        } catch (NumberFormatException exception) {
-            return null;
-        }
-    }
-
-
     private final @NotNull ScriptLogOutput logOutput;
     private final @NotNull ScriptSourceMap sourceMap;
     private final @NotNull ScriptApiDefinition definition;
@@ -113,21 +61,21 @@ final class ScriptErrorReporter {
         String outerFileName = null;
 
         if (stack != null) {
-            for (String stackLine : stack.split("\n")) {
-                StackLocation frame = readStackLocation(stackLine);
+            for (ScriptStackFrame frame : ScriptStackFrame.parse(stack)) {
+                String fileName = frame.getFileName();
 
-                if (frame == null || this.definition.isHostFile(frame.fileName)) {
+                if (this.definition.isHostFile(fileName)) {
                     continue;
                 }
 
                 if (outerFileName == null) {
-                    String originalLocation = this.sourceMap.findOriginalLocation(frame.fileName, frame.line);
+                    String originalLocation = this.sourceMap.findOriginalLocation(fileName, frame.getLine());
 
-                    location = originalLocation == null ? Exceptions.format(" ({0}:{1})", frame.fileName, frame.line)
+                    location = originalLocation == null ? Exceptions.format(" ({0}:{1})", fileName, frame.getLine())
                                                         : Exceptions.format(" ({0})", originalLocation);
                 }
 
-                outerFileName = frame.fileName;
+                outerFileName = fileName;
             }
         }
 

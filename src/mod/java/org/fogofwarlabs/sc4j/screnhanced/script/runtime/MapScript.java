@@ -305,11 +305,11 @@ public final class MapScript implements AutoCloseable {
             return new MapScript(host, machine, mainName, heldOutput, sourceMap, definition,
                                  new ScriptModuleLoader(scriptPackage.getScripts(), heldOutput), scriptGame, seed, random, stepLimit);
         } catch (ScriptException exception) {
-            host.closeMachine(machine);
+            machine.close();
 
             throw Exceptions.newIllegalStateException(exception, "The map script cannot be set up: {0}", exception.getMessage());
         } catch (RuntimeException | Error failure) {
-            host.closeMachine(machine);
+            machine.close();
 
             throw failure;
         }
@@ -605,14 +605,14 @@ public final class MapScript implements AutoCloseable {
             throw failure;
         }
 
-        this.host.closeMachine(previousMachine);
+        previousMachine.close();
     }
 
     /**
      * Closes the new machine that {@link #useDebugBuild()} could not set up and goes back to the previous machine and script RNG.
      */
     private void restoreMachine(@NotNull ScriptMachine previousMachine, @NotNull ScriptRandom previousRandom) {
-        this.host.closeMachine(this.machine);
+        this.machine.close();
 
         this.machine = previousMachine;
         this.random  = previousRandom;
@@ -1560,6 +1560,6 @@ public final class MapScript implements AutoCloseable {
         this.stopped = true;
 
         this.scriptGame.clear();
-        this.host.closeMachine(this.machine);
+        this.machine.close();
     }
 }

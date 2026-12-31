@@ -99,7 +99,7 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      */
     @Override
     public void onRunOpened(@NotNull ModContext context) {
-        this.host  = new ScriptHost(context.getWork());
+        this.host  = new ScriptHost(context.getWork(), context.getManifest().getVersion().toString());
         this.files = context.getFiles();
     }
 
@@ -121,7 +121,7 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
             return;
         }
 
-        ScriptInspector inspector = new ScriptInspector(ScriptRunner.MOD_ID, opened.getWork());
+        ScriptInspector inspector = new ScriptInspector(run.getContext().getManifest().getId(), opened.getWork());
 
         try {
             inspector.start(port);

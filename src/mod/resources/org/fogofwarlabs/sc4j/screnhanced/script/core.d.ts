@@ -4376,7 +4376,8 @@ interface CoreDrawing {
 
 /**
  * The game screen ({@code core.screen}, {@link Screen}) with numbers: the drawing of the screen space, the local screen's size and graphics, and
- * the classic 640 by 480 palette screen that EUD maps write. The classic screen pixels may be written from any code and stay shown.
+ * the classic 640 by 480 palette screen that EUD maps write. The classic screen pixels may be written from any code and stay shown,
+ * also in a loaded game. A pixel the script sets wins over the one EUD memory gives; the pixels it never sets still follow EUD memory.
  */
 interface CoreScreen extends CoreDrawing {
     /**
@@ -4402,7 +4403,7 @@ interface CoreScreen extends CoreDrawing {
     getGraphics(): number;
 
     /**
-     * Shows a palette pixel of the classic screen from now on. Throws a TypeError when the game has no classic screen.
+     * Shows a palette pixel of the classic screen from now on.
      *
      * @param x            the column of the 640 by 480 screen
      * @param y            the row of the 640 by 480 screen
@@ -4411,7 +4412,7 @@ interface CoreScreen extends CoreDrawing {
     setPixel(x: number, y: number, paletteIndex: number): void;
 
     /**
-     * Shows a rectangle of palette pixels of the classic screen from now on. Throws a TypeError when the game has no classic screen.
+     * Shows a rectangle of palette pixels of the classic screen from now on.
      *
      * @param x            the left column of the 640 by 480 screen
      * @param y            the top row of the 640 by 480 screen

@@ -3,11 +3,9 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.scr.data.format.casc.AssetResolver;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrDrawList;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrScreenOverlay;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
-import org.fogofwarlabs.sc4j.screnhanced.graphics.ClassicScreenGraphics;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageFileScenario;
 import org.fogofwarlabs.sc4j.screnhanced.script.*;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.MapScript;
@@ -322,36 +320,23 @@ final class ScriptScreenCoreTest {
     }
 
     @Test
-    void pixel_writes_land_in_the_classic_screen() throws IOException {
-        Game game = createGame();
-
-        try (ScriptGameScenario scenario = new ScriptGameScenario(game, ERROR_FUNCTION + """
-                                                                                         function onStart() {
-                                                                                             core.screen.setPixel(1, 2, 5);
-                                                                                             core.screen.fillPixels(638, 479, 4, 4, 6);
-                                                                                             log.info(error(function () { core.screen.setPixel(0, 0, 256); }));
-                                                                                         }
-                                                                                         function onLocalFrame(frame) {
-                                                                                             core.screen.setPixel(3, 2, 7);
-                                                                                         }
-                                                                                         """)) {
-            ClassicScreenGraphics screen = null;
-
-            for (ScrGamePlugin plugin : game.getPlugins()) {
-                if (plugin instanceof ClassicScreenGraphics graphics) {
-                    screen = graphics;
-                }
-            }
-
-            Assertions.assertNotNull(screen, "the game has the classic screen of the mod");
-
+    void pixel_writes_of_shared_and_local_code_set_the_screen_pixels() throws IOException {
+        try (ScriptGameScenario scenario = new ScriptGameScenario(createGame(), ERROR_FUNCTION + """
+                                                                                                 function onStart() {
+                                                                                                     core.screen.setPixel(1, 2, 5);
+                                                                                                     core.screen.fillPixels(638, 479, 4, 4, 6);
+                                                                                                     log.info(error(function () { core.screen.setPixel(0, 0, 256); }));
+                                                                                                 }
+                                                                                                 function onLocalFrame(frame) {
+                                                                                                     core.screen.setPixel(3, 2, 7);
+                                                                                                 }
+                                                                                                 """)) {
             scenario.getScript().start();
             scenario.getScript().runFrame(0);
             scenario.getScript().callLocalFrame(1);
 
-            ScrScreenOverlay overlay = screen.findScreenOverlay();
+            ScrScreenOverlay overlay = scenario.getScript().getGame().getScreenPixels().getOverlay();
 
-            Assertions.assertNotNull(overlay);
             Assertions.assertEquals(List.of("RangeError"), scenario.getInfoMessages(), scenario.getLines()::toString);
             Assertions.assertEquals(4, overlay.getShownCount());
             Assertions.assertEquals(5, overlay.getPixel(2 * 640 + 1));

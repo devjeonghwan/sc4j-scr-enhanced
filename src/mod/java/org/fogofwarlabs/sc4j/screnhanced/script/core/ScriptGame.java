@@ -26,6 +26,7 @@ import org.fogofwarlabs.sc4j.scr.game.trigger.TriggerModifiers;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.*;
+import org.fogofwarlabs.sc4j.screnhanced.memory.ClassicMemory;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptContentExtension;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
 import org.fogofwarlabs.sc4j.screnhanced.script.input.ScriptButtonPress;
@@ -97,7 +98,7 @@ public final class ScriptGame {
         ScriptUnitCore unitCore = new ScriptUnitCore(scriptGame);
         ScriptSpriteCore spriteCore = new ScriptSpriteCore(scriptGame);
         ScriptGraphicsCore graphicsCore = new ScriptGraphicsCore(scriptGame, unitCore, spriteCore, resources);
-        ScriptScreenCore screenCore = new ScriptScreenCore(scriptGame, graphicsCore);
+        ScriptScreenCore screenCore = new ScriptScreenCore(scriptGame, scriptGame.screenPixels, graphicsCore);
         ScriptTextCore textCore = new ScriptTextCore(scriptGame);
 
         ScriptNamespace gameNamespace = core.createNamespace("game");
@@ -159,6 +160,7 @@ public final class ScriptGame {
     private final @NotNull ImageReplacements imageReplacements;
     private final @NotNull TerrainReplacements terrainReplacements;
     private final @NotNull ConsoleSettings consoleSettings;
+    private final @NotNull ScreenPixels screenPixels;
     private final @NotNull ScriptUnitStats unitStats;
     private final @NotNull ScriptTerrainChanges terrainChanges;
 
@@ -201,9 +203,9 @@ public final class ScriptGame {
     private boolean typeRegistration;
 
     /**
-     * Creates a {@link ScriptGame} instance without image replacements, unit stats, events, commands, registered texts and blocked camera input,
-     * without key input while the triggers pause the game, with the pointer recentered at their resume and the native fog level of explored
-     * tiles, neither read-only nor local.
+     * Creates a {@link ScriptGame} instance without image replacements, screen pixels, unit stats, events, commands, registered texts and
+     * blocked camera input, without key input while the triggers pause the game, with the pointer recentered at their resume and the native fog
+     * level of explored tiles, neither read-only nor local.
      *
      * @param work the work scope that the image replacements parse their anims in
      * @param game the game
@@ -220,6 +222,7 @@ public final class ScriptGame {
         });
         this.terrainReplacements = new TerrainReplacements();
         this.consoleSettings     = new ConsoleSettings();
+        this.screenPixels        = new ScreenPixels(ClassicMemory.SCREEN_WIDTH, ClassicMemory.SCREEN_HEIGHT);
         this.unitStats           = new ScriptUnitStats(() -> game.getUnitSystem().getUnitPool());
         this.terrainChanges      = new ScriptTerrainChanges(game);
 
@@ -278,6 +281,13 @@ public final class ScriptGame {
      */
     public @NotNull ConsoleSettings getConsoleSettings() {
         return this.consoleSettings;
+    }
+
+    /**
+     * @return the classic screen pixels of the script ({@code core.screen}), the same instance for the whole game
+     */
+    public @NotNull ScreenPixels getScreenPixels() {
+        return this.screenPixels;
     }
 
     /**
@@ -893,9 +903,9 @@ public final class ScriptGame {
      * Writes the state of the game binding into a state snapshot: the waiting and the frame's events, the open, waiting and frame's script
      * commands, the local inputs, the waiting sounds of local code, the unit stats, the queued tile changes, the registered types, the registered
      * texts by map string index, the local switches, the fog level of explored tiles, and the image replacements, terrain replacements and
-     * console settings, whose graphics, units and images are written as numbers valid in this process ({@link SnapshotReferences}). The outbox
-     * of the local player's outgoing commands, the loaded resources, which keep their handles for the whole game, and the drawn list are not
-     * written.
+     * console settings, whose graphics, units and images are written as numbers valid in this process ({@link SnapshotReferences}), and the
+     * classic screen pixels. The outbox of the local player's outgoing commands, the loaded resources, which keep their handles for the whole
+     * game, and the drawn list are not written.
      *
      * @param writer the writer of the snapshot
      */
@@ -1019,6 +1029,7 @@ public final class ScriptGame {
         this.imageReplacements.writeSnapshot(writer, references);
         this.terrainReplacements.writeSnapshot(writer, references);
         this.consoleSettings.writeSnapshot(writer, references);
+        this.screenPixels.writeSnapshot(writer);
     }
 
     /**
@@ -1064,6 +1075,7 @@ public final class ScriptGame {
         this.imageReplacements.readSnapshot(reader, references);
         this.terrainReplacements.readSnapshot(reader, references);
         this.consoleSettings.readSnapshot(reader, references);
+        this.screenPixels.readSnapshot(reader);
     }
 
     /**

@@ -9,10 +9,9 @@ import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrResourceKeys;
 import org.fogofwarlabs.sc4j.scr.data.resource.importer.TilesetGraphicsUtils;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrDrawList;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.presentation.LocalDisplay;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
-import org.fogofwarlabs.sc4j.screnhanced.graphics.ClassicScreenGraphics;
+import org.fogofwarlabs.sc4j.screnhanced.graphics.ScreenPixels;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,9 +35,10 @@ import java.io.IOException;
  * <p>
  * {@code core.screen} also has the local machine's screen, readable only in local code: {@code getWidth()} and {@code getHeight()} (interface
  * units), {@code getScale()} (real pixels per interface unit) and {@code getGraphics()} ({@code 0} SD, {@code 1} HD, {@code 2} HD2). The
- * classic screen pixels, the game screen bitmap that EUD maps write ({@link ClassicScreenGraphics}), are written from any code:
+ * classic screen pixels ({@link ScreenPixels}), which the classic screen shows over those EUD memory gives, are written from any code:
  * {@code setPixel(x, y, paletteIndex)} and {@code fillPixels(x, y, width, height, paletteIndex)} show palette pixels of the {@code 640} by
- * {@code 480} screen from then on. {@code getPaletteColor(index)} returns the colour of a palette index of the map's tileset palette.
+ * {@code 480} screen from then on; shared code shows them on every machine, local code only on the local one.
+ * {@code getPaletteColor(index)} returns the colour of a palette index of the map's tileset palette.
  * <p>
  * A render call builds a new list; the list of the last completed call is the one drawn ({@link #findDrawList()}), until the next call ends. A
  * call that ends dropped ({@link #endRender(boolean)}) draws nothing.
@@ -96,6 +96,7 @@ final class ScriptScreenCore {
 
 
     private final @NotNull ScriptGame scriptGame;
+    private final @NotNull ScreenPixels screenPixels;
     private final @NotNull ScriptGraphicsCore graphicsCore;
 
     private @NotNull ScrDrawList building;
@@ -108,10 +109,12 @@ final class ScriptScreenCore {
      * Creates a {@link ScriptScreenCore} instance with empty draw lists, not rendering.
      *
      * @param scriptGame   the game binding
+     * @param screenPixels the classic screen pixels the functions change
      * @param graphicsCore the resource functions, which read image handles
      */
-    ScriptScreenCore(@NotNull ScriptGame scriptGame, @NotNull ScriptGraphicsCore graphicsCore) {
+    ScriptScreenCore(@NotNull ScriptGame scriptGame, @NotNull ScreenPixels screenPixels, @NotNull ScriptGraphicsCore graphicsCore) {
         this.scriptGame   = scriptGame;
+        this.screenPixels = screenPixels;
         this.graphicsCore = graphicsCore;
 
         this.building  = new ScrDrawList();
@@ -305,14 +308,14 @@ final class ScriptScreenCore {
             };
         });
         namespace.defineFunction("setPixel", 3, call -> {
-            this.fillPixels(call.getInt(0), call.getInt(1), 1, 1, ScriptCoreUtils.requireId("palette index", call.getInt(2), PALETTE_SIZE));
+            this.screenPixels.fill(call.getInt(0), call.getInt(1), 1, 1, ScriptCoreUtils.requireId("palette index", call.getInt(2), PALETTE_SIZE));
 
             return null;
         });
         namespace.defineFunction("fillPixels", 5, call -> {
-            this.fillPixels(call.getInt(0), call.getInt(1),
-                            call.getInt(2), call.getInt(3),
-                            ScriptCoreUtils.requireId("palette index", call.getInt(4), PALETTE_SIZE));
+            this.screenPixels.fill(call.getInt(0), call.getInt(1),
+                                   call.getInt(2), call.getInt(3),
+                                   ScriptCoreUtils.requireId("palette index", call.getInt(4), PALETTE_SIZE));
 
             return null;
         });
@@ -325,23 +328,6 @@ final class ScriptScreenCore {
 
     private @NotNull LocalDisplay getLocalDisplay() {
         return this.scriptGame.getGame().getInterfaceLink().getLocalDisplay();
-    }
-
-    /**
-     * Shows a rectangle of the classic screen pixels in the game's classic screen graphics, as pixels of local code while local code runs.
-     *
-     * @throws ScriptRefusalException if the game has no classic screen graphics
-     */
-    private void fillPixels(int x, int y, int width, int height, int index) {
-        for (ScrGamePlugin plugin : this.scriptGame.getGame().getPlugins()) {
-            if (plugin instanceof ClassicScreenGraphics screen) {
-                screen.fillPixels(x, y, width, height, index, this.scriptGame.isLocal());
-
-                return;
-            }
-        }
-
-        throw ScriptRefusalException.newTypeError("The game has no classic screen.");
     }
 
     /**

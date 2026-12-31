@@ -245,7 +245,7 @@ public final class ScriptCheckUtils {
                 findings.addAll(scriptFindings);
             }
         } finally {
-            host.closeMachine(machine);
+            machine.close();
         }
     }
 

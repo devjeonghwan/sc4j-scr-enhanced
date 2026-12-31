@@ -56,8 +56,9 @@ import java.util.Map;
  * <p>
  * The classic image graphics of the game draw the image graphics the script replaces ({@link #getImageReplacements()}), and the classic terrain
  * graphics the terrain pictures it replaces ({@link #getTerrainReplacements()}); every frame start first forgets the image replacements of units
- * whose slot was freed. The classic console of the game merges the console settings of the script ({@link #getConsoleSettings()}). The
- * adjustments of the simulation answer with the stats the script gives single units ({@link ScriptGame#getUnitStats()}).
+ * whose slot was freed. The classic console of the game merges the console settings of the script ({@link #getConsoleSettings()}), and
+ * the classic screen shows its screen pixels ({@link #getScreenPixels()}). The adjustments of the simulation answer with the stats the script
+ * gives single units ({@link ScriptGame#getUnitStats()}).
  * <p>
  * The plugin's state is part of the game's state snapshot ({@link #writeSnapshot}): the map script writes the machine's memory, which holds the
  * state of shared and of local code, and the state of the game binding, whose graphics it writes as numbers valid in this process; the
@@ -71,7 +72,7 @@ import java.util.Map;
  * such a plugin as well, and a replay of a saved game saves again where the game was saved.
  */
 public final class ScriptSimulationPlugin implements ScrSimulationPlugin, SnapshotContributor, StateHashContributor, ImageReplacementSource,
-                                                     TerrainReplacementSource, ConsoleSettingsSource, ExtendedSaveState {
+                                                     TerrainReplacementSource, ConsoleSettingsSource, ScreenPixelsSource, ExtendedSaveState {
     /**
      * Creates a {@link ScriptSimulationPlugin} instance of a game loaded from a saved game, which waits for its saved state
      * ({@link #readSavedState}).
@@ -169,6 +170,14 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     @Override
     public @NotNull ConsoleSettings getConsoleSettings() {
         return this.script.getGame().getConsoleSettings();
+    }
+
+    /**
+     * @return the screen pixels of the plugin, the same instance for the whole game
+     */
+    @Override
+    public @NotNull ScreenPixels getScreenPixels() {
+        return this.script.getGame().getScreenPixels();
     }
 
 
