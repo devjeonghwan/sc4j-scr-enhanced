@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.Supplier;
 
 /**
- * Hands the local player's keys, mouse buttons, chat lines and command card buttons to the local input hooks of the game's script
+ * Hands the local player's keys, mouse buttons, mouse wheel, chat lines and command card buttons to the local input hooks of the game's script
  * ({@link ScriptRuntime#callLocalInput}), and each frame the local machine plays to {@code onLocalFrame} ({@link ScriptRuntime#callLocalFrame})
  * and {@code onRender} ({@link ScriptRuntime#callRender}), then the script commands that wait to the local player's outgoing turn
  * ({@link ScriptRuntime#submitCommands}). The client draws what {@code onRender} drew last ({@link #findDrawList()}) and the explored tiles at
@@ -22,8 +22,8 @@ import java.util.function.Supplier;
  * ({@link #isCameraInputBlocked}), and follows the script's pause switches ({@link #isKeyInputTakenWhileTriggerPaused},
  * {@link #isPointerRecentredAtUnpause}).
  * <p>
- * A key event has the map position under the pointer while the local view is known; a mouse button event has the map position under the
- * pointer. An input that a hook consumes reaches neither the later plugins nor the game; the consumption of a release has no effect.
+ * A key event has the map position under the pointer while the local view is known; a mouse button or wheel event has the map position
+ * under the pointer. An input that a hook consumes reaches neither the later plugins nor the game; the consumption of a release has no effect.
  * <p>
  * A game without a submitter (a replay, or a local observer) calls no input hook and consumes nothing, but calls {@code onLocalFrame} and
  * {@code onRender}, whose script commands are dropped. A game without a script calls no local hook and draws nothing.
@@ -93,6 +93,21 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
     public boolean onMouseInput(@NotNull ScrMouseInput input) {
         return this.callLocalInput(ScriptLocalInput.ofMouse(input.getButton().ordinal(), input.isPressed(), input.getModifiers(), input.getMapX(),
                                                             input.getMapY()));
+    }
+
+    /**
+     * Called when the local player turns the mouse wheel over the map of a running game, live or replayed, before the client's own wheel zoom. The
+     * plugins see an input in extension order until one consumes it. The client delivers a movement over the map view only: not over the console,
+     * its minimap and dialogs or the replay side bar, nor while a game menu or dialog is open; the open message history takes the wheel first.
+     * <p>
+     * The turn goes to {@code onLocalMouseWheel} with the map position under the pointer.
+     *
+     * @param input the wheel input
+     * @return {@code true} if a local hook consumed the turn, {@code false} otherwise
+     */
+    @Override
+    public boolean onMouseWheelInput(@NotNull ScrMouseWheelInput input) {
+        return this.callLocalInput(ScriptLocalInput.ofMouseWheel(input.getDelta(), input.getModifiers(), input.getMapX(), input.getMapY()));
     }
 
     /**

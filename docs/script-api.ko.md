@@ -285,9 +285,10 @@ display.strings.setStatText(1, 'Marine');
 | `PlayerResultEvent` | 플레이어가 받은 결과(`onPlayerResult`) | - |
 | `GameSavedEvent` | 게임 저장(`onGameSaved`) | - |
 | `LocalEvent` | 로컬 입력 훅이 받는 로컬 플레이어의 입력. 소비하면 게임에 가지 않음 | - |
-| `LocalInputEvent` | 로컬 플레이어의 키나 마우스 버튼 입력. 조합 키와 맵 위치를 가짐 | - |
+| `LocalInputEvent` | 로컬 플레이어의 키, 마우스 버튼, 휠 입력. 조합 키와 맵 위치를 가짐 | - |
 | `LocalKeyEvent` | 로컬 플레이어가 누르거나 뗀 키(`onLocalKeyDown`, `onLocalKeyUp`) | - |
 | `LocalMouseButtonEvent` | 로컬 플레이어가 누르거나 뗀 마우스 버튼(`onLocalMouseDown`, `onLocalMouseUp`) | - |
+| `LocalMouseWheelEvent` | 로컬 플레이어가 돌린 마우스 휠(`onLocalMouseWheel`) | - |
 | `LocalChatEvent` | 로컬 플레이어의 채팅 줄(`onLocalChat`) | - |
 | `LocalButtonPressedEvent` | 로컬 플레이어가 누른 커맨드 카드 버튼(`onLocalButtonPressed`) | - |
 | `LocalButtonTargetedEvent` | `ScriptTarget` 버튼의 대상(`onLocalButtonTargeted`) | - |
@@ -302,7 +303,7 @@ display.strings.setStatText(1, 'Marine');
 | `EventKind`, `EventKindTable` | 프레임 기록의 이벤트 종류. 종류의 훅은 `on`과 그 이름 | - |
 | `InputKind`, `InputKindTable` | 로컬 입력 기록의 입력 종류. 종류의 훅은 `onLocal`과 그 이름 | - |
 | `DecisionKind`, `DecisionKindTable` | 결정 종류. 종류의 훅은 `onBefore`와 그 이름 | - |
-| `Modifier`, `ModifierTable` | 키나 마우스 버튼 입력의 조합 키 마스크 비트 | - |
+| `Modifier`, `ModifierTable` | 키, 마우스 버튼, 휠 입력의 조합 키 마스크 비트 | - |
 | `Key`, `KeyTable` | Windows 가상 키 코드 0~255의 키 | - |
 | `MouseButton`, `MouseButtonTable` | 마우스 버튼: 0 왼쪽, 1 오른쪽, 2 가운데 | - |
 | `UnitGroup`, `UnitGroupTable` | 트리거의 유닛 그룹: 모든 유닛, 병력, 건물, 생산 건물 | - |

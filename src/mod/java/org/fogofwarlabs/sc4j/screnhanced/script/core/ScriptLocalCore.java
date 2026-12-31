@@ -78,11 +78,11 @@ final class ScriptLocalCore {
 
     /**
      * Creates the record of a local input: its {@code kind} (the ordinal of {@link ScriptInputKind}); for a key {@code key}, for a mouse
-     * button {@code button}, and for both {@code modifiers} and {@code positioned} with the map position {@code x} and {@code y}; for a chat
-     * line {@code text}; for a command card button {@code set}, {@code button} (its index in the set, {@code -1} for none), {@code position},
-     * {@code condition}, {@code conditionValue}, {@code action}, {@code actionValue}, {@code queued} and {@code hotkey}, and for its target
-     * also {@code x}, {@code y}, {@code target} and {@code targetGeneration} ({@code -1} for the ground); and {@code consumed}, {@code false}
-     * until a hook consumes the input.
+     * button {@code button}, for the mouse wheel {@code delta}, and for all three {@code modifiers} and {@code positioned} with the map position
+     * {@code x} and {@code y}; for a chat line {@code text}; for a command card button {@code set}, {@code button} (its index in the set,
+     * {@code -1} for none), {@code position}, {@code condition}, {@code conditionValue}, {@code action}, {@code actionValue}, {@code queued} and
+     * {@code hotkey}, and for its target also {@code x}, {@code y}, {@code target} and {@code targetGeneration} ({@code -1} for the ground); and
+     * {@code consumed}, {@code false} until a hook consumes the input.
      *
      * @param input the local input
      * @return the record
@@ -115,9 +115,14 @@ final class ScriptLocalCore {
                 record.put("targetGeneration", button.getTargetGeneration());
             }
         } else {
-            boolean mouse = kind == ScriptInputKind.MOUSE_DOWN || kind == ScriptInputKind.MOUSE_UP;
+            if (kind == ScriptInputKind.MOUSE_WHEEL) {
+                record.put("delta", input.getDelta());
+            } else {
+                boolean mouse = kind == ScriptInputKind.MOUSE_DOWN || kind == ScriptInputKind.MOUSE_UP;
 
-            record.put(mouse ? "button" : "key", input.getCode());
+                record.put(mouse ? "button" : "key", input.getCode());
+            }
+
             record.put("modifiers", input.getModifiers());
             record.put("positioned", input.isPositioned());
             record.put("x", input.getX());
