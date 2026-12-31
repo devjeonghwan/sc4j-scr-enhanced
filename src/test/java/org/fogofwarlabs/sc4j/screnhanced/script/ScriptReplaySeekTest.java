@@ -5,6 +5,7 @@ import org.fogofwarlabs.sc4j.engine.session.ReplayPlayer;
 import org.fogofwarlabs.sc4j.engine.timeline.Timeline;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePluginSystem;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPluginSystem;
 import org.fogofwarlabs.sc4j.scr.game.replay.ScrReplayFormat;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.test.GameResourcesExtension;
@@ -76,8 +77,13 @@ final class ScriptReplaySeekTest {
         return player.getSimulation().getGame().computeStateHash();
     }
 
-    private static byte @NotNull [] capturePluginState(@NotNull ReplayPlayer player) throws IOException {
-        return SystemSnapshotScenario.captureSnapshot(player.getSimulation().getGame().getSystem(ScrGamePluginSystem.KEY));
+    private static byte @NotNull [] @NotNull [] capturePluginState(@NotNull ReplayPlayer player) throws IOException {
+        org.fogofwarlabs.sc4j.engine.game.Game game = player.getSimulation().getGame();
+
+        return new byte[][]{
+                SystemSnapshotScenario.captureSnapshot(game.getSystem(ScrSimulationPluginSystem.KEY)),
+                SystemSnapshotScenario.captureSnapshot(game.getSystem(ScrGamePluginSystem.KEY))
+        };
     }
 
 

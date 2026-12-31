@@ -6,6 +6,9 @@ import org.fogofwarlabs.sc4j.manifest.settings.SettingKey;
 import org.fogofwarlabs.sc4j.manifest.settings.value.SettingValues;
 import org.fogofwarlabs.sc4j.scr.client.extension.ScrClientExtension;
 import org.fogofwarlabs.sc4j.scr.client.extension.ScrTextPresenter;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrGameExtension;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
+import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,8 +17,10 @@ import org.jetbrains.annotations.Nullable;
  * other players' chat while the setting {@value #TRANSLATE_CHAT_SETTING} is on and the texts of the map while the setting
  * {@value #TRANSLATE_MAP_TEXT_SETTING} is on ({@link TextTranslation}). The requests carry the translation contexts of the game in the
  * StarCraft: Remastered installation ({@link TranslationContexts}).
+ * <p>
+ * Every game gets a plugin that passes the key that shows the original texts to the translation ({@link OriginalTextKeyPlugin}).
  */
-public final class TranslationClientExtension implements ScrClientExtension {
+public final class TranslationExtension implements ScrClientExtension, ScrGameExtension {
     /**
      * The setting that turns the translation of other players' chat on.
      */
@@ -29,9 +34,15 @@ public final class TranslationClientExtension implements ScrClientExtension {
     private static final @NotNull SettingKey<Boolean> TRANSLATE_MAP_TEXT_KEY = SettingKey.of(TRANSLATE_MAP_TEXT_SETTING, Boolean.class);
 
     /**
-     * Creates a {@link TranslationClientExtension} instance.
+     * The key that shows the original texts, which the game plugins and the text translation of the run share.
      */
-    public TranslationClientExtension() {
+    private final @NotNull OriginalTextKey originalTextKey;
+
+    /**
+     * Creates a {@link TranslationExtension} instance whose key is not held.
+     */
+    public TranslationExtension() {
+        this.originalTextKey = new OriginalTextKey();
     }
 
     /**
@@ -56,6 +67,18 @@ public final class TranslationClientExtension implements ScrClientExtension {
 
         TranslationContexts contexts = TranslationContexts.load(context.getWork(), installation, context.getLogger());
 
-        return new TextTranslation(context.getTranslator(), contexts, OriginalTextKey.getShared(), chat, mapText);
+        return new TextTranslation(context.getTranslator(), contexts, this.originalTextKey, chat, mapText);
+    }
+
+    /**
+     * Creates the extension's plugin of a game, once, when the game is created; the plugin lives as long as the game, so every new game, live,
+     * replay or loaded saved game, starts with a new plugin. The simulation plugins of the game exist ({@link Game#findSimulationPlugin}).
+     *
+     * @param game the game, attached and not yet initialized
+     * @return the created {@link OriginalTextKeyPlugin} instance
+     */
+    @Override
+    public @NotNull ScrGamePlugin createPlugin(@NotNull Game game) {
+        return new OriginalTextKeyPlugin(this.originalTextKey, game.getInterfaceLink().getLocalInterface(), () -> game.getEnd() != null);
     }
 }

@@ -52,8 +52,8 @@ public final class PauseNoticeExtension implements ScrGameExtension {
     }
 
     /**
-     * Creates the extension's plugin of a game, once, when the game's SC:R system attaches; the plugin lives as long as the game, so every new
-     * game, live, replay or loaded saved game, starts with a new plugin.
+     * Creates the extension's plugin of a game, once, when the game is created; the plugin lives as long as the game, so every new game, live,
+     * replay or loaded saved game, starts with a new plugin. The simulation plugins of the game exist ({@link Game#findSimulationPlugin}).
      * <p>
      * A game started from a map file gets a plugin.
      *

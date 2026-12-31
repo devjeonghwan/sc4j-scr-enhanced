@@ -57,9 +57,7 @@ dependencies {
     testRuntimeOnly files('scr/scr-game/src/test/resources')
     // The service resources of the mod's own game extensions, which the games of the tests load.
     testRuntimeOnly files(modResources)
-    // The SC:R network module and the lobby settings of the overlay (SC:R Enhanced's LAN join version), which the lobby tests read before
-    // those of the module.
-    testRuntimeOnly files(new File(overlay, 'scr-net/src/main/resources'))
+    // The SC:R network module of the lobby tests.
     testImplementation scrModule('scr-net')
     // The files and permissions of a run (org.fogofwarlabs.sc4j.scr.net.test.TestModAccess) that the room clients of the lobby tests use.
     testImplementation testFixtures(scrModule('scr-net'))

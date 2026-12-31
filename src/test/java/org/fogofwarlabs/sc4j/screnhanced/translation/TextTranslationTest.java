@@ -209,7 +209,7 @@ final class TextTranslationTest {
     void shows_original_texts_should_follow_the_held_key() {
         OriginalTextKey key = new OriginalTextKey();
         LocalInterfaceState localInterface = new LocalInterfaceState();
-        OriginalTextKeyExtension.Plugin plugin = new OriginalTextKeyExtension.Plugin(key, localInterface, () -> false);
+        OriginalTextKeyPlugin plugin = new OriginalTextKeyPlugin(key, localInterface, () -> false);
         TextTranslation translation = new TextTranslation(new RecordingTranslator(), CONTEXTS, key, true, true);
 
         localInterface.setChatMode(CLOSED_CHAT_MODE);
@@ -227,7 +227,7 @@ final class TextTranslationTest {
     void shows_original_texts_should_be_false_while_the_chat_line_is_open() {
         OriginalTextKey key = new OriginalTextKey();
         LocalInterfaceState localInterface = new LocalInterfaceState();
-        OriginalTextKeyExtension.Plugin plugin = new OriginalTextKeyExtension.Plugin(key, localInterface, () -> false);
+        OriginalTextKeyPlugin plugin = new OriginalTextKeyPlugin(key, localInterface, () -> false);
         TextTranslation translation = new TextTranslation(new RecordingTranslator(), CONTEXTS, key, true, true);
 
         localInterface.setChatMode(CLOSED_CHAT_MODE);
@@ -246,7 +246,7 @@ final class TextTranslationTest {
         OriginalTextKey key = new OriginalTextKey();
         LocalInterfaceState localInterface = new LocalInterfaceState();
         boolean[] ended = {false};
-        OriginalTextKeyExtension.Plugin plugin = new OriginalTextKeyExtension.Plugin(key, localInterface, () -> ended[0]);
+        OriginalTextKeyPlugin plugin = new OriginalTextKeyPlugin(key, localInterface, () -> ended[0]);
         TextTranslation translation = new TextTranslation(new RecordingTranslator(), CONTEXTS, key, true, true);
 
         localInterface.setChatMode(CLOSED_CHAT_MODE);
@@ -254,6 +254,26 @@ final class TextTranslationTest {
         ended[0] = true;
 
         Assertions.assertFalse(translation.showsOriginalTexts(), "A key held as the game ended shows no originals on the next screens.");
+    }
+
+    @Test
+    void shows_original_texts_should_be_false_once_the_game_of_the_held_key_closed() {
+        OriginalTextKey key = new OriginalTextKey();
+        LocalInterfaceState closedInterface = new LocalInterfaceState();
+        LocalInterfaceState localInterface = new LocalInterfaceState();
+        OriginalTextKeyPlugin closed = new OriginalTextKeyPlugin(key, closedInterface, () -> false);
+        OriginalTextKeyPlugin plugin = new OriginalTextKeyPlugin(key, localInterface, () -> false);
+        TextTranslation translation = new TextTranslation(new RecordingTranslator(), CONTEXTS, key, true, true);
+
+        localInterface.setChatMode(CLOSED_CHAT_MODE);
+        plugin.onKeyInput(createKeyInput(OriginalTextKey.VIRTUAL_KEY, true));
+        closed.close();
+
+        Assertions.assertTrue(translation.showsOriginalTexts(), "The close of another game leaves the key held.");
+
+        plugin.close();
+
+        Assertions.assertFalse(translation.showsOriginalTexts());
     }
 
     @Test

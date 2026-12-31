@@ -9,20 +9,24 @@ import org.fogofwarlabs.sc4j.engine.mod.ModContext;
 import org.fogofwarlabs.sc4j.engine.mod.ModFiles;
 import org.fogofwarlabs.sc4j.engine.mod.ModRun;
 import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
+import org.fogofwarlabs.sc4j.manifest.settings.IntegerSetting;
+import org.fogofwarlabs.sc4j.manifest.settings.SettingDefinition;
 import org.fogofwarlabs.sc4j.manifest.settings.value.SettingValues;
+import org.fogofwarlabs.sc4j.manifest.text.LocalizedText;
 import org.fogofwarlabs.sc4j.scr.data.format.mpq.MpqArchive;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.SavedGameStart;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationExtension;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.state.GameSetup;
 import org.fogofwarlabs.sc4j.screnhanced.save.ExtendedSaveLayout;
-import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptInspectorExtension;
+import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Runs the script package of a map's script trailer ({@link ScriptStorageUtils}) in the games of SC:R Enhanced: a game whose map has a script
@@ -39,9 +43,15 @@ import java.util.List;
  * <p>
  * Each run of the mod has one script host ({@link ScriptHost}), which the extension opens with the run and closes with it: the plugins of
  * the run's games create their script machines with it and share its DevTools console, which opens when the client of the run starts with
- * the launch option {@code --inspect} ({@link ScriptInspectorExtension#INSPECT}).
+ * the launch option {@code --inspect} ({@link #INSPECT}).
  */
 public final class ScriptSimulationExtension implements ScrSimulationExtension {
+    /**
+     * The launch option {@code --inspect <port>}: the port of the DevTools console on this computer.
+     */
+    public static final @NotNull IntegerSetting INSPECT = new IntegerSetting("inspect", LocalizedText.of(Map.of("en", "DevTools console port")),
+                                                                             null, false, null, null, 1, ScriptGameInspector.LARGEST_PORT);
+
     private static final @NotNull Logger LOGGER = Logger.of(ScriptSimulationExtension.class);
     private static final @NotNull String MAP_DESCRIPTION = "the game's map";
 
@@ -90,6 +100,18 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
     }
 
     /**
+     * Declares launch options of the mod behind the client's own. The method is called when the mod registers its client and when the client
+     * reads the options, before the run opens as well, and returns the same options each time. The values reach every listener when the client
+     * starts ({@link #onClientStarted}).
+     *
+     * @return {@link #INSPECT}
+     */
+    @Override
+    public @NotNull List<@NotNull SettingDefinition<?>> getLaunchOptions() {
+        return List.of(INSPECT);
+    }
+
+    /**
      * Called once when a run of the mod opens, before the run creates a game. The tasks and threads that the extension and its plugins start
      * for the run belong in the run's work scope, which closes after the run.
      * <p>
@@ -110,12 +132,12 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
      * and the run has no console.
      *
      * @param run           the run, with its services
-     * @param launchOptions the values of the launch options, those of the client extensions included
+     * @param launchOptions the values of the launch options, those of the listeners included ({@link #getLaunchOptions()})
      */
     @Override
     public void onClientStarted(@NotNull ModRun run, @NotNull SettingValues launchOptions) {
         ScriptHost opened = this.host;
-        Integer port = launchOptions.find(ScriptInspectorExtension.INSPECT.getKey());
+        Integer port = launchOptions.find(INSPECT.getKey());
 
         if (opened == null || port == null) {
             return;
@@ -153,8 +175,8 @@ public final class ScriptSimulationExtension implements ScrSimulationExtension {
 
 
     /**
-     * Creates the extension's simulation plugin of a game, once, when the game's SC:R system attaches; the plugin lives as long as the game, so
-     * every new game, live, replay or loaded save, starts with a new plugin.
+     * Creates the extension's simulation plugin of a game, once, when the game is created; the plugin lives as long as the game, so every new
+     * game, live, replay or loaded save, starts with a new plugin.
      * <p>
      * At this point the game offers its creation inputs ({@link Game#getSetup()}): the game data, the map, the players, the game options and the
      * scenario the map was built from ({@link GameSetup#getScenario()}; for a loaded save, the scenario built from the save; {@code null} for a

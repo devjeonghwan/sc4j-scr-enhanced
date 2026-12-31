@@ -2,8 +2,6 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugin;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugins;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
 import org.fogofwarlabs.sc4j.scr.game.presentation.MessageLines;
 import org.fogofwarlabs.sc4j.scr.game.replay.ReplayRuntime;
@@ -143,19 +141,7 @@ public final class ScriptMapGameScenario implements AutoCloseable {
      * @return the game's script plugin, or {@code null} if the game has none
      */
     static @Nullable ScriptSimulationPlugin findPlugin(@NotNull Game game) {
-        ScrSimulationPlugins plugins = game.getSimulationPlugins();
-
-        if (plugins == null) {
-            return null;
-        }
-
-        for (ScrSimulationPlugin plugin : plugins.getPlugins()) {
-            if (plugin instanceof ScriptSimulationPlugin scriptPlugin) {
-                return scriptPlugin;
-            }
-        }
-
-        return null;
+        return game.findSimulationPlugin(ScriptSimulationPlugin.class);
     }
 
     /**
@@ -178,12 +164,12 @@ public final class ScriptMapGameScenario implements AutoCloseable {
     }
 
     /**
-     * Closes the simulation plugins of a game, which close their map scripts.
+     * Closes a game, whose plugins close their map scripts.
      *
      * @param game the game
      */
     static void closePlugins(@NotNull Game game) {
-        game.closeSimulationPlugins();
+        game.getEngineGame().close();
     }
 
 

@@ -414,7 +414,7 @@ public final class TextTranslation implements ScrTextPresenter {
     }
 
     /**
-     * Tells whether every surface shows the original texts in place of the shown texts, such as while a key is held. The client asks
+     * Returns whether every surface shows the original texts in place of the shown texts, such as while a key is held. The client asks
      * each time it draws a presented text: the chat logs, the room chat, the message area, the chat history and the map texts it draws
      * through the presenter show their original texts while this is {@code true} and their shown texts again after. Only what is drawn
      * changes; the shown texts stay known.
@@ -427,7 +427,7 @@ public final class TextTranslation implements ScrTextPresenter {
     }
 
     /**
-     * Tells whether the presenter changes how map texts are shown; the client looks for the texts a map changed only when it does.
+     * Returns whether the presenter changes how map texts are shown; the client looks for the texts a map changed only when it does.
      *
      * @return {@code true} if map-text translation is on, {@code false} otherwise
      */

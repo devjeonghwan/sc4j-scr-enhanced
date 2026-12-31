@@ -68,7 +68,7 @@ import java.util.Map;
  * Once the script started, the game can be saved in the extended layout ({@link ExtendedSaveLayout}), with the script's source and its state
  * as trailer parts ({@link #createSaveParts}); a game whose script stopped saves without the machine's memory. A game loaded from such a file
  * gets a plugin that waits for its state ({@link #createLoaded}): until the saved state is read ({@link #readSavedState}) it runs no frame,
- * hears no event, decides nothing and takes no mod command. A replay of a loaded game holds the saved game, from which its playback creates
+ * receives no event, decides nothing and takes no mod command. A replay of a loaded game holds the saved game, from which its playback creates
  * such a plugin as well, and a replay of a saved game saves again where the game was saved.
  */
 public final class ScriptSimulationPlugin implements ScrSimulationPlugin, SnapshotContributor, StateHashContributor, ImageReplacementSource,
@@ -353,7 +353,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     }
 
     /**
-     * Tells whether the game can be saved while this plugin runs it; a game is saved only when every plugin allows it
+     * Returns whether the game can be saved while this plugin runs it; a game is saved only when every plugin allows it
      * ({@link Game#isSaveAllowed()}), so a plugin whose state a saved game would lose returns {@code false}. A plugin's state can go into a saved
      * game through the parts a saved-game layout adds ({@link SaveLayout#createModParts}). The SC:R mod asks when it offers a save, when it sends
      * a save command, when it writes a saved game and when it loads one ({@link SaveGameUtils#read}).
@@ -557,11 +557,10 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     }
 
     /**
-     * Called at most once, when the owner of the game is done with it ({@link Game#closeSimulationPlugins()}): the client replaced the game with
-     * another one, dropped it or closed; an engine replay player replaced the game by a restart or was closed
-     * ({@link ReplayPlayer#close()}); or the creation of the game failed after the plugin was created. The
-     * plugin releases what it holds; no other method is called afterwards. An owner that never closes the game, such as an engine replay player
-     * that is never closed, never calls it.
+     * Called at most once, when the owner of the game closes the engine game ({@link org.fogofwarlabs.sc4j.engine.game.Game#close()}): the client
+     * replaced the game with another one, dropped it or closed; an engine replay player replaced the game by a restart or was closed
+     * ({@link ReplayPlayer#close()}); or the creation of the game failed after the plugin was created. The plugin releases what it holds; no other
+     * method is called afterwards. An owner that never closes the game, such as an engine replay player that is never closed, never calls it.
      * <p>
      * Called outside the simulation, on the thread of the game's owner, after the game's last frame; not in the same order on every machine. The
      * plugin changes no game state here.

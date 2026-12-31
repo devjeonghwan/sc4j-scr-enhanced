@@ -5,6 +5,7 @@ import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.work.WorkLane;
 import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
+import org.fogofwarlabs.sc4j.engine.session.ReplayPlayer;
 import org.fogofwarlabs.sc4j.engine.state.StateHashContributor;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.SnapshotContributor;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotBuffer;
@@ -112,6 +113,11 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
      * The bytes of parsed anims a game keeps.
      */
     static final long ANIMATION_BUDGET = 256L << MEBIBYTE_SHIFT;
+
+    /**
+     * The name of the work scope of a game's anims.
+     */
+    private static final @NotNull String WORK_NAME = "classic-image-graphics";
 
     /**
      * The table writes kept per image type before the history grows.
@@ -308,6 +314,10 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
      */
     private final @NotNull Map<Integer, EmbeddedGraphics> graphics;
     /**
+     * The work scope of the game's anims, a child of the given scope.
+     */
+    private final @NotNull WorkScope work;
+    /**
      * The serial lane that parses the anims of the game's sheet caches.
      */
     private final @NotNull WorkLane parser;
@@ -317,9 +327,9 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
     private EmbeddedAnim.@NotNull Cache animations;
 
     /**
-     * Creates a {@link ClassicImageGraphics} instance over a game's images.
+     * Creates a {@link ClassicImageGraphics} instance over a game's images, which opens a child work scope for the anims of the game.
      *
-     * @param work         the work scope that the anims are parsed in
+     * @param work         the work scope that holds the child scope
      * @param images       the game's image pool, {@code null} before the game has one
      * @param replacements the image graphics a script of the game replaces, {@code null} for a game without
      */
@@ -351,7 +361,8 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
 
         this.installedPointers = new HashMap<>();
         this.graphics          = new HashMap<>();
-        this.parser            = EmbeddedAnim.createParser(work);
+        this.work              = work.openChild(WORK_NAME);
+        this.parser            = EmbeddedAnim.createParser(this.work);
         this.animations        = new EmbeddedAnim.Cache(this.parser, ANIMATION_BUDGET);
 
         Arrays.fill(this.slotGenerations, -1);
@@ -866,5 +877,20 @@ public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContri
         SpriteImagePool pool = this.images.get();
 
         return pool == null || slot >= pool.getCapacity() || !pool.isAllocated(slot) ? null : pool.getImage(slot);
+    }
+
+    /**
+     * Called at most once, when the owner of the game closes the engine game ({@link org.fogofwarlabs.sc4j.engine.game.Game#close()}): the client
+     * replaced the game with another one, dropped it or closed; an engine replay player replaced the game by a restart or was closed
+     * ({@link ReplayPlayer#close()}); or the creation of the game failed after the plugin was created. The plugin releases what it holds; no other
+     * method is called afterwards. An owner that never closes the game, such as an engine replay player that is never closed, never calls it.
+     * <p>
+     * The game plugins close before the simulation plugins of the game.
+     * <p>
+     * Closes the work scope of the game's anims, which drops the parses that have not started and waits for a running one.
+     */
+    @Override
+    public void close() {
+        this.work.close();
     }
 }

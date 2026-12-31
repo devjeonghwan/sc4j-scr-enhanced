@@ -436,7 +436,7 @@ final class RollbackSessionGameTest {
     }
 
     /**
-     * Closes the simulation plugins of every peer's game, which close their map scripts, and the simulated network of a game over links.
+     * Closes every peer's game, whose plugins close their map scripts, and the simulated network of a game over links.
      */
     private static void close(@Nullable SessionMapGameScenario scenario, boolean overLinks) {
         if (scenario == null) {
@@ -444,7 +444,7 @@ final class RollbackSessionGameTest {
         }
 
         for (int peer = 0; peer < scenario.getPeerCount(); peer++) {
-            scenario.getGame(peer).closeSimulationPlugins();
+            scenario.getGame(peer).getEngineGame().close();
         }
 
         if (overLinks) {
@@ -453,7 +453,7 @@ final class RollbackSessionGameTest {
     }
 
     /**
-     * @return the snapshot bytes of a peer's game plugins: the map script's runtime and the graphics observers, local state included
+     * @return the snapshot bytes of a peer's game plugins, the graphics observers among them, local state included
      */
     private static byte @NotNull [] capturePluginState(@NotNull SessionMapGameScenario scenario, int peer) throws IOException {
         return SystemSnapshotScenario.captureSnapshot(scenario.getGame(peer).getEngineGame().getSystem(ScrGamePluginSystem.KEY));

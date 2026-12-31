@@ -492,6 +492,33 @@ final class ClassicImageGraphicsTest {
     }
 
     @Test
+    void close_should_end_the_parses_of_the_game_and_leave_those_of_another_game() {
+        ClassicAddressSpace space = createAnimSpace();
+        SpriteImagePool pool = new SpriteImagePool(1);
+        ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
+        ClassicImageGraphics otherGraphics = new ClassicImageGraphics(TestWorkUtils.getScope(), () -> pool, () -> null);
+
+        graphics.onAddressSpaceCreated(new ClassicMemoryView(space));
+        otherGraphics.onAddressSpaceCreated(new ClassicMemoryView(space));
+        writeBytes(space, ANIM_MEMORY, ImageFileScenario.createAnim(EmbeddedAnim.HD_SCALE));
+
+        SpriteImage image = createImage(pool);
+
+        writeSlotPointer(space, image, ANIM_MEMORY);
+
+        ScrImageAnimation animation = graphics.findImageAnimation(image);
+        ScrImageAnimation otherAnimation = otherGraphics.findImageAnimation(image);
+
+        Assertions.assertNotNull(animation);
+        Assertions.assertNotNull(otherAnimation);
+
+        graphics.close();
+
+        Assertions.assertThrows(IllegalStateException.class, () -> animation.findSheet(EmbeddedAnim.HD_SCALE));
+        Assertions.assertNotNull(ImageFileScenario.awaitSheet(otherAnimation, EmbeddedAnim.HD_SCALE));
+    }
+
+    @Test
     void a_malformed_anim_gives_no_sheet() throws InterruptedException {
         ClassicAddressSpace space = createAnimSpace();
         SpriteImagePool pool = new SpriteImagePool(1);

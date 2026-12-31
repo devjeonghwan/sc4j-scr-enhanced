@@ -2,8 +2,6 @@ package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGameExtension;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugin;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationPlugins;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -20,25 +18,15 @@ public final class ClassicScreenExtension implements ScrGameExtension {
      * @return the pixels, or {@code null} if no simulation plugin of the game sets screen pixels
      */
     private static @Nullable ScreenPixels findScreenPixels(@NotNull Game game) {
-        ScrSimulationPlugins plugins = game.getSimulationPlugins();
+        ScreenPixelsSource source = game.findSimulationPlugin(ScreenPixelsSource.class);
 
-        if (plugins == null) {
-            return null;
-        }
-
-        for (ScrSimulationPlugin plugin : plugins.getPlugins()) {
-            if (plugin instanceof ScreenPixelsSource source) {
-                return source.getScreenPixels();
-            }
-        }
-
-        return null;
+        return source == null ? null : source.getScreenPixels();
     }
 
 
     /**
-     * Creates the extension's plugin of a game, once, when the game's SC:R system attaches; the plugin lives as long as the game, so every new
-     * game, live, replay or loaded saved game, starts with a new plugin.
+     * Creates the extension's plugin of a game, once, when the game is created; the plugin lives as long as the game, so every new game, live,
+     * replay or loaded saved game, starts with a new plugin. The simulation plugins of the game exist ({@link Game#findSimulationPlugin}).
      *
      * @param game the game, attached and not yet initialized
      * @return the created {@link ClassicScreenGraphics} instance

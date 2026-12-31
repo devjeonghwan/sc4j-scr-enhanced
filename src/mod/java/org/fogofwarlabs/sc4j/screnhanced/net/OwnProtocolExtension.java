@@ -4,7 +4,9 @@ import org.fogofwarlabs.sc4j.engine.lockstep.WaitingTimes;
 import org.fogofwarlabs.sc4j.engine.net.lobby.FolderLobbyMaps;
 import org.fogofwarlabs.sc4j.engine.session.InputMode;
 import org.fogofwarlabs.sc4j.engine.session.SessionRules;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrSimulationExtension;
 import org.fogofwarlabs.sc4j.scr.net.extension.ScrNetworkExtension;
+import org.fogofwarlabs.sc4j.scr.net.lan.LanLobby;
 import org.fogofwarlabs.sc4j.scr.net.lan.NetworkProvider;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -17,7 +19,7 @@ import java.util.EnumSet;
  * ({@link #RULES}), which waits for a silent player by the engine's standard waiting times ({@link WaitingTimes#STANDARD}). Each machine
  * chooses its own delay and mode by the engine's adaptive delay policy; a game that cannot snapshot runs in delay mode. Every member of such a
  * room runs SC:R Enhanced, as the room refuses a joiner of another session identity. A network without a Beacon.Link session keeps the native
- * lobby and session.
+ * lobby and session with a join version of SC:R Enhanced ({@link #JOIN_VERSION}), so its lobbies refuse other players too.
  */
 public final class OwnProtocolExtension implements ScrNetworkExtension {
     /**
@@ -32,11 +34,26 @@ public final class OwnProtocolExtension implements ScrNetworkExtension {
      * The longest map a joiner of a room on a Beacon.Link network receives, in bytes: 2 GiB, the largest map SC:R Enhanced reads.
      */
     public static final long MAXIMUM_MAP_LENGTH = 2L << 30;
+    /**
+     * The LAN join version of SC:R Enhanced: the version {@code 5} of StarCraft: Remastered with the high byte {@code 0xE0}.
+     */
+    public static final int JOIN_VERSION = 0xE005;
 
     /**
      * Creates an {@link OwnProtocolExtension} instance.
      */
     public OwnProtocolExtension() {
+    }
+
+    /**
+     * Finds the LAN join version of the mod: a host refuses a joiner of another version ({@link LanLobby#JOIN_VERSION}). A mod with a simulation
+     * extension gives a version of its own ({@link ScrSimulationExtension}). The method is called once, when the first lobby opens.
+     *
+     * @return {@link #JOIN_VERSION}
+     */
+    @Override
+    public @NotNull Integer findJoinVersion() {
+        return JOIN_VERSION;
     }
 
     /**

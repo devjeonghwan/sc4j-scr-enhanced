@@ -194,7 +194,7 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
     }
 
     /**
-     * Tells whether the plugin blocks a kind of the local player's camera input, which then does not move the camera; the trigger camera moves
+     * Returns whether the plugin blocks a kind of the local player's camera input, which then does not move the camera; the trigger camera moves
      * and the plugin's own moves ({@link LocalView#moveScreen}) still do. The client asks at every interface tick and at every input of the
      * kind, live and in replays; an input is blocked while any plugin of the game blocks it. The user's own scroll settings stay as they are.
      * <p>
@@ -211,7 +211,7 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
     }
 
     /**
-     * Tells whether the plugin takes key input while the triggers pause the game (the Pause Game action), when no game menu, dialog or chat box
+     * Returns whether the plugin takes key input while the triggers pause the game (the Pause Game action), when no game menu, dialog or chat box
      * is open. The client asks at every such press and delivers it ({@link #onKeyInput}) to the plugins that take it, in extension order until
      * one consumes it; it does not deliver the keys of the popup accelerators that stay with the client (the sound, music and graphics toggles,
      * the window mode and the edit keys) nor the keys that open the chat box (Enter) and the game menu (F10). A press that no plugin consumes
@@ -230,7 +230,7 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
     }
 
     /**
-     * Tells whether the client moves the pointer to the middle of the game screen when the triggers resume the game (the Unpause Game action).
+     * Returns whether the client moves the pointer to the middle of the game screen when the triggers resume the game (the Unpause Game action).
      * The client asks at every such resume; the pointer stays where it is while any plugin of the game returns {@code false}. The cursor and the
      * accelerators the resume restores are the same either way.
      * <p>
