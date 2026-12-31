@@ -171,7 +171,7 @@ final class ScriptDatCoreTest {
     @Test
     void every_dat_column_round_trips_through_both_layers(@NotNull InstallationTestResources resources) throws IOException {
         try (ScriptGameScenario scenario = new ScriptGameScenario(createGame(resources), writeRoundTripScript())) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of(countColumns() + " ok"), scenario.getInfoMessages(), scenario.getLines()::toString);
         }
@@ -187,7 +187,7 @@ final class ScriptDatCoreTest {
                                                                                          zealot.setMaxShields(70);
                                                                                          log.info(before.join(' '), marine.getMaxHp(), marine.getHitPoints(), zealot.getMaxShields(), zealot.getShieldAmount());
                                                                                          """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("40 10240 60 60 55.5 14208 70 70"), scenario.getInfoMessages(), scenario.getLines()::toString);
         }
@@ -221,7 +221,7 @@ final class ScriptDatCoreTest {
                                                                                          log.info(marine.getGroundWeapon() === WeaponType.GaussRifle, marine.isOrganic(), (units.getFlags(marine.getId()) & 0x10000) === 0,
                                                                                                   marine.getFlingyType().getSprite().getImage() === ImageType.UnitTerranMarine, FlingyType.UnitTerranMarine === marine.getFlingyType());
                                                                                          """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("RangeError RangeError RangeError TypeError RangeError RangeError RangeError written",
                                             "number true RangeError number RangeError written -8",

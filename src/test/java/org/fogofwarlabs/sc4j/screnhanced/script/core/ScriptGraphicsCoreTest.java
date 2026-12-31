@@ -72,7 +72,7 @@ final class ScriptGraphicsCoreTest {
                                                                                                  log.info(error(function () { game.map.resources.getGrp('units/none.grp'); }), error(function () { game.map.resources.getGrp('units/marine.anim'); }),
                                                                                                           error(function () { game.map.resources.getAnim('units/marine.grp'); }), error(function () { core.resources.getGrp(1); }));
                                                                                                  """, createResources())) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("true units/marine.grp units/marine.grp true false false", "Error Error Error TypeError"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);
@@ -98,8 +98,8 @@ final class ScriptGraphicsCoreTest {
                                                                                                      log.info(resources.readText('data/notes.txt').split('\\n')[1]);
                                                                                                  }
                                                                                                  """, ScriptMapScenario.createResources(files))) {
-            scenario.getRuntime().start();
-            scenario.getRuntime().callLocalFrame(0);
+            scenario.getScript().start();
+            scenario.getScript().callLocalFrame(0);
 
             Assertions.assertEquals(List.of("Zeratul 2 8", "Error Error SyntaxError", "line"), scenario.getInfoMessages(),
                                     scenario.getLines()::toString);
@@ -123,9 +123,9 @@ final class ScriptGraphicsCoreTest {
                                                                                                  log.info(ImageType.getCount(), ImageType.get(211) === ImageType.Image211, ImageType.Image239 === ImageType.get(239),
                                                                                                           ImageType.get(239).getName());
                                                                                                  """, createResources())) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
-            ImageReplacements replacements = scenario.getRuntime().getImageReplacements();
+            ImageReplacements replacements = scenario.getScript().getGame().getImageReplacements();
             ImageGraphics replaced = replacements.findImageGraphics(REPLACED_IMAGE_TYPE);
 
             Assertions.assertEquals(List.of("RangeError RangeError TypeError TypeError RangeError", "999 true true Image239"),
@@ -151,16 +151,16 @@ final class ScriptGraphicsCoreTest {
                                                                                                      log.info(error(function () { display.images.restore(ImageType.get(239)); }));
                                                                                                  }
                                                                                                  """, createResources())) {
-            scenario.getRuntime().start();
-            scenario.getRuntime().setReadOnly(true);
-            scenario.getRuntime().runFrame(0);
+            scenario.getScript().start();
+            scenario.getScript().getGame().setReadOnly(true);
+            scenario.getScript().runFrame(0);
 
-            Assertions.assertNotNull(scenario.getRuntime().getImageReplacements().findImageGraphics(REPLACED_IMAGE_TYPE));
+            Assertions.assertNotNull(scenario.getScript().getGame().getImageReplacements().findImageGraphics(REPLACED_IMAGE_TYPE));
 
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().callLocalFrame(1);
 
             Assertions.assertEquals(List.of("none units/marine.grp", "none"), scenario.getInfoMessages(), scenario.getLines()::toString);
-            Assertions.assertNull(scenario.getRuntime().getImageReplacements().findImageGraphics(REPLACED_IMAGE_TYPE));
+            Assertions.assertNull(scenario.getScript().getGame().getImageReplacements().findImageGraphics(REPLACED_IMAGE_TYPE));
         }
     }
 }

@@ -81,9 +81,9 @@ final class ScriptButtonGameTest {
                                                           ButtonCondition.PLUGIN.getNativeAddress(), 0,
                                                           ButtonAction.PLUGIN.getNativeAddress(), 0, false, false);
 
-            Assertions.assertFalse(live.getRuntime().callLocalInput(live.getRuntime().createButtonInput(press)));
+            Assertions.assertFalse(live.getScript().callLocalInput(live.getScript().getGame().createButtonInput(press)));
 
-            live.getRuntime().submitCommands(data -> commands.add(data.clone()));
+            live.getScript().submitCommands(data -> commands.add(data.clone()));
 
             Assertions.assertFalse(commands.isEmpty(), "the press sends a command");
 

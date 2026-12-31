@@ -62,14 +62,14 @@ final class ScriptTextCoreTest {
                                                                                          """)) {
             StatTextOverrides overrides = game.getInterfaceLink().getStatTextOverrides();
 
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("RangeError RangeError TypeError"), scenario.getInfoMessages(), scenario.getLines()::toString);
             Assertions.assertEquals("Space Marine", overrides.find(MARINE_NAME));
             Assertions.assertEquals("Spectre", overrides.find(GHOST_NAME));
             Assertions.assertEquals("Build", overrides.find(BUTTON_TEXT));
 
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().callLocalFrame(1);
 
             Assertions.assertNull(overrides.find(GHOST_NAME), "null shows the game's name again, also from local code");
             Assertions.assertEquals("Space Marine", overrides.find(MARINE_NAME));
@@ -91,8 +91,8 @@ final class ScriptTextCoreTest {
             lines.writeByte(MessageLines.LINE_SIZE, 'b');
             lines.writeSystemLine("system".getBytes(StandardCharsets.UTF_8), 0);
 
-            scenario.getRuntime().start();
-            scenario.getRuntime().runFrame(0);
+            scenario.getScript().start();
+            scenario.getScript().runFrame(0);
 
             for (int line = 0; line < MessageLines.LINE_COUNT; line++) {
                 Assertions.assertEquals(0, lines.readByte(line * MessageLines.LINE_SIZE), "line " + line);
@@ -121,8 +121,8 @@ final class ScriptTextCoreTest {
             lines.writeByte(MessageLines.LINE_SIZE, 'a');
             lines.writeByte(MessageLines.LINE_SIZE + 1, 'b');
 
-            scenario.getRuntime().start();
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().start();
+            scenario.getScript().callLocalFrame(1);
 
             Assertions.assertEquals(List.of("13 ab 10", "line one " + (MessageLines.LINE_SIZE - 1) + " 4", "RangeError RangeError RangeError"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);

@@ -436,7 +436,7 @@ final class RollbackSessionGameTest {
     }
 
     /**
-     * Closes the simulation plugins of every peer's game, which close their script runtimes, and the simulated network of a game over links.
+     * Closes the simulation plugins of every peer's game, which close their map scripts, and the simulated network of a game over links.
      */
     private static void close(@Nullable SessionMapGameScenario scenario, boolean overLinks) {
         if (scenario == null) {

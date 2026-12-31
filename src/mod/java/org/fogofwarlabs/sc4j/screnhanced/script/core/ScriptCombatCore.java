@@ -2,6 +2,8 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
+import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
 import org.fogofwarlabs.sc4j.scr.game.combat.UnitDamage;
 import org.jetbrains.annotations.NotNull;
 
@@ -48,13 +50,13 @@ final class ScriptCombatCore {
      *
      * @param namespace the namespace
      */
-    void define(@NotNull ScriptCoreNamespace namespace) {
-        namespace.define("getDamageMultiplier", 2, call -> {
+    void define(@NotNull ScriptNamespace namespace) {
+        namespace.defineFunction("getDamageMultiplier", 2, call -> {
             int index = this.readMultiplierIndex(call);
 
             return (double) Integer.toUnsignedLong(this.getDamage().getDamageMultipliers()[index]);
         });
-        namespace.define("setDamageMultiplier", 3, call -> {
+        namespace.defineFunction("setDamageMultiplier", 3, call -> {
             this.scriptGame.checkWritable();
 
             int index = this.readMultiplierIndex(call);
@@ -65,14 +67,14 @@ final class ScriptCombatCore {
             return null;
         });
 
-        namespace.define("getFleeDistanceCount", 0, call -> (double) this.getDamage().getFleeDistances().length);
-        namespace.define("getFleeDistance", 1, call -> {
+        namespace.defineFunction("getFleeDistanceCount", 0, call -> (double) this.getDamage().getFleeDistances().length);
+        namespace.defineFunction("getFleeDistance", 1, call -> {
             int[] distances = this.getDamage().getFleeDistances();
             int index = ScriptCoreUtils.requireId("flee distance", call.getInt(0), distances.length);
 
             return (double) Integer.toUnsignedLong(distances[index]);
         });
-        namespace.define("setFleeDistance", 2, call -> {
+        namespace.defineFunction("setFleeDistance", 2, call -> {
             this.scriptGame.checkWritable();
 
             int[] distances = this.getDamage().getFleeDistances();
@@ -92,8 +94,8 @@ final class ScriptCombatCore {
     /**
      * Reads the damage type and size arguments as the index of their entry in the multiplier table.
      *
-     * @throws ScriptException     if an argument is not an integer
-     * @throws ScriptCoreException if an argument is outside its range
+     * @throws ScriptException        if an argument is not an integer
+     * @throws ScriptRefusalException if an argument is outside its range
      */
     private int readMultiplierIndex(@NotNull ScriptCall call) throws ScriptException {
         int damageType = ScriptCoreUtils.requireId("damage type", call.getInt(0), DAMAGE_TYPE_COUNT);
@@ -105,14 +107,14 @@ final class ScriptCombatCore {
     /**
      * Reads an unsigned DWORD.
      *
-     * @throws ScriptException     if the argument is not an integer
-     * @throws ScriptCoreException if the argument is outside {@code 0} to {@code 2^32 - 1}
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is outside {@code 0} to {@code 2^32 - 1}
      */
     private int readUnsigned(@NotNull ScriptCall call, int index) throws ScriptException {
         long value = ScriptCoreUtils.readLong(call, index);
 
         if (value < 0) {
-            throw ScriptCoreException.newRangeError("The value {0} is negative.", value);
+            throw ScriptRefusalException.newRangeError("The value {0} is negative.", value);
         }
 
         return (int) value;

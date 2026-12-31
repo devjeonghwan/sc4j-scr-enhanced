@@ -10,7 +10,7 @@ import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ClassicScreenGraphics;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageFileScenario;
 import org.fogofwarlabs.sc4j.screnhanced.script.*;
-import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
+import org.fogofwarlabs.sc4j.screnhanced.script.runtime.MapScript;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -61,15 +61,15 @@ final class ScriptScreenCoreTest {
     }
 
     /**
-     * Creates a {@link ScriptRuntime} instance that runs the given main script and adds its log lines to {@code lines}.
+     * Creates a {@link MapScript} instance that runs the given main script and adds its log lines to {@code lines}.
      */
-    private static @NotNull ScriptRuntime createRuntime(@NotNull Game game, @NotNull String source, @NotNull List<String> lines) throws IOException {
+    private static @NotNull MapScript createRuntime(@NotNull Game game, @NotNull String source, @NotNull List<String> lines) throws IOException {
         ScriptPackage scriptPackage = ScriptPackage.create(ScriptManifest.parse(MANIFEST.getBytes(StandardCharsets.UTF_8)),
                                                            Map.of("main.js", source.getBytes(StandardCharsets.UTF_8)), Map.of());
 
-        return ScriptRuntime.create(TestScriptHostUtils.getHost(),
-                                    scriptPackage, game, ScriptResources.EMPTY, ScriptGameScenario.SEED, ScriptRuntime.STEP_LIMIT,
-                                    (level, module, message) -> lines.add(level == LogLevel.INFO ? message : level.getTitle() + ' ' + message));
+        return MapScript.create(TestScriptHostUtils.getHost(),
+                                scriptPackage, game, ScriptResources.EMPTY, ScriptGameScenario.SEED, MapScript.STEP_LIMIT,
+                                (level, module, message) -> lines.add(level == LogLevel.INFO ? message : level.getTitle() + ' ' + message));
     }
 
     @Test
@@ -90,15 +90,15 @@ final class ScriptScreenCoreTest {
                                                                                     screen.ground.fillRectangle(32, 64, 96, 32, Color.Blue);
                                                                                 }
                                                                                 """, createResources())) {
-            ScriptRuntime runtime = scenario.getRuntime();
+            MapScript script = scenario.getScript();
 
-            runtime.start();
+            script.start();
 
-            Assertions.assertNull(runtime.findDrawList(), "nothing drawn before the first render call");
+            Assertions.assertNull(script.getGame().findDrawList(), "nothing drawn before the first render call");
 
-            runtime.callRender();
+            script.callRender();
 
-            ScrDrawList list = runtime.findDrawList();
+            ScrDrawList list = script.getGame().findDrawList();
 
             Assertions.assertEquals(List.of("fillRectangle 1.5 2.25 10.0 20.0 33010203",
                                             "drawText \u0004Hi\nthere 320.0 10.0 LARGE CENTER ffffffff",
@@ -114,9 +114,9 @@ final class ScriptScreenCoreTest {
                                     DrawListCheck.describe(list, ScrDrawList.Space.MINIMAP));
             Assertions.assertEquals(List.of("fillRectangle 32.0 64.0 96.0 32.0 ff0000ff"), DrawListCheck.describe(list, ScrDrawList.Space.GROUND));
 
-            runtime.callRender();
+            script.callRender();
 
-            Assertions.assertEquals(5, runtime.findDrawList().getCount(ScrDrawList.Space.SCREEN), "a new call replaces the list");
+            Assertions.assertEquals(5, script.getGame().findDrawList().getCount(ScrDrawList.Space.SCREEN), "a new call replaces the list");
         }
     }
 
@@ -133,12 +133,12 @@ final class ScriptScreenCoreTest {
                                                                                                               error(function () { core.screen.drawImageRegion(-1, 0, 0, 1, 1, 0, 0, 1, 1, 1); }));
                                                                                                  }
                                                                                                  """, createResources())) {
-            ScriptRuntime runtime = scenario.getRuntime();
+            MapScript script = scenario.getScript();
 
-            runtime.start();
-            runtime.callRender();
+            script.start();
+            script.callRender();
 
-            ScrDrawList list = runtime.findDrawList();
+            ScrDrawList list = script.getGame().findDrawList();
 
             Assertions.assertEquals(List.of("RangeError RangeError RangeError"), scenario.getInfoMessages(), scenario.getLines()::toString);
             Assertions.assertEquals(List.of("drawPicture 2x1 7.0 8.0 1.0 1.0 1.0 from 1.0 0.0 1.0 1.0"),
@@ -171,12 +171,12 @@ final class ScriptScreenCoreTest {
                                                                                                                   error(function () { screen.fillRectangle(0, 0, -1, 1); }), error(function () { screen.drawLine(0, 0, NaN, 1); }));
                                                                                                  }
                                                                                                  """)) {
-            ScriptRuntime runtime = scenario.getRuntime();
+            MapScript script = scenario.getScript();
 
-            runtime.start();
-            runtime.runFrame(1);
-            runtime.callRender();
-            runtime.callLocalFrame(1);
+            script.start();
+            script.runFrame(1);
+            script.callRender();
+            script.callLocalFrame(1);
 
             Assertions.assertEquals(List.of("TypeError TypeError TypeError RangeError TypeError RangeError RangeError TypeError TypeError"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);
@@ -187,44 +187,44 @@ final class ScriptScreenCoreTest {
     void a_render_call_over_its_budget_draws_nothing() throws IOException {
         List<String> lines = new ArrayList<>();
 
-        try (ScriptRuntime runtime = createRuntime(createGame(), """
-                                                                 var mode = 'draw';
-                                                                 function onLocalFrame(frame) {
-                                                                     mode = frame === 2 ? 'loop' : frame === 3 ? 'throw' : 'draw';
-                                                                 }
-                                                                 function onRender(screen) {
-                                                                     screen.fillRectangle(0, 0, 1, 1);
-                                                                     if (mode === 'loop') {
-                                                                         while (true) {
-                                                                         }
-                                                                     }
-                                                                     if (mode === 'throw') {
-                                                                         throw new Error('stop');
-                                                                     }
-                                                                     screen.fillRectangle(1, 1, 1, 1);
-                                                                 }
-                                                                 """, lines)) {
-            runtime.start();
-            runtime.callLocalFrame(1);
-            runtime.callRender();
+        try (MapScript script = createRuntime(createGame(), """
+                                                            var mode = 'draw';
+                                                            function onLocalFrame(frame) {
+                                                                mode = frame === 2 ? 'loop' : frame === 3 ? 'throw' : 'draw';
+                                                            }
+                                                            function onRender(screen) {
+                                                                screen.fillRectangle(0, 0, 1, 1);
+                                                                if (mode === 'loop') {
+                                                                    while (true) {
+                                                                    }
+                                                                }
+                                                                if (mode === 'throw') {
+                                                                    throw new Error('stop');
+                                                                }
+                                                                screen.fillRectangle(1, 1, 1, 1);
+                                                            }
+                                                            """, lines)) {
+            script.start();
+            script.callLocalFrame(1);
+            script.callRender();
 
-            Assertions.assertEquals(2, runtime.findDrawList().getCount(ScrDrawList.Space.SCREEN));
+            Assertions.assertEquals(2, script.getGame().findDrawList().getCount(ScrDrawList.Space.SCREEN));
 
-            runtime.callLocalFrame(2);
-            runtime.callRender();
+            script.callLocalFrame(2);
+            script.callRender();
 
-            Assertions.assertNull(runtime.findDrawList(), "the list of a call over its budget is dropped");
-            Assertions.assertFalse(runtime.isStopped(), "a local call never stops the script");
+            Assertions.assertNull(script.getGame().findDrawList(), "the list of a call over its budget is dropped");
+            Assertions.assertFalse(script.isStopped(), "a local call never stops the script");
 
-            runtime.callLocalFrame(3);
-            runtime.callRender();
+            script.callLocalFrame(3);
+            script.callRender();
 
-            Assertions.assertEquals(1, runtime.findDrawList().getCount(ScrDrawList.Space.SCREEN), "a call that throws keeps what it drew");
+            Assertions.assertEquals(1, script.getGame().findDrawList().getCount(ScrDrawList.Space.SCREEN), "a call that throws keeps what it drew");
 
-            runtime.callLocalFrame(4);
-            runtime.callRender();
+            script.callLocalFrame(4);
+            script.callRender();
 
-            Assertions.assertEquals(2, runtime.findDrawList().getCount(ScrDrawList.Space.SCREEN));
+            Assertions.assertEquals(2, script.getGame().findDrawList().getCount(ScrDrawList.Space.SCREEN));
             Assertions.assertTrue(lines.stream().anyMatch(line -> line.contains("onRender reached the step limit")), lines::toString);
         }
     }
@@ -242,16 +242,16 @@ final class ScriptScreenCoreTest {
                                                                                                       screen.snap(4), screen.measureText('abc', Font.Large), screen.world.measureText('ab'));
                                                                                          }
                                                                                          """)) {
-            ScriptRuntime runtime = scenario.getRuntime();
+            MapScript script = scenario.getScript();
 
-            runtime.start();
-            runtime.callRender();
+            script.start();
+            script.callRender();
 
             game.getInterfaceLink().getLocalDisplay().setScreen(WIDE_WIDTH, 480, HD_SCALE, AssetResolver.AssetSet.HD);
             game.getInterfaceLink().getLocalDisplay().setTextMeasure((text, font) -> text.length() * (font.ordinal() + 1));
 
-            runtime.callRender();
-            runtime.runFrame(1);
+            script.callRender();
+            script.runFrame(1);
 
             Assertions.assertEquals(List.of("640 480 1 false 1 4 0 0", "853 480 2.25 true 1.3333333333333333 4 9 4", "TypeError TypeError"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);
@@ -272,16 +272,16 @@ final class ScriptScreenCoreTest {
                                                                                                       local.getInterfaceWidth(), local.getInterfaceHeight());
                                                                                          }
                                                                                          """)) {
-            ScriptRuntime runtime = scenario.getRuntime();
+            MapScript script = scenario.getScript();
 
-            runtime.start();
-            runtime.callLocalFrame(0);
+            script.start();
+            script.callLocalFrame(0);
 
             game.getInterfaceLink().getLocalDisplay().setScreen(WIDE_WIDTH, 480, HD_SCALE, AssetResolver.AssetSet.HD);
             game.getInterfaceLink().getLocalDisplay().setPointer(812.5f, 470.25f);
 
-            runtime.callLocalFrame(0);
-            runtime.runFrame(1);
+            script.callLocalFrame(0);
+            script.runFrame(1);
 
             Assertions.assertEquals(List.of("unknown 640 480", "812.5 470.25 true 853 480", "TypeError TypeError"), scenario.getInfoMessages(),
                                     scenario.getLines()::toString);
@@ -298,7 +298,7 @@ final class ScriptScreenCoreTest {
                                                                                                           Graphics.HD2.getId(), ConsoleControl.CommandCard.getId(), ConsoleControl.TextBox.getId(), ConsoleImage.Console.getId(),
                                                                                                           ResourceType.Supply.getId());
                                                                                                  """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("true true true 0 RangeError RangeError TypeError", "0 3 4 0 2 0 2 0 6 0 3"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);
@@ -314,7 +314,7 @@ final class ScriptScreenCoreTest {
                                                                                                  log.info(error(function () { game.map.resources.getImage('ui/none.png'); }), error(function () { game.map.resources.getImage('ui/text.txt'); }),
                                                                                                           error(function () { core.resources.getImageWidth(-1); }));
                                                                                                  """, createResources())) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("true 2 1 4 4 ui/skull.png", "Error Error RangeError"), scenario.getInfoMessages(),
                                     scenario.getLines()::toString);
@@ -345,9 +345,9 @@ final class ScriptScreenCoreTest {
 
             Assertions.assertNotNull(screen, "the game has the classic screen of the mod");
 
-            scenario.getRuntime().start();
-            scenario.getRuntime().runFrame(0);
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().start();
+            scenario.getScript().runFrame(0);
+            scenario.getScript().callLocalFrame(1);
 
             ScrScreenOverlay overlay = screen.findScreenOverlay();
 
@@ -369,12 +369,12 @@ final class ScriptScreenCoreTest {
                                                                             screen.world.drawPoint(local.isReplay() ? 1 : 0, 0, Color.White);
                                                                         }
                                                                         """)) {
-            ScriptRuntime runtime = scenario.getRuntime();
-            ScriptInputPlugin plugin = new ScriptInputPlugin(() -> runtime, () -> null, game.getInterfaceLink().getLocalView());
+            MapScript script = scenario.getScript();
+            ScriptInputPlugin plugin = new ScriptInputPlugin(() -> script, () -> null, game.getInterfaceLink().getLocalView());
 
             Assertions.assertNull(plugin.findDrawList());
 
-            runtime.start();
+            script.start();
             plugin.onFramePlayed(1);
 
             Assertions.assertEquals(List.of("drawPoint 0.0 0.0 ffffffff"), DrawListCheck.describe(plugin.findDrawList(), ScrDrawList.Space.WORLD),

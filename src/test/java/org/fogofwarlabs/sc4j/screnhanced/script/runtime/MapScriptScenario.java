@@ -17,11 +17,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Creates script runtimes from script texts on a game without game data and records their log output as lines {@code LEVEL module: message}.
+ * Creates map scripts from script texts on a game without game data and records their log output as lines {@code LEVEL module: message}.
  * <p>
- * Closing the scenario closes its runtime.
+ * Closing the scenario closes its map script.
  */
-final class ScriptRuntimeScenario implements ScriptLogOutput, AutoCloseable {
+final class MapScriptScenario implements ScriptLogOutput, AutoCloseable {
     static final @NotNull String MAIN_NAME = "main.js";
     static final long SEED = 0x5C4E5L;
 
@@ -54,13 +54,13 @@ final class ScriptRuntimeScenario implements ScriptLogOutput, AutoCloseable {
     }
 
     /**
-     * Creates a {@link ScriptRuntimeScenario} instance whose main script is the given text, with {@link #SEED} and the default step limit,
-     * and starts its runtime.
+     * Creates a {@link MapScriptScenario} instance whose main script is the given text, with {@link #SEED} and the default step limit,
+     * and starts its map script.
      */
-    static @NotNull ScriptRuntimeScenario start(@NotNull String mainSource) throws IOException {
-        ScriptRuntimeScenario scenario = new ScriptRuntimeScenario(createPackage(MAIN_NAME, mainSource), SEED, ScriptRuntime.STEP_LIMIT);
+    static @NotNull MapScriptScenario start(@NotNull String mainSource) throws IOException {
+        MapScriptScenario scenario = new MapScriptScenario(createPackage(MAIN_NAME, mainSource), SEED, MapScript.STEP_LIMIT);
 
-        scenario.getRuntime().start();
+        scenario.getScript().start();
 
         return scenario;
     }
@@ -69,11 +69,11 @@ final class ScriptRuntimeScenario implements ScriptLogOutput, AutoCloseable {
      * Runs a package with a seed for a number of frames and returns the log lines.
      */
     static @NotNull List<@NotNull String> run(@NotNull ScriptPackage scriptPackage, long seed, int frameCount) {
-        try (ScriptRuntimeScenario scenario = new ScriptRuntimeScenario(scriptPackage, seed, ScriptRuntime.STEP_LIMIT)) {
-            scenario.getRuntime().start();
+        try (MapScriptScenario scenario = new MapScriptScenario(scriptPackage, seed, MapScript.STEP_LIMIT)) {
+            scenario.getScript().start();
 
             for (int frame = 0; frame < frameCount; frame++) {
-                scenario.getRuntime().runFrame(frame);
+                scenario.getScript().runFrame(frame);
             }
 
             return scenario.getLines();
@@ -82,25 +82,25 @@ final class ScriptRuntimeScenario implements ScriptLogOutput, AutoCloseable {
 
 
     private final @NotNull List<String> lines;
-    private final @NotNull ScriptRuntime runtime;
+    private final @NotNull MapScript script;
 
     /**
-     * Creates a {@link ScriptRuntimeScenario} instance on a new game without game data, with a runtime that is not started.
+     * Creates a {@link MapScriptScenario} instance on a new game without game data, with a map script that is not started.
      */
-    ScriptRuntimeScenario(@NotNull ScriptPackage scriptPackage, long seed, long stepLimit) {
+    MapScriptScenario(@NotNull ScriptPackage scriptPackage, long seed, long stepLimit) {
         this(scriptPackage, createGame(), seed, stepLimit);
     }
 
     /**
-     * Creates a {@link ScriptRuntimeScenario} instance on a game, with a runtime that is not started.
+     * Creates a {@link MapScriptScenario} instance on a game, with a map script that is not started.
      */
-    ScriptRuntimeScenario(@NotNull ScriptPackage scriptPackage, @NotNull Game game, long seed, long stepLimit) {
-        this.lines   = new ArrayList<>();
-        this.runtime = ScriptRuntime.create(TestScriptHostUtils.getHost(), scriptPackage, game, ScriptResources.EMPTY, seed, stepLimit, this);
+    MapScriptScenario(@NotNull ScriptPackage scriptPackage, @NotNull Game game, long seed, long stepLimit) {
+        this.lines  = new ArrayList<>();
+        this.script = MapScript.create(TestScriptHostUtils.getHost(), scriptPackage, game, ScriptResources.EMPTY, seed, stepLimit, this);
     }
 
-    @NotNull ScriptRuntime getRuntime() {
-        return this.runtime;
+    @NotNull MapScript getScript() {
+        return this.script;
     }
 
     /**
@@ -140,10 +140,10 @@ final class ScriptRuntimeScenario implements ScriptLogOutput, AutoCloseable {
     }
 
     /**
-     * Closes the runtime.
+     * Closes the map script.
      */
     @Override
     public void close() {
-        this.runtime.close();
+        this.script.close();
     }
 }

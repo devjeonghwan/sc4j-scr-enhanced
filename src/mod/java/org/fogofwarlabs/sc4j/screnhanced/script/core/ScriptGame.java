@@ -2,7 +2,10 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.work.WorkScope;
+import org.fogofwarlabs.sc4j.engine.script.ScriptApiDefinition;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.engine.script.ScriptPlainValueUtils;
+import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.LocalActionJournal;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
@@ -39,7 +42,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Binds a script runtime to one SC:R {@link Game}: the {@code core} global, the lower API of the game, and the shared, local and
+ * Binds a map script to one SC:R {@link Game}: the {@code core} global, the lower API of the game, and the shared, local and
  * read-only modes of its functions.
  * <p>
  * The namespaces of {@code core}, {@code game}, {@code player}, {@code unit}, {@code location}, {@code terrain}, {@code creep},
@@ -79,23 +82,25 @@ public final class ScriptGame {
     private static final int NO_STRING_INDEX = 0;
 
     /**
-     * Creates a {@link ScriptGame} instance for a game with the {@code core} namespace and its functions.
+     * Creates a {@link ScriptGame} instance for a game and defines the {@code core} namespace and its functions.
      *
-     * @param work      the work scope that the image replacements parse their anims in
-     * @param game      the game
-     * @param resources the resources of the map
+     * @param work       the work scope that the image replacements parse their anims in
+     * @param definition the script API that the {@code core} namespace is added to
+     * @param game       the game
+     * @param resources  the resources of the map
      * @return the created {@link ScriptGame} instance
      */
-    public static @NotNull ScriptGame create(@NotNull WorkScope work, @NotNull Game game, @NotNull ScriptResources resources) {
-        ScriptCoreNamespace core = new ScriptCoreNamespace(CORE_NAME);
-        ScriptGame scriptGame = new ScriptGame(work, game, core);
+    public static @NotNull ScriptGame create(@NotNull WorkScope work, @NotNull ScriptApiDefinition definition,
+                                             @NotNull Game game, @NotNull ScriptResources resources) {
+        ScriptNamespace core = definition.createNamespace(CORE_NAME);
+        ScriptGame scriptGame = new ScriptGame(work, game);
         ScriptUnitCore unitCore = new ScriptUnitCore(scriptGame);
         ScriptSpriteCore spriteCore = new ScriptSpriteCore(scriptGame);
         ScriptGraphicsCore graphicsCore = new ScriptGraphicsCore(scriptGame, unitCore, spriteCore, resources);
         ScriptScreenCore screenCore = new ScriptScreenCore(scriptGame, graphicsCore);
         ScriptTextCore textCore = new ScriptTextCore(scriptGame);
 
-        ScriptCoreNamespace gameNamespace = core.createNamespace("game");
+        ScriptNamespace gameNamespace = core.createNamespace("game");
 
         scriptGame.defineGameFunctions(gameNamespace);
         new ScriptGameSettingsCore(scriptGame).define(gameNamespace);
@@ -120,7 +125,7 @@ public final class ScriptGame {
         graphicsCore.defineGraphics(core.createNamespace("graphics"));
         scriptGame.localCore.define(core.createNamespace("local"));
 
-        ScriptCoreNamespace screen = core.createNamespace("screen");
+        ScriptNamespace screen = core.createNamespace("screen");
 
         screenCore.defineDrawing(screen, ScrDrawList.Space.SCREEN);
         screenCore.defineScreen(screen);
@@ -150,7 +155,6 @@ public final class ScriptGame {
 
 
     private final @NotNull Game game;
-    private final @NotNull ScriptCoreNamespace core;
 
     private final @NotNull ImageReplacements imageReplacements;
     private final @NotNull TerrainReplacements terrainReplacements;
@@ -203,11 +207,9 @@ public final class ScriptGame {
      *
      * @param work the work scope that the image replacements parse their anims in
      * @param game the game
-     * @param core the {@code core} namespace
      */
-    private ScriptGame(@NotNull WorkScope work, @NotNull Game game, @NotNull ScriptCoreNamespace core) {
+    private ScriptGame(@NotNull WorkScope work, @NotNull Game game) {
         this.game = game;
-        this.core = core;
 
         this.imageReplacements   = new ImageReplacements(work,
                                                          () -> game.getUnitSystem().getUnitPool(), () -> game.getSpriteSystem().getSpritePool(),
@@ -255,13 +257,6 @@ public final class ScriptGame {
      */
     @NotNull ScriptTerrainChanges getTerrainChanges() {
         return this.terrainChanges;
-    }
-
-    /**
-     * @return the {@code core} namespace
-     */
-    public @NotNull ScriptCoreNamespace getCore() {
-        return this.core;
     }
 
     /**
@@ -522,13 +517,13 @@ public final class ScriptGame {
 
     /**
      * @return the trigger context of the game
-     * @throws ScriptCoreException if the game has no trigger context
+     * @throws ScriptRefusalException if the game has no trigger context
      */
     @NotNull ScrTriggerContext requireTriggerContext() {
         ScrTriggerContext context = this.game.getTriggerContext();
 
         if (context == null) {
-            throw ScriptCoreException.newTypeError("The game has no trigger state.");
+            throw ScriptRefusalException.newTypeError("The game has no trigger state.");
         }
 
         return context;
@@ -538,35 +533,35 @@ public final class ScriptGame {
     /**
      * Checks that shared code runs, which alone changes the game state, and that the game is not read-only.
      *
-     * @throws ScriptCoreException if local code runs or the game is read-only
+     * @throws ScriptRefusalException if local code runs or the game is read-only
      */
     void checkWritable() {
         this.checkShared();
 
         if (this.readOnly) {
-            throw ScriptCoreException.newTypeError("The game state cannot change here: the game is read-only.");
+            throw ScriptRefusalException.newTypeError("The game state cannot change here: the game is read-only.");
         }
     }
 
     /**
      * Checks that shared code runs.
      *
-     * @throws ScriptCoreException if local code runs
+     * @throws ScriptRefusalException if local code runs
      */
     void checkShared() {
         if (this.local) {
-            throw ScriptCoreException.newTypeError("This function works only in shared code, not in local code.");
+            throw ScriptRefusalException.newTypeError("This function works only in shared code, not in local code.");
         }
     }
 
     /**
      * Checks that local code runs, which alone reads the local information.
      *
-     * @throws ScriptCoreException if no local code runs
+     * @throws ScriptRefusalException if no local code runs
      */
     void checkLocal() {
         if (!this.local) {
-            throw ScriptCoreException.newTypeError("This function works only in local code: onLocalFrame, onRender and the local input hooks.");
+            throw ScriptRefusalException.newTypeError("This function works only in local code: onLocalFrame, onRender and the local input hooks.");
         }
     }
 
@@ -746,7 +741,7 @@ public final class ScriptGame {
      *
      * @param text the text
      * @return the map string index, {@code 0} for the empty text
-     * @throws ScriptCoreException if the text holds a NUL character, the game has no map strings or no map string index is left
+     * @throws ScriptRefusalException if the text holds a NUL character, the game has no map strings or no map string index is left
      */
     int findStringIndex(@NotNull String text) {
         if (text.isEmpty()) {
@@ -760,13 +755,13 @@ public final class ScriptGame {
         }
 
         if (text.indexOf('\0') >= 0) {
-            throw ScriptCoreException.newRangeError("A map string text holds no NUL character.");
+            throw ScriptRefusalException.newRangeError("A map string text holds no NUL character.");
         }
 
         MapStringSection strings = this.game.getInterfaceLink().getMessageLines().getMapStringSection();
 
         if (strings == null) {
-            throw ScriptCoreException.newTypeError("The game has no map strings.");
+            throw ScriptRefusalException.newTypeError("The game has no map strings.");
         }
 
         int stringIndex;
@@ -774,7 +769,7 @@ public final class ScriptGame {
         try {
             stringIndex = strings.registerString(text.getBytes(StandardCharsets.UTF_8));
         } catch (IllegalStateException exception) {
-            throw ScriptCoreException.newRangeError("No map string index is left for a new text.");
+            throw ScriptRefusalException.newRangeError("No map string index is left for a new text.");
         }
 
         this.registeredTexts.put(text, stringIndex);
@@ -799,13 +794,13 @@ public final class ScriptGame {
      * nothing in a multiplayer session, nor a pause while Pause Game already paused the game, nor a resume while it did not. A game that Pause
      * Game paused runs no frame, but its trigger step, and with it the script's frame entry, keeps running until Unpause Game.
      */
-    private void defineGameFunctions(@NotNull ScriptCoreNamespace namespace) {
-        namespace.define("getFrame", 0, call -> (double) this.game.getCurrentFrame());
-        namespace.define("getMapTileWidth", 0, call -> (double) this.game.getMap().getWidth());
-        namespace.define("getMapTileHeight", 0, call -> (double) this.game.getMap().getHeight());
-        namespace.define("getTileset", 0, call -> (double) this.game.getMap().getTileset());
-        namespace.define("getFrameDuration", 0, call -> (double) GameSpeed.FASTEST_DURATION);
-        namespace.define("print", 1, call -> {
+    private void defineGameFunctions(@NotNull ScriptNamespace namespace) {
+        namespace.defineFunction("getFrame", 0, call -> (double) this.game.getCurrentFrame());
+        namespace.defineFunction("getMapTileWidth", 0, call -> (double) this.game.getMap().getWidth());
+        namespace.defineFunction("getMapTileHeight", 0, call -> (double) this.game.getMap().getHeight());
+        namespace.defineFunction("getTileset", 0, call -> (double) this.game.getMap().getTileset());
+        namespace.defineFunction("getFrameDuration", 0, call -> (double) GameSpeed.FASTEST_DURATION);
+        namespace.defineFunction("print", 1, call -> {
             this.checkShared();
 
             byte[] text = call.getString(0).getBytes(StandardCharsets.UTF_8);
@@ -814,7 +809,7 @@ public final class ScriptGame {
 
             return null;
         });
-        namespace.define("isReadOnly", 0, call -> this.readOnly);
+        namespace.defineFunction("isReadOnly", 0, call -> this.readOnly);
 
         this.defineTriggerStateFunctions(namespace);
     }
@@ -822,13 +817,13 @@ public final class ScriptGame {
     /**
      * Defines the functions of {@code core.game} over the switches, the countdown timer, the elapsed time and the pause of the trigger state.
      */
-    private void defineTriggerStateFunctions(@NotNull ScriptCoreNamespace namespace) {
-        namespace.define("isSwitchSet", 1, call -> {
+    private void defineTriggerStateFunctions(@NotNull ScriptNamespace namespace) {
+        namespace.defineFunction("isSwitchSet", 1, call -> {
             int index = ScriptCoreUtils.requireId("switch", call.getInt(0), SWITCH_COUNT);
 
             return this.requireTriggerContext().isSwitchSet(index);
         });
-        namespace.define("setSwitch", 2, call -> {
+        namespace.defineFunction("setSwitch", 2, call -> {
             this.checkWritable();
 
             int index = ScriptCoreUtils.requireId("switch", call.getInt(0), SWITCH_COUNT);
@@ -838,7 +833,7 @@ public final class ScriptGame {
 
             return null;
         });
-        namespace.define("toggleSwitch", 1, call -> {
+        namespace.defineFunction("toggleSwitch", 1, call -> {
             this.checkWritable();
 
             int index = ScriptCoreUtils.requireId("switch", call.getInt(0), SWITCH_COUNT);
@@ -848,12 +843,12 @@ public final class ScriptGame {
             return null;
         });
 
-        namespace.define("getCountdownTimer", 0, call -> (double) this.requireTriggerContext().getCountdownTimer());
+        namespace.defineFunction("getCountdownTimer", 0, call -> (double) this.requireTriggerContext().getCountdownTimer());
         this.defineCountdownWrite(namespace, "setCountdownTimer", TriggerModifiers.SET_TO);
         this.defineCountdownWrite(namespace, "addCountdownTimer", TriggerModifiers.ADD);
         this.defineCountdownWrite(namespace, "subtractCountdownTimer", TriggerModifiers.SUBTRACT);
-        namespace.define("isCountdownTimerPaused", 0, call -> this.requireTriggerContext().isCountdownPaused());
-        namespace.define("setCountdownTimerPaused", 1, call -> {
+        namespace.defineFunction("isCountdownTimerPaused", 0, call -> this.requireTriggerContext().isCountdownPaused());
+        namespace.defineFunction("setCountdownTimerPaused", 1, call -> {
             this.checkWritable();
 
             boolean paused = call.getBoolean(0);
@@ -862,16 +857,16 @@ public final class ScriptGame {
 
             return null;
         });
-        namespace.define("getElapsedTime", 0, call -> (double) this.requireTriggerContext().getElapsedClockTicks());
+        namespace.defineFunction("getElapsedTime", 0, call -> (double) this.requireTriggerContext().getElapsedClockTicks());
 
-        namespace.define("isPaused", 0, call -> this.requireTriggerContext().getPhaseGate() != 0);
-        namespace.define("pause", 0, call -> {
+        namespace.defineFunction("isPaused", 0, call -> this.requireTriggerContext().getPhaseGate() != 0);
+        namespace.defineFunction("pause", 0, call -> {
             this.checkWritable();
             this.requireTriggerContext().requestPauseGame();
 
             return null;
         });
-        namespace.define("resume", 0, call -> {
+        namespace.defineFunction("resume", 0, call -> {
             this.checkWritable();
             this.requireTriggerContext().requestUnpauseGame();
 
@@ -882,8 +877,8 @@ public final class ScriptGame {
     /**
      * Defines a write of the countdown timer that runs the Set Countdown Timer routine with a modifier.
      */
-    private void defineCountdownWrite(@NotNull ScriptCoreNamespace namespace, @NotNull String name, int modifier) {
-        namespace.define(name, 1, call -> {
+    private void defineCountdownWrite(@NotNull ScriptNamespace namespace, @NotNull String name, int modifier) {
+        namespace.defineFunction(name, 1, call -> {
             this.checkWritable();
 
             int seconds = call.getInt(0);

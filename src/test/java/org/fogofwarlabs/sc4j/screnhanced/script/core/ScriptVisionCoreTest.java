@@ -271,7 +271,7 @@ final class ScriptVisionCoreTest {
                                                                                                               game.vision.setExploredBrightness(LOCAL_LEVEL);
                                                                                                           }
                                                                                                           """.replace("LOCAL_LEVEL", String.valueOf(LOCAL_EXPLORED_BRIGHTNESS)))) {
-            ScriptInputPlugin plugin = new ScriptInputPlugin(scenario::getRuntime, () -> null, scenario.getGame().getInterfaceLink().getLocalView());
+            ScriptInputPlugin plugin = new ScriptInputPlugin(scenario::getScript, () -> null, scenario.getGame().getInterfaceLink().getLocalView());
 
             scenario.stepFrame();
 

@@ -73,6 +73,13 @@ public final class RuntimeTestUtils {
     }
 
     /**
+     * @return the parent class loader of a mod in the class path of an install
+     */
+    public static @NotNull ClassLoader getRuntimeClassLoader() {
+        return RUNTIME_CLASS_LOADER;
+    }
+
+    /**
      * Parses the command line and runs the session it describes, with the class path of an install as the parent class loader of the mod.
      *
      * @param arguments the process arguments, with a mod jar

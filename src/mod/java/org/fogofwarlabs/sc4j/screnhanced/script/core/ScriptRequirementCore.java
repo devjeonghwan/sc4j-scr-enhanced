@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.production.ScrRequirementSystem;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
@@ -59,14 +60,14 @@ final class ScriptRequirementCore {
      *
      * @param namespace the namespace
      */
-    void define(@NotNull ScriptCoreNamespace namespace) {
-        namespace.define("getScriptLength", 1, call -> (double) this.readScript(call).length);
-        namespace.define("getScriptWord", 2, call -> {
+    void define(@NotNull ScriptNamespace namespace) {
+        namespace.defineFunction("getScriptLength", 1, call -> (double) this.readScript(call).length);
+        namespace.defineFunction("getScriptWord", 2, call -> {
             int[] script = this.readScript(call);
 
             return (double) script[ScriptCoreUtils.requireId("script position", call.getInt(1), script.length)];
         });
-        namespace.define("setScriptWord", 3, call -> {
+        namespace.defineFunction("setScriptWord", 3, call -> {
             this.scriptGame.checkWritable();
 
             int[] script = this.readScript(call);
@@ -88,8 +89,8 @@ final class ScriptRequirementCore {
     /**
      * Defines a test {@code name(unit, id, player)}.
      */
-    private void defineTest(@NotNull ScriptCoreNamespace namespace, @NotNull String name, @NotNull RequirementTest test) {
-        namespace.define(name, 3, call -> {
+    private void defineTest(@NotNull ScriptNamespace namespace, @NotNull String name, @NotNull RequirementTest test) {
+        namespace.defineFunction(name, 3, call -> {
             Unit unit = this.unitCore.readUnit(call, 0);
             int id = call.getInt(1);
             int player = ScriptCoreUtils.requireId("player", call.getInt(2), PlayerTable.PLAYER_SLOTS);

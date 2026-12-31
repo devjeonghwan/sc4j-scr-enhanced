@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.engine.script.ScriptPlainValueUtils;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
@@ -230,16 +231,16 @@ final class ScriptEventCore {
      *
      * @param namespace the namespace
      */
-    void define(@NotNull ScriptCoreNamespace namespace) {
+    void define(@NotNull ScriptNamespace namespace) {
         ScriptEventKind[] kinds = ScriptEventKind.values();
 
-        namespace.define("getFrameEvents", 0, call -> {
+        namespace.defineFunction("getFrameEvents", 0, call -> {
             this.scriptGame.checkShared();
 
             return new ArrayList<>(this.getRecords());
         });
-        namespace.define("getKindCount", 0, call -> (double) kinds.length);
-        namespace.define("getKindName", 1, call -> {
+        namespace.defineFunction("getKindCount", 0, call -> (double) kinds.length);
+        namespace.defineFunction("getKindName", 1, call -> {
             int kind = ScriptCoreUtils.requireId("event kind", call.getInt(0), kinds.length);
 
             return kinds[kind].getKindName();

@@ -84,10 +84,10 @@ final class ScriptSaveStateTest {
 
         try {
             ScriptSaveState state = new ScriptSaveState(plugin, game);
-            ScriptHost host = plugin.getRuntime().getHost();
+            ScriptHost host = plugin.getScript().getHost();
             String modVersion = host.getModVersion();
             String engineVersion = host.getEngineVersion();
-            byte[] identity = plugin.getRuntime().computeSaveIdentity();
+            byte[] identity = plugin.getScript().computeSaveIdentity();
             byte[] otherIdentity = identity.clone();
 
             otherIdentity[0]++;

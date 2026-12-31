@@ -26,8 +26,9 @@ import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.*;
 import org.fogofwarlabs.sc4j.screnhanced.save.ExtendedSaveLayout;
 import org.fogofwarlabs.sc4j.screnhanced.save.ExtendedSaveState;
+import org.fogofwarlabs.sc4j.screnhanced.script.core.ScriptGame;
 import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
-import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
+import org.fogofwarlabs.sc4j.screnhanced.script.runtime.MapScript;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,30 +39,30 @@ import java.util.Map;
 /**
  * Runs the script package of one game's scenario in the game's simulation.
  * <p>
- * The plugin creates the {@link ScriptRuntime} with the game API, the map's resources and a seed from the game's setup seed, the same on every
- * machine and in every replay, and starts it at the first frame start. The runtime writes to the SC:R Enhanced log, and its log output also goes
- * to the client's DevTools console ({@link ScriptGameInspector}). The runtime runs on the release build of the script host; at the first frame
+ * The plugin creates the {@link MapScript} with the game API, the map's resources and a seed from the game's setup seed, the same on every
+ * machine and in every replay, and starts it at the first frame start. The map script writes to the SC:R Enhanced log, and its log output also goes
+ * to the client's DevTools console ({@link ScriptGameInspector}). The map script runs on the release build of the script host; at the first frame
  * start, when the game type is known, it moves to the debug build only if the console's server runs and the game is a single-player game or a
  * replay ({@link ScriptGameInspector#isDebuggable}); a live multiplayer game runs the release build. A game loaded from a saved game runs the
  * build its saved state was made on, since the machine's memory of one build does not fit the other.
  * <p>
- * The events of the game go into the runtime's queue with their frame, the events from before the first frame (the units the map and the
- * game start create) as well, and the runtime delivers them at the next frame start, before the triggers. A frame start whose frame number
+ * The events of the game go into the map script's queue with their frame, the events from before the first frame (the units the map and the
+ * game start create) as well, and the map script delivers them at the next frame start, before the triggers. A frame start whose frame number
  * did not advance runs no script while the Pause command of the game menu holds the game, when the triggers do not run either, and runs it
- * with the same frame number while Pause Game holds the game, when the triggers run. Decisions go to the runtime at once. The mod commands of
- * the players go to the runtime, which joins the script commands into values and delivers them at the next frame start. After each frame start
- * the script commands the script submitted go to the local player's outgoing turn ({@link ScriptRuntime#submitCommands}); the game's
+ * with the same frame number while Pause Game holds the game, when the triggers run. Decisions go to the map script at once. The mod commands of
+ * the players go to the map script, which joins the script commands into values and delivers them at the next frame start. After each frame start
+ * the script commands the script submitted go to the local player's outgoing turn ({@link MapScript#submitCommands}); the game's
  * {@link ScriptInputPlugin} sends those of the local code at once.
  * <p>
  * The classic image graphics of the game draw the image graphics the script replaces ({@link #getImageReplacements()}), and the classic terrain
  * graphics the terrain pictures it replaces ({@link #getTerrainReplacements()}); every frame start first forgets the image replacements of units
  * whose slot was freed. The classic console of the game merges the console settings of the script ({@link #getConsoleSettings()}). The
- * adjustments of the simulation answer with the stats the script gives single units ({@link ScriptRuntime#getUnitStats()}).
+ * adjustments of the simulation answer with the stats the script gives single units ({@link ScriptGame#getUnitStats()}).
  * <p>
- * The plugin's state is part of the game's state snapshot ({@link #writeSnapshot}): the runtime writes the machine's memory, which holds the
+ * The plugin's state is part of the game's state snapshot ({@link #writeSnapshot}): the map script writes the machine's memory, which holds the
  * state of shared and of local code, and the state of the game binding, whose graphics it writes as numbers valid in this process; the
- * snapshot serves a restore of the game in the same process only. The game's state hash covers the shared state of the runtime outside the
- * machine ({@link #contributeStateHash}); the machine's memory is left out. The runtime closes with the plugin ({@link #close()}).
+ * snapshot serves a restore of the game in the same process only. The game's state hash covers the shared state of the map script outside the
+ * machine ({@link #contributeStateHash}); the machine's memory is left out. The map script closes with the plugin ({@link #close()}).
  * <p>
  * Once the script started, the game can be saved in the extended layout ({@link ExtendedSaveLayout}), with the script's source and its state
  * as trailer parts ({@link #createSaveParts}); a game whose script stopped saves without the machine's memory. A game loaded from such a file
@@ -95,7 +96,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
 
     private final @NotNull Game game;
     private final @NotNull ScriptGameInspector inspector;
-    private final @NotNull ScriptRuntime runtime;
+    private final @NotNull MapScript script;
     /**
      * The source part of the game's saved games ({@link ExtendedSaveLayout#SOURCE_PART}).
      */
@@ -126,10 +127,10 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
                                   @NotNull ScriptPackage scriptPackage, @NotNull ScriptResources resources, byte @NotNull [] sourceSection) {
         this.game          = game;
         this.inspector     = host.getInspector();
-        this.runtime       = ScriptRuntime.create(host,
-                                                  scriptPackage, game, resources,
-                                                  Integer.toUnsignedLong(game.getSetup().getSeed()), ScriptRuntime.STEP_LIMIT,
-                                                  this.inspector.createLogOutput(game));
+        this.script        = MapScript.create(host,
+                                              scriptPackage, game, resources,
+                                              Integer.toUnsignedLong(game.getSetup().getSeed()), MapScript.STEP_LIMIT,
+                                              this.inspector.createLogOutput(game));
         this.sourceSection = sourceSection.clone();
 
         this.started   = false;
@@ -140,10 +141,10 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     }
 
     /**
-     * @return the script runtime of the game's script package
+     * @return the map script of the game
      */
-    public @NotNull ScriptRuntime getRuntime() {
-        return this.runtime;
+    public @NotNull MapScript getScript() {
+        return this.script;
     }
 
     /**
@@ -151,7 +152,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      */
     @Override
     public @NotNull ImageReplacements getImageReplacements() {
-        return this.runtime.getImageReplacements();
+        return this.script.getGame().getImageReplacements();
     }
 
     /**
@@ -159,7 +160,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      */
     @Override
     public @NotNull TerrainReplacements getTerrainReplacements() {
-        return this.runtime.getTerrainReplacements();
+        return this.script.getGame().getTerrainReplacements();
     }
 
     /**
@@ -167,7 +168,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      */
     @Override
     public @NotNull ConsoleSettings getConsoleSettings() {
-        return this.runtime.getConsoleSettings();
+        return this.script.getGame().getConsoleSettings();
     }
 
 
@@ -175,10 +176,10 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * Called once per frame when the frame's trigger step runs, before the triggers, with the random generator enabled as for the triggers; the
      * trigger step also runs while the game is paused.
      * <p>
-     * Forgets the image replacements of units whose slot was freed. The first call moves the runtime to the debug build when the DevTools
+     * Forgets the image replacements of units whose slot was freed. The first call moves the map script to the debug build when the DevTools
      * console may debug the game ({@link ScriptGameInspector#isDebuggable}) and starts the script. The first call, a call whose frame number
      * advanced and a call while Pause Game holds the game run the script's frame. Every call then runs the code of the client's DevTools console
-     * ({@link ScriptGameInspector#onFrameStarted}), hands the waiting script commands to the game's mod command submitter, which drops them in a
+     * ({@link ScriptGameInspector#onFrameStarted}), passes the waiting script commands to the game's mod command submitter, which drops them in a
      * replay or for an observer, plays the sounds the script's local code played since the previous call, and applies the map tile changes the
      * script queued. A plugin that waits for its saved state does nothing.
      */
@@ -193,35 +194,35 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
         ScrTriggerContext triggers = this.game.getTriggerContext();
         boolean triggerPaused = triggers != null && triggers.getPhaseGate() != 0 && triggers.getTriggersEnabledWhileGated() != 0;
 
-        this.runtime.getImageReplacements().removeFreedUnits();
+        this.script.getGame().getImageReplacements().removeFreedUnits();
 
         if (first) {
             this.started = true;
 
             if (this.inspector.isDebuggable(this.game)) {
-                this.runtime.useDebugBuild();
+                this.script.useDebugBuild();
             }
 
-            this.runtime.start();
+            this.script.start();
         }
 
         if (first || frame != this.lastFrame || triggerPaused) {
             this.lastFrame = frame;
 
-            this.runtime.runFrame(frame);
+            this.script.runFrame(frame);
         }
 
-        this.inspector.onFrameStarted(this.game, this.runtime);
-        this.runtime.submitCommands(this.game.getInterfaceLink().getModCommandSubmitter());
-        this.runtime.playLocalSounds();
-        this.runtime.applyTerrainChanges();
+        this.inspector.onFrameStarted(this.game, this.script);
+        this.script.submitCommands(this.game.getInterfaceLink().getModCommandSubmitter());
+        this.script.playLocalSounds();
+        this.script.applyTerrainChanges();
     }
 
     /**
      * Called when something happens in the simulation, from inside the routine where it happens.
      * <p>
      * A unit's death and a sprite an iscript created go to the image replacements, which give the remains their graphics
-     * ({@link ImageReplacements#onUnitDied}, {@link ImageReplacements#onSpriteCreated}). The event goes into the runtime's queue with the current
+     * ({@link ImageReplacements#onUnitDied}, {@link ImageReplacements#onSpriteCreated}). The event goes into the map script's queue with the current
      * frame. A plugin that waits for its saved state ignores the event.
      *
      * @param event the event; its kind is its class
@@ -233,12 +234,12 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
         }
 
         if (event instanceof UnitDiedEvent died) {
-            this.runtime.getImageReplacements().onUnitDied(died.getUnit().getUnit());
+            this.script.getGame().getImageReplacements().onUnitDied(died.getUnit().getUnit());
         } else if (event instanceof SpriteCreatedEvent created) {
-            this.runtime.getImageReplacements().onSpriteCreated(created.getSprite(), created.getSourceSprite());
+            this.script.getGame().getImageReplacements().onSpriteCreated(created.getSprite(), created.getSourceSprite());
         }
 
-        this.runtime.queueEvent(event, this.game.getCurrentFrame());
+        this.script.queueEvent(event, this.game.getCurrentFrame());
     }
 
     /**
@@ -252,7 +253,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
     @Override
     public void decide(@NotNull SimulationDecision decision) {
         if (!this.awaitingState) {
-            this.runtime.decide(decision);
+            this.script.decide(decision);
         }
     }
 
@@ -269,7 +270,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      */
     @Override
     public int adjustWeaponRange(@NotNull Unit unit, int weapon, int range) {
-        return this.runtime.getUnitStats().adjustWeaponRange(unit, range);
+        return this.script.getGame().getUnitStats().adjustWeaponRange(unit, range);
     }
 
     /**
@@ -285,7 +286,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      */
     @Override
     public int adjustMovementSpeed(@NotNull Unit unit, int speed) {
-        return this.runtime.getUnitStats().adjustSpeed(unit, speed);
+        return this.script.getGame().getUnitStats().adjustSpeed(unit, speed);
     }
 
     /**
@@ -299,7 +300,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      */
     @Override
     public int adjustAcceleration(@NotNull Unit unit, int acceleration) {
-        return this.runtime.getUnitStats().adjustSpeed(unit, acceleration);
+        return this.script.getGame().getUnitStats().adjustSpeed(unit, acceleration);
     }
 
     /**
@@ -314,7 +315,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      */
     @Override
     public int adjustMaximumHitPoints(@NotNull Unit unit, int maximumHitPoints) {
-        return this.runtime.getUnitStats().adjustMaximumHitPoints(unit, maximumHitPoints);
+        return this.script.getGame().getUnitStats().adjustMaximumHitPoints(unit, maximumHitPoints);
     }
 
     /**
@@ -323,7 +324,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * live game queues the mod commands of the local player through the game's mod command submitter
      * ({@link InterfaceLink#getModCommandSubmitter()}).
      * <p>
-     * The data goes to the runtime with the slot of the player ({@link ScriptRuntime#queueModCommand}); the data of a player without a slot, and
+     * The data goes to the map script with the slot of the player ({@link MapScript#queueModCommand}); the data of a player without a slot, and
      * any data while the plugin waits for its saved state, is ignored.
      *
      * @param player the issuing player's record
@@ -338,7 +339,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
         int slot = this.findSlot(player);
 
         if (slot >= 0) {
-            this.runtime.queueModCommand(slot, data);
+            this.script.queueModCommand(slot, data);
         }
     }
 
@@ -348,13 +349,13 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * game through the parts a saved-game layout adds ({@link SaveLayout#createModParts}). The SC:R mod asks when it offers a save, when it sends
      * a save command, when it writes a saved game and when it loads one ({@link SaveGameUtils#read}).
      * <p>
-     * The game can be saved once the script started, and loaded while the plugin waits for its saved state; the runtime must be open.
+     * The game can be saved once the script started, and loaded while the plugin waits for its saved state; the map script must be open.
      *
      * @return {@code true} if the game can be saved, {@code false} otherwise
      */
     @Override
     public boolean allowsSave() {
-        return !this.runtime.isClosed() && (this.started || this.awaitingState);
+        return !this.script.isClosed() && (this.started || this.awaitingState);
     }
 
     /**
@@ -365,7 +366,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      *
      * @param context the running game
      * @return the parts by tag, in file order
-     * @throws IllegalStateException if the script did not start, the runtime is closed or runs a call, or the state refers to an unsavable object
+     * @throws IllegalStateException if the script did not start, the map script is closed or runs a call, or the state refers to an unsavable object
      */
     @Override
     public @NotNull Map<@NotNull String, byte @NotNull []> createSaveParts(@NotNull SaveGameContext context) {
@@ -427,13 +428,13 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * ({@link org.fogofwarlabs.sc4j.engine.game.Game#canSnapshot()}). A part made of other contributors answers for them too. The answer does not
      * change once the game's systems are attached.
      * <p>
-     * Returns {@code true} while the script runtime is open.
+     * Returns {@code true} while the map script is open.
      *
      * @return {@code true} if this part can write and read its state, {@code false} otherwise
      */
     @Override
     public boolean canSnapshot() {
-        return !this.runtime.isClosed();
+        return !this.script.isClosed();
     }
 
     /**
@@ -445,21 +446,21 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * answers {@code false} is written alone, after every part before it and before every part after it, as a single writer writes it.
      * <p>
      * Writing reads this part's state, the game binding's state and the units its queued events name, and changes only memos of this part: the
-     * records of the queued events and the numbers of the objects the replacements refer to ({@link SnapshotReferences}). The script runtime must
-     * be ready ({@link ScriptRuntime#canCaptureConcurrently()}).
+     * records of the queued events and the numbers of the objects the replacements refer to ({@link SnapshotReferences}). The map script must
+     * be ready ({@link MapScript#canCaptureConcurrently()}).
      *
      * @return {@code true} if this part can write its state concurrently with other parts, {@code false} otherwise
      */
     @Override
     public boolean canCaptureConcurrently() {
-        return this.runtime.canCaptureConcurrently();
+        return this.script.canCaptureConcurrently();
     }
 
     /**
      * Writes this part of the simulation state.
      * <p>
-     * Writes whether the script started and the frame number of the last frame start that ran the script's frame, then the state of the runtime
-     * ({@link ScriptRuntime#writeSnapshot}).
+     * Writes whether the script started and the frame number of the last frame start that ran the script's frame, then the state of the map script
+     * ({@link MapScript#writeSnapshot}).
      *
      * @param writer the writer of the snapshot
      */
@@ -468,7 +469,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
         writer.writeBoolean(this.started);
         writer.writeInt(this.lastFrame);
 
-        this.runtime.writeSnapshot(writer);
+        this.script.writeSnapshot(writer);
     }
 
     /**
@@ -482,21 +483,21 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
         this.started   = reader.readBoolean();
         this.lastFrame = reader.readInt();
 
-        this.runtime.readSnapshot(reader);
+        this.script.readSnapshot(reader);
     }
 
     /**
      * Writes the plugin's state for a saved game: whether the script started and the frame number of the last frame start that ran the
-     * script's frame, then the save form of the runtime ({@link ScriptRuntime#writeSaveForm}).
+     * script's frame, then the save form of the map script ({@link MapScript#writeSaveForm}).
      *
      * @param writer the writer of the state
-     * @throws IllegalStateException if the runtime runs a call or the state refers to an object that cannot be saved
+     * @throws IllegalStateException if the map script runs a call or the state refers to an object that cannot be saved
      */
     void writeSaveForm(@NotNull StateSnapshotWriter writer) {
         writer.writeBoolean(this.started);
         writer.writeInt(this.lastFrame);
 
-        this.runtime.writeSaveForm(writer);
+        this.script.writeSaveForm(writer);
     }
 
     /**
@@ -509,14 +510,14 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
         this.started   = reader.readBoolean();
         this.lastFrame = reader.readInt();
 
-        this.runtime.readSaveForm(reader);
+        this.script.readSaveForm(reader);
     }
 
     /**
      * Mixes this part of the simulation state into the hash, as the pass of a scope holds it.
      * <p>
      * Mixes whether the script started and the frame number of the last frame start that ran the script's frame, then the shared state of
-     * the runtime that the game's own state leaves out ({@link ScriptRuntime#contributeStateHash}), without the machine's memory.
+     * the map script that the game's own state leaves out ({@link MapScript#contributeStateHash}), without the machine's memory.
      *
      * @param hash  the hash being computed
      * @param scope the scope of the pass, {@link StateScope#SHARED} for the shared state hash or {@link StateScope#MACHINE} for the full one
@@ -526,7 +527,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
         hash.mixBoolean(this.started);
         hash.mix(this.lastFrame);
 
-        this.runtime.contributeStateHash(hash, scope);
+        this.script.contributeStateHash(hash, scope);
     }
 
     /**
@@ -556,10 +557,10 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * Called outside the simulation, on the thread of the game's owner, after the game's last frame; not in the same order on every machine. The
      * plugin changes no game state here.
      * <p>
-     * The script runtime closes.
+     * The map script closes.
      */
     @Override
     public void close() {
-        this.runtime.close();
+        this.script.close();
     }
 }

@@ -324,7 +324,7 @@ final class ScriptGameSettingsCoreTest {
                                                                                                           }
                                                                                                           """)) {
             List<byte[]> commands = new ArrayList<>();
-            ScriptInputPlugin plugin = new ScriptInputPlugin(scenario::getRuntime, () -> data -> commands.add(data.clone()),
+            ScriptInputPlugin plugin = new ScriptInputPlugin(scenario::getScript, () -> data -> commands.add(data.clone()),
                                                              scenario.getGame().getInterfaceLink().getLocalView());
 
             stepWhilePaused(scenario, false);

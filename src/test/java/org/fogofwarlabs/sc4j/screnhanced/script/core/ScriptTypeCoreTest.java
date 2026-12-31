@@ -44,7 +44,7 @@ final class ScriptTypeCoreTest {
                                                                                                                 log.info(ImageType.getCount(), unique, valid);
                                                                                                                 log.info([239, 130, 131, 133, 344, 345, 920, 921].map(function (id) { return ImageType.get(id).getName(); }).join(' '));
                                                                                                                 """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("999 999 999",
                                             "UnitTerranMarine UnitProtossArbiter UnitProtossArbiterShadow UnitProtossArbiterWarpFlash " +
@@ -74,7 +74,7 @@ final class ScriptTypeCoreTest {
                                                                                                                 log.info(count(SpriteType), count(FlingyType));
                                                                                                                 log.info(flingy.getName(), flingy.getSprite().getName(), core.spriteType.getName(flingy.getSprite().getId()));
                                                                                                                 """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("517 517 209 209", "UnitTerranMarine UnitTerranMarine UnitTerranMarine"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);
@@ -98,7 +98,7 @@ final class ScriptTypeCoreTest {
                                                                                                                 }
                                                                                                                 log.info(shared > 0, [239, 275, 172].map(function (id) { return ImageType.get(id).getAnimImageType().getName(); }).join(' '));
                                                                                                                 """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("true UnitTerranMarine UnitTerranControl UnitProtossGateway"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);

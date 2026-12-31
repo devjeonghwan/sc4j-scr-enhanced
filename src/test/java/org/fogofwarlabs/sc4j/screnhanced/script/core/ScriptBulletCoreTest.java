@@ -159,8 +159,8 @@ final class ScriptBulletCoreTest {
             int handle = UnitHandle.encode(source.getIndex(), pool.getGeneration(source.getIndex()), pool.getCapacity());
             SimulationUnit captured = new SimulationUnit(source, handle, source.getUnitId(), source.getOwnerIndex());
 
-            scenario.getRuntime().queueEvent(new BulletCreatedEvent(bullet, WEAPON, source.getOwnerIndex(), captured, null, 0, 0),
-                                             scenario.getGame().getCurrentFrame());
+            scenario.getScript().queueEvent(new BulletCreatedEvent(bullet, WEAPON, source.getOwnerIndex(), captured, null, 0, 0),
+                                            scenario.getGame().getCurrentFrame());
 
             for (int frame = 0; frame < END_FRAMES && scenario.getInfoMessages().size() < 13; frame++) {
                 scenario.stepFrame();

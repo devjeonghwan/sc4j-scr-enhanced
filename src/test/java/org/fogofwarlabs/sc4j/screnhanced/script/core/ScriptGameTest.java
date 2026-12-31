@@ -40,7 +40,7 @@ final class ScriptGameTest {
     private static @NotNull ScriptGameScenario start(@NotNull Game game, @NotNull String mainSource) throws IOException {
         ScriptGameScenario scenario = new ScriptGameScenario(game, mainSource);
 
-        scenario.getRuntime().start();
+        scenario.getScript().start();
 
         return scenario;
     }
@@ -52,10 +52,10 @@ final class ScriptGameTest {
                                                                                 log.info(UnitType.TerranMarine.getName());
                                                                                 function onFrame(frame) { log.info('frame', frame); }
                                                                                 """, ScriptResources.EMPTY, SMALL_STEP_LIMIT)) {
-            scenario.getRuntime().start();
-            scenario.getRuntime().runFrame(0);
+            scenario.getScript().start();
+            scenario.getScript().runFrame(0);
 
-            Assertions.assertFalse(scenario.getRuntime().isStopped());
+            Assertions.assertFalse(scenario.getScript().isStopped());
             Assertions.assertEquals(List.of("Terran Marine", "frame 0"), scenario.getInfoMessages(), scenario.getLines()::toString);
         }
     }
@@ -212,7 +212,7 @@ final class ScriptGameTest {
                                                        """)) {
             for (int frame = 0; frame <= 9; frame++) {
                 game.storeCurrentFrame(frame);
-                scenario.getRuntime().runFrame(frame);
+                scenario.getScript().runFrame(frame);
             }
 
             Assertions.assertEquals(List.of("frame 0",
@@ -237,7 +237,7 @@ final class ScriptGameTest {
                                                        game.every(1, function () { log.info('ran ' + game.getFrame()); });
                                                        """)) {
             game.storeCurrentFrame(1);
-            scenario.getRuntime().runFrame(1);
+            scenario.getScript().runFrame(1);
 
             Assertions.assertEquals(List.of("ERROR main.js: Timer failed: Error: broken (main.js:1)", "INFO main.js: ran 1"), scenario.getLines());
         }
@@ -265,11 +265,11 @@ final class ScriptGameTest {
                                                                             attempt('data', function () { UnitType.TerranMarine.setHitPoints(256); });
                                                                         }
                                                                         """)) {
-            scenario.getRuntime().start();
-            scenario.getRuntime().setReadOnly(true);
-            scenario.getRuntime().runFrame(0);
+            scenario.getScript().start();
+            scenario.getScript().getGame().setReadOnly(true);
+            scenario.getScript().runFrame(0);
 
-            Assertions.assertTrue(scenario.getRuntime().isReadOnly());
+            Assertions.assertTrue(scenario.getScript().getGame().isReadOnly());
             Assertions.assertEquals(List.of("read-only true 0", "minerals TypeError", "create TypeError", "kill TypeError", "location TypeError",
                                             "data TypeError"), scenario.getInfoMessages(), scenario.getLines()::toString);
         }
@@ -327,9 +327,9 @@ final class ScriptGameTest {
                                                                             log.info(changed.length === 0 ? 'all refused' : 'changed: ' + changed.join(' '));
                                                                         }
                                                                         """)) {
-            scenario.getRuntime().start();
-            scenario.getRuntime().setReadOnly(true);
-            scenario.getRuntime().runFrame(0);
+            scenario.getScript().start();
+            scenario.getScript().getGame().setReadOnly(true);
+            scenario.getScript().runFrame(0);
 
             Assertions.assertEquals(List.of("all refused"), scenario.getInfoMessages(), scenario.getLines()::toString);
         }

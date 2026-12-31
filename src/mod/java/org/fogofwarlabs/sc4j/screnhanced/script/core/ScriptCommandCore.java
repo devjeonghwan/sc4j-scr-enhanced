@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
+import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.engine.script.ScriptNull;
 import org.fogofwarlabs.sc4j.engine.script.ScriptPlainValueUtils;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
@@ -198,8 +199,8 @@ final class ScriptCommandCore {
      *
      * @param namespace the namespace
      */
-    void define(@NotNull ScriptCoreNamespace namespace) {
-        namespace.define("submit", 1, call -> {
+    void define(@NotNull ScriptNamespace namespace) {
+        namespace.defineFunction("submit", 1, call -> {
             Object submitted = call.findPlainValue(0);
             byte[] value = ScriptPlainValueUtils.encode(submitted == null ? ScriptNull.INSTANCE : submitted);
 
@@ -209,7 +210,7 @@ final class ScriptCommandCore {
 
             return null;
         });
-        namespace.define("getExecuted", 0, call -> {
+        namespace.defineFunction("getExecuted", 0, call -> {
             this.scriptGame.checkShared();
 
             List<Map<String, Object>> records = new ArrayList<>(this.frameCommands.size());

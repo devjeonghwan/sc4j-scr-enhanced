@@ -60,7 +60,7 @@ final class ScriptButtonCoreTest {
     }
 
     /**
-     * One peer of the game: its own game and script runtime, with the slot of its player. Closing the peer closes its runtime.
+     * One peer of the game: its own game and map script, with the slot of its player. Closing the peer closes its map script.
      */
     private static final class Peer implements AutoCloseable {
         private final int slot;
@@ -78,7 +78,7 @@ final class ScriptButtonCoreTest {
 
             this.submitter = new RecordingSubmitter();
 
-            this.scenario.getRuntime().start();
+            this.scenario.getScript().start();
         }
 
         private @NotNull List<String> getMessages() {
@@ -88,13 +88,13 @@ final class ScriptButtonCoreTest {
 
         private void runFrame(int frame) {
             this.game.storeCurrentFrame(frame);
-            this.scenario.getRuntime().runFrame(frame);
+            this.scenario.getScript().runFrame(frame);
         }
 
         private boolean press(@NotNull ScrButtonInput input) {
-            boolean consumed = this.scenario.getRuntime().callLocalInput(this.scenario.getRuntime().createButtonInput(input));
+            boolean consumed = this.scenario.getScript().callLocalInput(this.scenario.getScript().getGame().createButtonInput(input));
 
-            this.scenario.getRuntime().submitCommands(this.submitter);
+            this.scenario.getScript().submitCommands(this.submitter);
 
             return consumed;
         }
@@ -126,7 +126,7 @@ final class ScriptButtonCoreTest {
 
         for (Peer peer : peers) {
             for (byte[] data : commands) {
-                peer.scenario.getRuntime().queueModCommand(sender.slot, data);
+                peer.scenario.getScript().queueModCommand(sender.slot, data);
             }
 
             peer.runFrame(frame);
@@ -189,7 +189,7 @@ final class ScriptButtonCoreTest {
                                      """)) {
             int count = ButtonSetTable.getButtons(MARINE_SET).length;
 
-            peer.scenario.getRuntime().callLocalFrame(0);
+            peer.scenario.getScript().callLocalFrame(0);
 
             Assertions.assertEquals(List.of("0 " + count + " " + count + " true true true 664 null null",
                                             "Script " + SCRIPT_CONDITION_ID + " Script ScriptTarget",
@@ -278,7 +278,7 @@ final class ScriptButtonCoreTest {
                                          local.changeButtons(UnitType.TerranMarine);
                                      }
                                      """)) {
-            peer.scenario.getRuntime().callLocalFrame(0);
+            peer.scenario.getScript().callLocalFrame(0);
 
             Assertions.assertEquals(List.of("shared TypeError", "0 true Hidden", "-1 1 null", "state RangeError"), peer.getMessages(),
                                     peer.scenario.getLines()::toString);
@@ -337,7 +337,7 @@ final class ScriptButtonCoreTest {
 
             first.runFrame(1);
             second.runFrame(1);
-            first.scenario.getRuntime().callLocalFrame(1);
+            first.scenario.getScript().callLocalFrame(1);
 
             ScrButtonInput press = createPress(index, 0, true);
 

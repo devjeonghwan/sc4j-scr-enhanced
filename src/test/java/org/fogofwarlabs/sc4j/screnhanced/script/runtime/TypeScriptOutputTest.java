@@ -51,7 +51,7 @@ final class TypeScriptOutputTest {
     }
 
     private static void assertRun(@NotNull ScriptPackage runPackage, @NotNull String throwingLine) {
-        List<String> lines = ScriptRuntimeScenario.run(runPackage, ScriptRuntimeScenario.SEED, FRAMES);
+        List<String> lines = MapScriptScenario.run(runPackage, MapScriptScenario.SEED, FRAMES);
 
         Assertions.assertEquals(EXPECTED_LINES, lines.subList(0, Math.min(EXPECTED_LINES.size(), lines.size())), lines::toString);
         Assertions.assertEquals(EXPECTED_LINES.size() + 1, lines.size(), lines::toString);

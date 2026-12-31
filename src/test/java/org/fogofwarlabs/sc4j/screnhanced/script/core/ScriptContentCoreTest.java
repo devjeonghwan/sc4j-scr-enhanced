@@ -375,7 +375,7 @@ final class ScriptContentCoreTest {
             }
 
             Sprite sprite = scenario.getGame().getSpriteSystem().requireSpritePool().getSprite(Integer.parseInt(scenario.getInfoMessages().getFirst()));
-            ImageReplacements replacements = scenario.getRuntime().getImageReplacements();
+            ImageReplacements replacements = scenario.getScript().getGame().getImageReplacements();
             ClassicImageGraphics graphics = new ClassicImageGraphics(TestWorkUtils.getScope(),
                                                                      scenario.getGame().getSpriteSystem()::getImagePool, () -> replacements);
             SpriteImage main = sprite.getMainImage();

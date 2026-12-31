@@ -7,17 +7,17 @@ import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.LocalView;
 import org.fogofwarlabs.sc4j.screnhanced.script.core.ScriptGame;
 import org.fogofwarlabs.sc4j.screnhanced.script.input.ScriptLocalInput;
 import org.fogofwarlabs.sc4j.screnhanced.script.inspector.ScriptGameInspector;
-import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
+import org.fogofwarlabs.sc4j.screnhanced.script.runtime.MapScript;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
 
 /**
- * Hands the local player's keys, mouse buttons, chat lines and command card buttons to the local input hooks of the game's script
- * ({@link ScriptRuntime#callLocalInput}), and each frame the local machine plays to {@code onLocalFrame} ({@link ScriptRuntime#callLocalFrame})
- * and {@code onRender} ({@link ScriptRuntime#callRender}), then the script commands that wait to the local player's outgoing turn
- * ({@link ScriptRuntime#submitCommands}). The client draws what {@code onRender} drew last ({@link #findDrawList()}) and the explored tiles at
+ * Passes the local player's keys, mouse buttons, chat lines and command card buttons to the local input hooks of the game's script
+ * ({@link MapScript#callLocalInput}), and each frame the local machine plays to {@code onLocalFrame} ({@link MapScript#callLocalFrame})
+ * and {@code onRender} ({@link MapScript#callRender}), then the script commands that wait to the local player's outgoing turn
+ * ({@link MapScript#submitCommands}). The client draws what {@code onRender} drew last ({@link #findDrawList()}) and the explored tiles at
  * the script's explored brightness ({@link #findExploredFogLevel()}), blocks the camera input that the script locks
  * ({@link #isCameraInputBlocked}), and follows the script's pause switches ({@link #isKeyInputTakenWhileTriggerPaused},
  * {@link #isPointerRecentredAtUnpause}).
@@ -28,25 +28,25 @@ import java.util.function.Supplier;
  * A game without a submitter (a replay, or a local observer) calls no input hook and consumes nothing, but calls {@code onLocalFrame} and
  * {@code onRender}, whose script commands are dropped. A game without a script calls no local hook and draws nothing.
  * <p>
- * The input hooks and {@code onLocalFrame} run as actions of the game's local action journal ({@link ScriptRuntime#callLocalInput}): after a
+ * The input hooks and {@code onLocalFrame} run as actions of the game's local action journal ({@link MapScript#callLocalInput}): after a
  * restore of the game they run again at their place between the frames, with their effects held back, and the consumption of an input stays
  * that of its first run. {@code onRender} runs only for the frame the client plays.
  */
 public final class ScriptInputPlugin implements ScrGamePlugin {
-    private final @NotNull Supplier<@Nullable ScriptRuntime> runtime;
+    private final @NotNull Supplier<@Nullable MapScript> script;
     private final @NotNull Supplier<@Nullable ScrModCommandSubmitter> submitter;
     private final @NotNull LocalView localView;
 
     /**
      * Creates a {@link ScriptInputPlugin} instance.
      *
-     * @param runtime   the runtime of the game's script, {@code null} while the game has no script
+     * @param script    the map script of the game, {@code null} while the game has no script
      * @param submitter the mod command submitter of the game, {@code null} while the game has none
      * @param localView the local view of the game, whose screen and mouse positions give the map position under the pointer
      */
-    public ScriptInputPlugin(@NotNull Supplier<@Nullable ScriptRuntime> runtime, @NotNull Supplier<@Nullable ScrModCommandSubmitter> submitter,
+    public ScriptInputPlugin(@NotNull Supplier<@Nullable MapScript> script, @NotNull Supplier<@Nullable ScrModCommandSubmitter> submitter,
                              @NotNull LocalView localView) {
-        this.runtime   = runtime;
+        this.script    = script;
         this.submitter = submitter;
         this.localView = localView;
     }
@@ -127,9 +127,9 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
      */
     @Override
     public boolean onButtonInput(@NotNull ScrButtonInput input) {
-        ScriptRuntime scriptRuntime = this.runtime.get();
+        MapScript script = this.script.get();
 
-        return scriptRuntime != null && this.callLocalInput(scriptRuntime.createButtonInput(input));
+        return script != null && this.callLocalInput(script.getGame().createButtonInput(input));
     }
 
     /**
@@ -145,16 +145,16 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
      */
     @Override
     public void onFramePlayed(int frame) {
-        ScriptRuntime scriptRuntime = this.runtime.get();
+        MapScript script = this.script.get();
 
-        if (scriptRuntime == null) {
+        if (script == null) {
             return;
         }
 
-        scriptRuntime.callLocalFrame(frame);
-        scriptRuntime.callRender();
-        scriptRuntime.submitCommands(this.submitter.get());
-        scriptRuntime.getHost().getInspector().onFramePlayed(scriptRuntime);
+        script.callLocalFrame(frame);
+        script.callRender();
+        script.submitCommands(this.submitter.get());
+        script.getHost().getInspector().onFramePlayed(script);
     }
 
     /**
@@ -171,9 +171,9 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
      */
     @Override
     public @Nullable ScrDrawList findDrawList() {
-        ScriptRuntime scriptRuntime = this.runtime.get();
+        MapScript script = this.script.get();
 
-        return scriptRuntime == null ? null : scriptRuntime.findDrawList();
+        return script == null ? null : script.getGame().findDrawList();
     }
 
     /**
@@ -188,9 +188,9 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
      */
     @Override
     public int findExploredFogLevel() {
-        ScriptRuntime scriptRuntime = this.runtime.get();
+        MapScript script = this.script.get();
 
-        return scriptRuntime == null ? ScriptGame.NATIVE_EXPLORED_FOG_LEVEL : scriptRuntime.getExploredFogLevel();
+        return script == null ? ScriptGame.NATIVE_EXPLORED_FOG_LEVEL : script.getGame().getExploredFogLevel();
     }
 
     /**
@@ -205,9 +205,9 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
      */
     @Override
     public boolean isCameraInputBlocked(@NotNull ScrCameraInput input) {
-        ScriptRuntime scriptRuntime = this.runtime.get();
+        MapScript script = this.script.get();
 
-        return scriptRuntime != null && scriptRuntime.isCameraInputBlocked(input);
+        return script != null && script.getGame().isCameraInputBlocked(input);
     }
 
     /**
@@ -224,9 +224,9 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
      */
     @Override
     public boolean isKeyInputTakenWhileTriggerPaused() {
-        ScriptRuntime scriptRuntime = this.runtime.get();
+        MapScript script = this.script.get();
 
-        return scriptRuntime != null && scriptRuntime.isKeyInputWhilePaused();
+        return script != null && script.getGame().isKeyInputWhilePaused();
     }
 
     /**
@@ -240,9 +240,9 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
      */
     @Override
     public boolean isPointerRecentredAtUnpause() {
-        ScriptRuntime scriptRuntime = this.runtime.get();
+        MapScript script = this.script.get();
 
-        return scriptRuntime == null || scriptRuntime.isPointerRecentredAtResume();
+        return script == null || script.getGame().isPointerRecentredAtResume();
     }
 
     /**
@@ -258,9 +258,9 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
      */
     @Override
     public byte @Nullable [] findSoundFile(int soundId) {
-        ScriptRuntime scriptRuntime = this.runtime.get();
+        MapScript script = this.script.get();
 
-        return scriptRuntime == null ? null : scriptRuntime.findSoundFile(soundId);
+        return script == null ? null : script.getGame().findSoundFile(soundId);
     }
 
     /**
@@ -269,16 +269,16 @@ public final class ScriptInputPlugin implements ScrGamePlugin {
      * @return {@code true} if a hook consumed the input, {@code false} otherwise
      */
     private boolean callLocalInput(@NotNull ScriptLocalInput input) {
-        ScriptRuntime scriptRuntime = this.runtime.get();
+        MapScript script = this.script.get();
         ScrModCommandSubmitter commands = this.submitter.get();
 
-        if (scriptRuntime == null || commands == null) {
+        if (script == null || commands == null) {
             return false;
         }
 
-        boolean consumed = scriptRuntime.callLocalInput(input);
+        boolean consumed = script.callLocalInput(input);
 
-        scriptRuntime.submitCommands(commands);
+        script.submitCommands(commands);
 
         return consumed;
     }

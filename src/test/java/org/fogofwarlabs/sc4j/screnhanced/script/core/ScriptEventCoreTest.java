@@ -51,11 +51,11 @@ final class ScriptEventCoreTest {
                                                                                      events.length > 0 && Object.isFrozen(events[0]), hooked.join());
                                                                         }
                                                                         """)) {
-            scenario.getRuntime().start();
-            scenario.getRuntime().queueEvent(new PlayerResultEvent(2, VICTORY), 3);
-            scenario.getRuntime().queueEvent(new PlayerLeftEvent(1, LEFT_REASON), 4);
-            scenario.getRuntime().runFrame(5);
-            scenario.getRuntime().runFrame(6);
+            scenario.getScript().start();
+            scenario.getScript().queueEvent(new PlayerResultEvent(2, VICTORY), 3);
+            scenario.getScript().queueEvent(new PlayerLeftEvent(1, LEFT_REASON), 4);
+            scenario.getScript().runFrame(5);
+            scenario.getScript().runFrame(6);
 
             Assertions.assertEquals(List.of("5 [{\"kind\":16,\"frame\":3,\"player\":2,\"result\":3},{\"kind\":15,\"frame\":4,\"player\":1,\"reason\":6}]",
                                             "false true true true",
@@ -69,10 +69,10 @@ final class ScriptEventCoreTest {
         try (ScriptGameScenario scenario = new ScriptGameScenario(createGame(), """
                                                                                 function onGameSaved(event) { log.info('saved ' + event.getFrame()); }
                                                                                 """)) {
-            scenario.getRuntime().start();
-            scenario.getRuntime().queueEvent(new GameSavedEvent(SAVE_GAME_ID), 3);
-            scenario.getRuntime().runFrame(4);
-            scenario.getRuntime().runFrame(5);
+            scenario.getScript().start();
+            scenario.getScript().queueEvent(new GameSavedEvent(SAVE_GAME_ID), 3);
+            scenario.getScript().runFrame(4);
+            scenario.getScript().runFrame(5);
 
             Assertions.assertEquals(List.of("saved 3"), scenario.getInfoMessages(), scenario.getLines()::toString);
         }
@@ -92,7 +92,7 @@ final class ScriptEventCoreTest {
                                                                                     log.info(error.name);
                                                                                 }
                                                                                 """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
             Assertions.assertEquals(List.of("UnitCreated UnitCompleted UnitDied UnitDamaged OrderIssued TargetAcquired UnitTrained ResearchCompleted " +
                                             "UpgradeCompleted SpellCast OwnerChanged UnitLoaded UnitUnloaded BulletCreated BulletHit PlayerLeft " +

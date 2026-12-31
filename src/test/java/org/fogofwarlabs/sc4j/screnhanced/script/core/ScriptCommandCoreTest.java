@@ -69,7 +69,7 @@ final class ScriptCommandCoreTest {
     }
 
     /**
-     * One peer of the game: its own game, script runtime and submitter, with the slot of its player. Closing the peer closes its runtime.
+     * One peer of the game: its own game, map script and submitter, with the slot of its player. Closing the peer closes its map script.
      */
     private static final class Peer implements AutoCloseable {
         private final int slot;
@@ -87,20 +87,20 @@ final class ScriptCommandCoreTest {
 
             this.submitter = new RecordingSubmitter();
 
-            this.scenario.getRuntime().start();
-            this.scenario.getRuntime().submitCommands(this.submitter);
+            this.scenario.getScript().start();
+            this.scenario.getScript().submitCommands(this.submitter);
         }
 
         private void runFrame(int frame) {
             this.game.storeCurrentFrame(frame);
-            this.scenario.getRuntime().runFrame(frame);
-            this.scenario.getRuntime().submitCommands(this.submitter);
+            this.scenario.getScript().runFrame(frame);
+            this.scenario.getScript().submitCommands(this.submitter);
         }
 
         private boolean callLocalInput(@NotNull ScriptLocalInput input) {
-            boolean consumed = this.scenario.getRuntime().callLocalInput(input);
+            boolean consumed = this.scenario.getScript().callLocalInput(input);
 
-            this.scenario.getRuntime().submitCommands(this.submitter);
+            this.scenario.getScript().submitCommands(this.submitter);
 
             return consumed;
         }
@@ -157,7 +157,7 @@ final class ScriptCommandCoreTest {
     private static void runCommands(int frame, @NotNull List<Command> commands, @NotNull Peer @NotNull ... peers) {
         for (Peer peer : peers) {
             for (Command command : commands) {
-                peer.scenario.getRuntime().queueModCommand(command.slot, command.data);
+                peer.scenario.getScript().queueModCommand(command.slot, command.data);
             }
 
             peer.runFrame(frame);
@@ -270,7 +270,7 @@ final class ScriptCommandCoreTest {
             peer.submitter.room = 0;
 
             peer.callLocalInput(ScriptLocalInput.ofChat("dropped"));
-            peer.scenario.getRuntime().submitCommands(null);
+            peer.scenario.getScript().submitCommands(null);
 
             peer.submitter.room = UNLIMITED_ROOM;
 
@@ -358,11 +358,11 @@ final class ScriptCommandCoreTest {
                                                                             attempt('local', function () { return sync.createChannel(function () {}); });
                                                                         }
                                                                         """)) {
-            scenario.getRuntime().start();
-            scenario.getRuntime().runFrame(0);
+            scenario.getScript().start();
+            scenario.getScript().runFrame(0);
             game.storeCurrentFrame(1);
-            scenario.getRuntime().runFrame(1);
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().runFrame(1);
+            scenario.getScript().callLocalFrame(1);
 
             Assertions.assertEquals(List.of("top 0", "start 2", "frame 3", "timer 4", "frame 5", "local TypeError"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);
@@ -469,7 +469,7 @@ final class ScriptCommandCoreTest {
                                      """)) {
             Assertions.assertTrue(peer.callLocalInput(ScriptLocalInput.ofKey(KEY_Q, true, 0, false, 0, 0)));
             Assertions.assertFalse(peer.callLocalInput(ScriptLocalInput.ofKey(KEY_W, false, 0, false, 0, 0)), "a local hook that runs over its budget");
-            Assertions.assertFalse(peer.scenario.getRuntime().isStopped(), "a local hook never stops the script");
+            Assertions.assertFalse(peer.scenario.getScript().isStopped(), "a local hook never stops the script");
 
             runCommands(1, takeCommands(peer), peer);
 
@@ -507,7 +507,7 @@ final class ScriptCommandCoreTest {
             Assertions.assertEquals(3, peer.scenario.getLines().size(), peer.scenario.getLines()::toString);
             Assertions.assertTrue(peer.scenario.getLines().getFirst().startsWith("WARN main.js: A script command of player 1 whose value"),
                                   peer.scenario.getLines()::toString);
-            Assertions.assertFalse(peer.scenario.getRuntime().isStopped());
+            Assertions.assertFalse(peer.scenario.getScript().isStopped());
         }
     }
 }

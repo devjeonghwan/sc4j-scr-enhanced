@@ -87,9 +87,9 @@ final class ScriptConsoleCoreTest {
                                                                                                      display.console.replaceImage(ConsoleImage.Console, null);
                                                                                                  }
                                                                                                  """, createResources())) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
-            ConsoleSettings settings = scenario.getRuntime().getConsoleSettings();
+            ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();
 
             Assertions.assertEquals(List.of("true true false true true", "TypeError TypeError RangeError RangeError RangeError", "7 0 1 2 3 4 5 6"),
                                     scenario.getInfoMessages(), scenario.getLines()::toString);
@@ -118,7 +118,7 @@ final class ScriptConsoleCoreTest {
             Assertions.assertSame(settings.getArt(ScrConsoleArt.CONSOLE), graphics.findConsoleArt(ScrConsoleArt.CONSOLE));
             Assertions.assertFalse(graphics.isConsoleHidden());
 
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().callLocalFrame(1);
 
             Assertions.assertTrue(graphics.isConsoleHidden(), "local code sets the local console");
             Assertions.assertNotNull(graphics.findResourceIconPicture(0));
@@ -141,9 +141,9 @@ final class ScriptConsoleCoreTest {
                                                                                                      display.console.getControl(ConsoleControl.Minimap).restoreChild(12);
                                                                                                  }
                                                                                                  """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
-            ConsoleSettings settings = scenario.getRuntime().getConsoleSettings();
+            ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();
             ClassicConsoleGraphics graphics = new ClassicConsoleGraphics(() -> settings);
             ScrConsolePlacement placement = graphics.findConsolePlacement();
 
@@ -154,7 +154,7 @@ final class ScriptConsoleCoreTest {
             Assertions.assertTrue(placement.isControlHidden(ScrConsolePlacement.Dialog.COMMAND_CARD, OTHER_CONTROL));
             Assertions.assertTrue(placement.isControlHidden(ScrConsolePlacement.Dialog.MINIMAP, CONTROL));
 
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().callLocalFrame(1);
 
             placement = graphics.findConsolePlacement();
 
@@ -184,9 +184,9 @@ final class ScriptConsoleCoreTest {
                                                                                                      log.info(timer.isVisible(), apm.isVisible(), messages.isVisible(), error(function () { apm.getRectangle(); }));
                                                                                                  }
                                                                                                  """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
-            ConsoleSettings settings = scenario.getRuntime().getConsoleSettings();
+            ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();
             ClassicConsoleGraphics graphics = new ClassicConsoleGraphics(() -> settings);
             ScrConsolePlacement placement = graphics.findConsolePlacement();
 
@@ -196,7 +196,7 @@ final class ScriptConsoleCoreTest {
             Assertions.assertTrue(placement.isReadoutHidden(ScrConsolePlacement.Readout.MESSAGES));
             Assertions.assertFalse(graphics.isConsoleHidden());
 
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().callLocalFrame(1);
 
             placement = graphics.findConsolePlacement();
 
@@ -233,9 +233,9 @@ final class ScriptConsoleCoreTest {
                                                                                                      log.info(display.console.isVisible(), art.isVisible());
                                                                                                  }
                                                                                                  """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
-            ConsoleSettings settings = scenario.getRuntime().getConsoleSettings();
+            ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();
             ClassicConsoleGraphics graphics = new ClassicConsoleGraphics(() -> settings);
             ScrConsolePlacement placement = graphics.findConsolePlacement();
 
@@ -244,7 +244,7 @@ final class ScriptConsoleCoreTest {
             Assertions.assertTrue(graphics.isPlayViewFullHeight(), "the hidden art covers no rows");
             Assertions.assertFalse(graphics.isConsoleHidden(), "the minimap, the text box and the message lines are shown");
 
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().callLocalFrame(1);
 
             placement = graphics.findConsolePlacement();
 
@@ -281,9 +281,9 @@ final class ScriptConsoleCoreTest {
                                                                                                       minimapArea === null ? 'none' : minimapArea.y + ' ' + minimapArea.width);
                                                                                          }
                                                                                          """)) {
-            scenario.getRuntime().start();
+            scenario.getScript().start();
 
-            ConsoleSettings settings = scenario.getRuntime().getConsoleSettings();
+            ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();
             ScrConsolePlacement placement = new ClassicConsoleGraphics(() -> settings).findConsolePlacement();
 
             Assertions.assertNotNull(placement);
@@ -291,7 +291,7 @@ final class ScriptConsoleCoreTest {
             Assertions.assertEquals(ScrConsolePlacement.Anchor.CENTER, placement.getDialogAnchor(ScrConsolePlacement.Dialog.MENU));
             Assertions.assertEquals(LARGE_MINIMAP, placement.getMinimapSize());
 
-            scenario.getRuntime().callLocalFrame(1);
+            scenario.getScript().callLocalFrame(1);
 
             game.getInterfaceLink().getLocalDisplay().setConsoleRectangles(new LocalDisplay.ConsoleRectangles() {
                 @Override
@@ -311,7 +311,7 @@ final class ScriptConsoleCoreTest {
                 }
             });
 
-            scenario.getRuntime().callLocalFrame(2);
+            scenario.getScript().callLocalFrame(2);
 
             Assertions.assertEquals(List.of("192 2 RangeError RangeError RangeError TypeError TypeError TypeError", "1 4 9 2 44 6 7 true",
                                             "none none null none", "6 348.5 180 132 true 6 192 null 348.5 192"),

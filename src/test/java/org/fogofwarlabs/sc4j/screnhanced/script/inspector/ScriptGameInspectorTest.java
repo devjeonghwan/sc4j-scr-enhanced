@@ -66,8 +66,8 @@ final class ScriptGameInspectorTest {
                                                            }
                                                            """;
 
-    private static @NotNull InspectedRuntimeScenario start() throws IOException {
-        return InspectedRuntimeScenario.start(MAIN_SCRIPT, UTIL_NAME, UTIL_SCRIPT);
+    private static @NotNull InspectedMapScriptScenario start() throws IOException {
+        return InspectedMapScriptScenario.start(MAIN_SCRIPT, UTIL_NAME, UTIL_SCRIPT);
     }
 
     /**
@@ -111,7 +111,7 @@ final class ScriptGameInspectorTest {
 
     @Test
     void runtime_enable_announces_the_local_context_of_a_game_without_single_player() throws Exception {
-        try (InspectedRuntimeScenario scenario = start();
+        try (InspectedMapScriptScenario scenario = start();
              DevToolsClientScenario client = scenario.connect()) {
             client.call("Runtime.enable", Map.of());
 
@@ -125,7 +125,7 @@ final class ScriptGameInspectorTest {
 
     @Test
     void completion_lists_the_names_of_the_console_the_main_script_and_the_globals() throws Exception {
-        try (InspectedRuntimeScenario scenario = start();
+        try (InspectedMapScriptScenario scenario = start();
              DevToolsClientScenario client = scenario.connect()) {
             Map<String, Object> scope = client.call("Runtime.evaluate", Map.of("expression", "this", "objectGroup", "completion",
                                                                                "throwOnSideEffect", true));
@@ -151,7 +151,7 @@ final class ScriptGameInspectorTest {
 
     @Test
     void global_completion_lists_the_names_of_the_console_the_main_script_and_the_globals() throws Exception {
-        try (InspectedRuntimeScenario scenario = start();
+        try (InspectedMapScriptScenario scenario = start();
              DevToolsClientScenario client = scenario.connect()) {
             Map<String, Object> global = client.call("Runtime.evaluate", Map.of("expression", "globalThis", "objectGroup", "completion",
                                                                                 "includeCommandLineAPI", true, "silent", true,
@@ -172,11 +172,11 @@ final class ScriptGameInspectorTest {
 
     @Test
     void script_log_messages_and_errors_become_console_and_exception_events() throws Exception {
-        try (InspectedRuntimeScenario scenario = start();
+        try (InspectedMapScriptScenario scenario = start();
              DevToolsClientScenario client = scenario.connect()) {
             client.call("Runtime.enable", Map.of());
-            scenario.getRuntime().runFrame(2);
-            scenario.getRuntime().runFrame(3);
+            scenario.getScript().runFrame(2);
+            scenario.getScript().runFrame(3);
 
             Map<String, Object> message = client.awaitEvent("Runtime.consoleAPICalled");
             Map<String, Object> argument = DevToolsClientScenario.asObject(DevToolsClientScenario.asList(message.get("args")).getFirst());
@@ -187,7 +187,7 @@ final class ScriptGameInspectorTest {
             Map<String, Object> details = DevToolsClientScenario.asObject(client.awaitEvent("Runtime.exceptionThrown").get("exceptionDetails"));
             String description = (String) DevToolsClientScenario.asObject(details.get("exception")).get("description");
 
-            Assertions.assertEquals(InspectedRuntimeScenario.MAIN_NAME, details.get("url"));
+            Assertions.assertEquals(InspectedMapScriptScenario.MAIN_NAME, details.get("url"));
             Assertions.assertEquals(11L, details.get("lineNumber"));
             Assertions.assertTrue(description.startsWith("TypeError: "), description);
         }
@@ -195,7 +195,7 @@ final class ScriptGameInspectorTest {
 
     @Test
     void the_last_result_and_the_modules_reach_the_script_state() throws Exception {
-        try (InspectedRuntimeScenario scenario = start();
+        try (InspectedMapScriptScenario scenario = start();
              DevToolsClientScenario client = scenario.connect()) {
             client.evaluateValue("counter + 4");
 
@@ -211,7 +211,7 @@ final class ScriptGameInspectorTest {
 
     @Test
     void local_code_keeps_the_script_and_the_game_unchanged() throws Exception {
-        try (InspectedRuntimeScenario scenario = start();
+        try (InspectedMapScriptScenario scenario = start();
              DevToolsClientScenario client = scenario.connect()) {
             Assertions.assertEquals("TypeError: Local code cannot change the variable counter of the script.",
                                     readExceptionDescription(client.evaluate("counter = 5")).lines().findFirst().orElseThrow());
@@ -226,24 +226,24 @@ final class ScriptGameInspectorTest {
 
     @Test
     void console_code_over_the_step_limit_ends_without_stopping_the_script() throws Exception {
-        try (InspectedRuntimeScenario scenario = InspectedRuntimeScenario.start(SMALL_STEP_LIMIT, MAIN_SCRIPT, UTIL_NAME, UTIL_SCRIPT);
+        try (InspectedMapScriptScenario scenario = InspectedMapScriptScenario.start(SMALL_STEP_LIMIT, MAIN_SCRIPT, UTIL_NAME, UTIL_SCRIPT);
              DevToolsClientScenario client = scenario.connect()) {
             Assertions.assertTrue(readExceptionDescription(client.evaluate("while (true) {}")).contains("step limit"));
-            Assertions.assertFalse(scenario.getRuntime().isStopped());
+            Assertions.assertFalse(scenario.getScript().isStopped());
             Assertions.assertEquals(3L, client.evaluateValue("counter").get("value"));
         }
     }
 
     @Test
     void debugger_enable_lists_the_scripts_and_their_sources() throws Exception {
-        try (InspectedRuntimeScenario scenario = start();
+        try (InspectedMapScriptScenario scenario = start();
              DevToolsClientScenario client = scenario.connect()) {
             client.call("Debugger.enable", Map.of());
 
             Map<String, Object> main = client.awaitEvent("Debugger.scriptParsed");
             Map<String, Object> util = client.awaitEvent("Debugger.scriptParsed");
 
-            Assertions.assertEquals(InspectedRuntimeScenario.MAIN_NAME, main.get("url"));
+            Assertions.assertEquals(InspectedMapScriptScenario.MAIN_NAME, main.get("url"));
             Assertions.assertEquals(UTIL_NAME, util.get("url"));
             Assertions.assertEquals(4, ((Number) util.get("endLine")).intValue());
             Assertions.assertEquals(UTIL_SCRIPT,
@@ -269,14 +269,14 @@ final class ScriptGameInspectorTest {
                       }
                       """;
 
-        try (InspectedRuntimeScenario scenario = InspectedRuntimeScenario.start(main);
+        try (InspectedMapScriptScenario scenario = InspectedMapScriptScenario.start(main);
              DevToolsClientScenario client = DevToolsClientScenario.connect(scenario.getPort(), () -> {
              })) {
             client.call("Debugger.enable", Map.of());
 
-            Map<String, Object> breakpoint = client.call("Debugger.setBreakpointByUrl", Map.of("url", InspectedRuntimeScenario.MAIN_NAME,
+            Map<String, Object> breakpoint = client.call("Debugger.setBreakpointByUrl", Map.of("url", InspectedMapScriptScenario.MAIN_NAME,
                                                                                                "lineNumber", 3));
-            Thread gameThread = Thread.ofPlatform().start(() -> scenario.getRuntime().runFrame(1));
+            Thread gameThread = Thread.ofPlatform().start(() -> scenario.getScript().runFrame(1));
 
             Map<String, Object> paused = client.awaitEvent("Debugger.paused");
             Map<String, Object> top = DevToolsClientScenario.asObject(DevToolsClientScenario.asList(paused.get("callFrames")).getFirst());
@@ -301,6 +301,40 @@ final class ScriptGameInspectorTest {
             Assertions.assertEquals(4, ((Number) DevToolsClientScenario.asObject(next.get("location")).get("lineNumber")).intValue());
 
             client.call("Debugger.removeBreakpoint", Map.of("breakpointId", breakpoint.get("breakpointId")));
+            client.call("Debugger.resume", Map.of());
+            client.awaitEvent("Debugger.resumed");
+            gameThread.join(FRAME_END_MILLISECONDS);
+
+            Assertions.assertFalse(gameThread.isAlive(), "the frame ends after the resume");
+        }
+    }
+
+    @Test
+    void a_breakpoint_in_a_prelude_folder_of_the_map_holds_the_frame() throws Exception {
+        String name = "prelude/game.js";
+        String helper = """
+                        exports.add = function (value) {
+                            return value + 1;
+                        };
+                        """;
+
+        try (InspectedMapScriptScenario scenario = InspectedMapScriptScenario.start("""
+                                                                                    var helper = require('./prelude/game');
+                                                                                    function onFrame(frame) {
+                                                                                        helper.add(frame);
+                                                                                    }
+                                                                                    """, name, helper);
+             DevToolsClientScenario client = DevToolsClientScenario.connect(scenario.getPort(), () -> {
+             })) {
+            Assertions.assertFalse(scenario.getScript().isHostFile(name));
+
+            client.call("Debugger.enable", Map.of());
+
+            Map<String, Object> breakpoint = client.call("Debugger.setBreakpointByUrl", Map.of("url", name, "lineNumber", 1));
+            Thread gameThread = Thread.ofPlatform().start(() -> scenario.getScript().runFrame(1));
+
+            Assertions.assertEquals(List.of(breakpoint.get("breakpointId")), client.awaitEvent("Debugger.paused").get("hitBreakpoints"));
+
             client.call("Debugger.resume", Map.of());
             client.awaitEvent("Debugger.resumed");
             gameThread.join(FRAME_END_MILLISECONDS);

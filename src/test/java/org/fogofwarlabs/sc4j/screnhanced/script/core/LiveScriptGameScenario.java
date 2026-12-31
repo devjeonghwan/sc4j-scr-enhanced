@@ -11,7 +11,7 @@ import org.fogofwarlabs.sc4j.scr.game.state.GameData;
 import org.fogofwarlabs.sc4j.scr.game.test.LiveMapGameScenario;
 import org.fogofwarlabs.sc4j.scr.game.test.RunningGameScenario;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
-import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptRuntime;
+import org.fogofwarlabs.sc4j.screnhanced.script.runtime.MapScript;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -23,7 +23,7 @@ import java.util.List;
  * queued map tile changes after each script frame.
  * <p>
  * A melee game has a human Terran and a computer Zerg with their start units; a Use Map Settings game has the human alone and the map's
- * locations. Closing the scenario closes the script runtime.
+ * locations. Closing the scenario closes the map script.
  */
 final class LiveScriptGameScenario implements AutoCloseable {
     /**
@@ -110,9 +110,9 @@ final class LiveScriptGameScenario implements AutoCloseable {
         int frame = this.getGame().getCurrentFrame();
 
         RunningGameScenario.runInCommandDispatch(this.gameRuntime, () -> {
-            this.script.getRuntime().start();
-            this.script.getRuntime().runFrame(frame);
-            this.script.getRuntime().applyTerrainChanges();
+            this.script.getScript().start();
+            this.script.getScript().runFrame(frame);
+            this.script.getScript().applyTerrainChanges();
         });
     }
 
@@ -124,10 +124,10 @@ final class LiveScriptGameScenario implements AutoCloseable {
     }
 
     /**
-     * @return the script runtime
+     * @return the map script
      */
-    @NotNull ScriptRuntime getRuntime() {
-        return this.script.getRuntime();
+    @NotNull MapScript getScript() {
+        return this.script.getScript();
     }
 
     /**
@@ -154,8 +154,8 @@ final class LiveScriptGameScenario implements AutoCloseable {
         int frame = this.getGame().getCurrentFrame();
 
         RunningGameScenario.runInCommandDispatch(this.gameRuntime, () -> {
-            this.script.getRuntime().runFrame(frame);
-            this.script.getRuntime().applyTerrainChanges();
+            this.script.getScript().runFrame(frame);
+            this.script.getScript().applyTerrainChanges();
         });
     }
 
@@ -166,14 +166,14 @@ final class LiveScriptGameScenario implements AutoCloseable {
      * @param data the command data
      */
     void runModCommand(int slot, byte @NotNull [] data) {
-        RunningGameScenario.runInCommandDispatch(this.gameRuntime, () -> this.script.getRuntime().queueModCommand(slot, data));
+        RunningGameScenario.runInCommandDispatch(this.gameRuntime, () -> this.script.getScript().queueModCommand(slot, data));
     }
 
     /**
      * Runs the script's local frame of the current game frame.
      */
     void runLocalFrame() {
-        this.script.getRuntime().callLocalFrame(this.getGame().getCurrentFrame());
+        this.script.getScript().callLocalFrame(this.getGame().getCurrentFrame());
     }
 
 

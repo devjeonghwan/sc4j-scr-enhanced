@@ -258,7 +258,7 @@ final class ScriptTerrainCoreTest {
             Game game = scenario.getGame();
             TerrainTileset terrain = game.requireGameData().getTerrainTileset(game.getMap().getTileset());
             int megatile = terrain.getMegatileId(game.getMap().getTerrainTileId(0));
-            TerrainReplacements replacements = scenario.getRuntime().getTerrainReplacements();
+            TerrainReplacements replacements = scenario.getScript().getGame().getTerrainReplacements();
 
             Assertions.assertEquals(List.of("none RangeError", "TypeError"), scenario.getInfoMessages(), scenario.getLines()::toString);
             Assertions.assertNotNull(replacements.findPicture(megatile));

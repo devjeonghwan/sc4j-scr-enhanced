@@ -4,6 +4,8 @@ import org.fogofwarlabs.sc4j.engine.resource.graphics.Palette;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.Picture;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
+import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrResourceKeys;
 import org.fogofwarlabs.sc4j.scr.data.resource.importer.TilesetGraphicsUtils;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrDrawList;
@@ -59,14 +61,14 @@ final class ScriptScreenCore {
     /**
      * Reads a packed {@code 0xAARRGGBB} colour argument.
      *
-     * @throws ScriptException     if the argument is not a number
-     * @throws ScriptCoreException if the argument is not an integer from {@code 0} to {@code 0xFFFFFFFF}
+     * @throws ScriptException        if the argument is not a number
+     * @throws ScriptRefusalException if the argument is not an integer from {@code 0} to {@code 0xFFFFFFFF}
      */
     private static int readColor(@NotNull ScriptCall call, int index) throws ScriptException {
         long color = ScriptCoreUtils.readLong(call, index);
 
         if (color < 0) {
-            throw ScriptCoreException.newRangeError("The colour {0} is not from 0 to 0xFFFFFFFF.", color);
+            throw ScriptRefusalException.newRangeError("The colour {0} is not from 0 to 0xFFFFFFFF.", color);
         }
 
         return (int) color;
@@ -75,14 +77,14 @@ final class ScriptScreenCore {
     /**
      * Reads a size or line thickness argument.
      *
-     * @throws ScriptException     if the argument is not a number
-     * @throws ScriptCoreException if the argument is not finite or is negative
+     * @throws ScriptException        if the argument is not a number
+     * @throws ScriptRefusalException if the argument is not finite or is negative
      */
     private static float readSize(@NotNull ScriptCall call, int index) throws ScriptException {
         float size = ScriptCoreUtils.readNumber(call, index);
 
         if (size < 0) {
-            throw ScriptCoreException.newRangeError("Argument {0} is negative.", index + 1);
+            throw ScriptRefusalException.newRangeError("Argument {0} is negative.", index + 1);
         }
 
         return size;
@@ -158,11 +160,11 @@ final class ScriptScreenCore {
     /**
      * Checks that a render call runs.
      *
-     * @throws ScriptCoreException if no render call runs
+     * @throws ScriptRefusalException if no render call runs
      */
     private void checkRendering() {
         if (!this.rendering) {
-            throw ScriptCoreException.newTypeError("Drawing works only in onRender.");
+            throw ScriptRefusalException.newTypeError("Drawing works only in onRender.");
         }
     }
 
@@ -172,8 +174,8 @@ final class ScriptScreenCore {
      * @param namespace the namespace
      * @param space     the space of the namespace
      */
-    void defineDrawing(@NotNull ScriptCoreNamespace namespace, ScrDrawList.@NotNull Space space) {
-        namespace.define("fillRectangle", 5, call -> {
+    void defineDrawing(@NotNull ScriptNamespace namespace, ScrDrawList.@NotNull Space space) {
+        namespace.defineFunction("fillRectangle", 5, call -> {
             this.checkRendering();
 
             this.building.fillRectangle(space, ScriptCoreUtils.readNumber(call, 0), ScriptCoreUtils.readNumber(call, 1),
@@ -181,7 +183,7 @@ final class ScriptScreenCore {
 
             return null;
         });
-        namespace.define("drawRectangle", 6, call -> {
+        namespace.defineFunction("drawRectangle", 6, call -> {
             this.checkRendering();
 
             this.building.drawRectangle(space, ScriptCoreUtils.readNumber(call, 0), ScriptCoreUtils.readNumber(call, 1),
@@ -189,7 +191,7 @@ final class ScriptScreenCore {
 
             return null;
         });
-        namespace.define("fillCircle", 4, call -> {
+        namespace.defineFunction("fillCircle", 4, call -> {
             this.checkRendering();
 
             this.building.fillCircle(space, ScriptCoreUtils.readNumber(call, 0), ScriptCoreUtils.readNumber(call, 1),
@@ -197,7 +199,7 @@ final class ScriptScreenCore {
 
             return null;
         });
-        namespace.define("drawCircle", 5, call -> {
+        namespace.defineFunction("drawCircle", 5, call -> {
             this.checkRendering();
 
             this.building.drawCircle(space, ScriptCoreUtils.readNumber(call, 0), ScriptCoreUtils.readNumber(call, 1),
@@ -205,7 +207,7 @@ final class ScriptScreenCore {
 
             return null;
         });
-        namespace.define("drawLine", 6, call -> {
+        namespace.defineFunction("drawLine", 6, call -> {
             this.checkRendering();
 
             this.building.drawLine(space, ScriptCoreUtils.readNumber(call, 0), ScriptCoreUtils.readNumber(call, 1),
@@ -214,14 +216,14 @@ final class ScriptScreenCore {
 
             return null;
         });
-        namespace.define("drawPoint", 3, call -> {
+        namespace.defineFunction("drawPoint", 3, call -> {
             this.checkRendering();
 
             this.building.drawPoint(space, ScriptCoreUtils.readNumber(call, 0), ScriptCoreUtils.readNumber(call, 1), readColor(call, 2));
 
             return null;
         });
-        namespace.define("drawText", 6, call -> {
+        namespace.defineFunction("drawText", 6, call -> {
             this.checkRendering();
 
             int align = ScriptCoreUtils.requireId("alignment", call.getInt(5), ALIGN_COUNT);
@@ -231,7 +233,7 @@ final class ScriptScreenCore {
 
             return null;
         });
-        namespace.define("drawImage", 6, call -> {
+        namespace.defineFunction("drawImage", 6, call -> {
             this.checkRendering();
 
             float opacity = Math.clamp(ScriptCoreUtils.readNumber(call, 5), 0, 1);
@@ -242,7 +244,7 @@ final class ScriptScreenCore {
 
             return null;
         });
-        namespace.define("drawImageRegion", 10, call -> {
+        namespace.defineFunction("drawImageRegion", 10, call -> {
             this.checkRendering();
 
             Picture picture = this.graphicsCore.readPicture(call, 0);
@@ -253,8 +255,8 @@ final class ScriptScreenCore {
             float opacity = Math.clamp(ScriptCoreUtils.readNumber(call, 9), 0, 1);
 
             if (sourceX < 0 || sourceY < 0 || sourceX + sourceWidth > picture.getWidth() || sourceY + sourceHeight > picture.getHeight()) {
-                throw ScriptCoreException.newRangeError("The source rectangle {0}, {1}, {2} by {3} is not inside the {4} by {5} image.",
-                                                        sourceX, sourceY, sourceWidth, sourceHeight, picture.getWidth(), picture.getHeight());
+                throw ScriptRefusalException.newRangeError("The source rectangle {0}, {1}, {2} by {3} is not inside the {4} by {5} image.",
+                                                           sourceX, sourceY, sourceWidth, sourceHeight, picture.getWidth(), picture.getHeight());
             }
 
             this.building.drawPicture(space, picture, sourceX, sourceY, sourceWidth, sourceHeight,
@@ -263,7 +265,7 @@ final class ScriptScreenCore {
 
             return null;
         });
-        namespace.define("measureText", 2, call -> {
+        namespace.defineFunction("measureText", 2, call -> {
             this.scriptGame.checkLocal();
 
             String text = call.getString(0);
@@ -277,23 +279,23 @@ final class ScriptScreenCore {
      *
      * @param namespace the namespace
      */
-    void defineScreen(@NotNull ScriptCoreNamespace namespace) {
-        namespace.define("getWidth", 0, call -> {
+    void defineScreen(@NotNull ScriptNamespace namespace) {
+        namespace.defineFunction("getWidth", 0, call -> {
             this.scriptGame.checkLocal();
 
             return (double) this.getLocalDisplay().getInterfaceWidth();
         });
-        namespace.define("getHeight", 0, call -> {
+        namespace.defineFunction("getHeight", 0, call -> {
             this.scriptGame.checkLocal();
 
             return (double) this.getLocalDisplay().getInterfaceHeight();
         });
-        namespace.define("getScale", 0, call -> {
+        namespace.defineFunction("getScale", 0, call -> {
             this.scriptGame.checkLocal();
 
             return (double) this.getLocalDisplay().getScale();
         });
-        namespace.define("getGraphics", 0, call -> {
+        namespace.defineFunction("getGraphics", 0, call -> {
             this.scriptGame.checkLocal();
 
             return (double) switch (this.getLocalDisplay().getGraphics()) {
@@ -302,19 +304,19 @@ final class ScriptScreenCore {
                 case HD2 -> HD2_GRAPHICS;
             };
         });
-        namespace.define("setPixel", 3, call -> {
+        namespace.defineFunction("setPixel", 3, call -> {
             this.fillPixels(call.getInt(0), call.getInt(1), 1, 1, ScriptCoreUtils.requireId("palette index", call.getInt(2), PALETTE_SIZE));
 
             return null;
         });
-        namespace.define("fillPixels", 5, call -> {
+        namespace.defineFunction("fillPixels", 5, call -> {
             this.fillPixels(call.getInt(0), call.getInt(1),
                             call.getInt(2), call.getInt(3),
                             ScriptCoreUtils.requireId("palette index", call.getInt(4), PALETTE_SIZE));
 
             return null;
         });
-        namespace.define("getPaletteColor", 1, call -> {
+        namespace.defineFunction("getPaletteColor", 1, call -> {
             int index = ScriptCoreUtils.requireId("palette index", call.getInt(0), PALETTE_SIZE);
 
             return (double) Integer.toUnsignedLong(this.getPalette().getColor(index));
@@ -328,7 +330,7 @@ final class ScriptScreenCore {
     /**
      * Shows a rectangle of the classic screen pixels in the game's classic screen graphics, as pixels of local code while local code runs.
      *
-     * @throws ScriptCoreException if the game has no classic screen graphics
+     * @throws ScriptRefusalException if the game has no classic screen graphics
      */
     private void fillPixels(int x, int y, int width, int height, int index) {
         for (ScrGamePlugin plugin : this.scriptGame.getGame().getPlugins()) {
@@ -339,14 +341,14 @@ final class ScriptScreenCore {
             }
         }
 
-        throw ScriptCoreException.newTypeError("The game has no classic screen.");
+        throw ScriptRefusalException.newTypeError("The game has no classic screen.");
     }
 
     /**
      * Reads the map's tileset palette once.
      *
      * @return the palette, its colours opaque
-     * @throws ScriptCoreException if the game has no game data or the palette cannot be read
+     * @throws ScriptRefusalException if the game has no game data or the palette cannot be read
      */
     private @NotNull Palette getPalette() {
         Palette current = this.palette;
@@ -358,7 +360,7 @@ final class ScriptScreenCore {
         GameData gameData = this.scriptGame.getGame().getGameData();
 
         if (gameData == null) {
-            throw ScriptCoreException.newTypeError("The game has no palette.");
+            throw ScriptRefusalException.newTypeError("The game has no palette.");
         }
 
         String palettePath = ScrResourceKeys.getTilesetPalettePath(this.scriptGame.getGame().getMap().getTileset());
@@ -366,7 +368,7 @@ final class ScriptScreenCore {
         try {
             current = TilesetGraphicsUtils.createPalette(gameData.readInstalledFile(palettePath));
         } catch (IOException exception) {
-            throw ScriptCoreException.newTypeError("The palette cannot be read: {0}", exception.getMessage());
+            throw ScriptRefusalException.newTypeError("The palette cannot be read: {0}", exception.getMessage());
         }
 
         this.palette = current;

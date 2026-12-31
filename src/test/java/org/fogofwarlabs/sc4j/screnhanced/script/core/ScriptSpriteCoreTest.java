@@ -139,7 +139,7 @@ final class ScriptSpriteCoreTest {
             List<String> started = List.copyOf(scenario.getInfoMessages());
             int mainImage = Integer.parseInt(started.get(3).substring("main ".length()));
             SpriteImage image = scenario.getGame().getSpriteSystem().requireImagePool().getImage(mainImage);
-            ImageReplacements replacements = scenario.getRuntime().getImageReplacements();
+            ImageReplacements replacements = scenario.getScript().getGame().getImageReplacements();
 
             Assertions.assertEquals(SCRIPT_FRAME, replacements.findImageFrame(image));
             Assertions.assertEquals(SpriteImage.MODIFIER_HALLUCINATION, replacements.findImageDrawFunction(image));
@@ -261,7 +261,7 @@ final class ScriptSpriteCoreTest {
                                     scenario.getInfoMessages().subList(0, 2), scenario.getLines()::toString);
             Assertions.assertTrue(scenario.getInfoMessages().contains("local TypeError"), scenario.getLines()::toString);
             Assertions.assertEquals(IscriptExecutor.ANIMATION_WALKING, playedAnimation, "the image runs the played animation");
-            Assertions.assertEquals(SCRIPT_FRAME, scenario.getRuntime().getImageReplacements().findImageFrame(image), "the held frame stays");
+            Assertions.assertEquals(SCRIPT_FRAME, scenario.getScript().getGame().getImageReplacements().findImageFrame(image), "the held frame stays");
         }
     }
 

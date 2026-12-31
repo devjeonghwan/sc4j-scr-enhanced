@@ -4,6 +4,8 @@ import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.content.table.GameContent;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
+import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
+import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
 import org.fogofwarlabs.sc4j.engine.state.StateHash;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
@@ -304,10 +306,10 @@ final class ScriptContentCore {
      * @param spriteTypes the {@code core.spriteType} namespace
      * @param flingyTypes the {@code core.flingyType} namespace
      */
-    void define(@NotNull ScriptCoreNamespace imageTypes, @NotNull ScriptCoreNamespace spriteTypes, @NotNull ScriptCoreNamespace flingyTypes) {
-        imageTypes.define("create", 8, call -> (double) this.createImageType(call));
-        spriteTypes.define("create", 6, call -> (double) this.createSpriteType(call));
-        flingyTypes.define("create", 8, call -> (double) this.createFlingyType(call));
+    void define(@NotNull ScriptNamespace imageTypes, @NotNull ScriptNamespace spriteTypes, @NotNull ScriptNamespace flingyTypes) {
+        imageTypes.defineFunction("create", 8, call -> (double) this.createImageType(call));
+        spriteTypes.defineFunction("create", 6, call -> (double) this.createSpriteType(call));
+        flingyTypes.defineFunction("create", 8, call -> (double) this.createFlingyType(call));
     }
 
     private int createImageType(@NotNull ScriptCall call) throws ScriptException {
@@ -324,7 +326,7 @@ final class ScriptContentCore {
         if (scriptImageType == ScriptCoreUtils.NO_ID) {
             ScriptCoreUtils.requireId("generic script", script, UNIT_SCRIPT + 1);
         } else if (script != ScriptCoreUtils.NO_ID) {
-            throw ScriptCoreException.newRangeError("An image type takes a generic script or the script of an image type, not both.");
+            throw ScriptRefusalException.newRangeError("An image type takes a generic script or the script of an image type, not both.");
         } else {
             ScriptCoreUtils.requireId("image type", scriptImageType, this.getImageTypeCount());
         }
@@ -338,15 +340,15 @@ final class ScriptContentCore {
 
         if (script == UNIT_SCRIPT && (layout.getDirections() != SheetLayout.TURNING_DIRECTIONS ||
                                       frames.length < ScriptContentExtension.UNIT_FRAME_SETS * SheetLayout.TURNING_DIRECTIONS)) {
-            throw ScriptCoreException.newRangeError("The Unit script plays {0} frame sets of {1} directions.",
-                                                    ScriptContentExtension.UNIT_FRAME_SETS, SheetLayout.TURNING_DIRECTIONS);
+            throw ScriptRefusalException.newRangeError("The Unit script plays {0} frame sets of {1} directions.",
+                                                       ScriptContentExtension.UNIT_FRAME_SETS, SheetLayout.TURNING_DIRECTIONS);
         }
 
         if (animationFrameSets != null) {
             try {
                 ImageReplacements.checkPlay(animationFrameSets, animationFrameTime);
             } catch (IllegalArgumentException exception) {
-                throw ScriptCoreException.newRangeError(exception.getMessage());
+                throw ScriptRefusalException.newRangeError(exception.getMessage());
             }
         }
 
@@ -438,7 +440,7 @@ final class ScriptContentCore {
             }
 
             if (value < 0 || value > maximum) {
-                throw ScriptCoreException.newRangeError("The {0} {1} is not from 0 to {2}.", GIVEN_MOTION_FIELDS.get(index), value, maximum);
+                throw ScriptRefusalException.newRangeError("The {0} {1} is not from 0 to {2}.", GIVEN_MOTION_FIELDS.get(index), value, maximum);
             }
 
             motion[MOTION_FIELDS.indexOf(GIVEN_MOTION_FIELDS.get(index))] = value;
@@ -459,23 +461,23 @@ final class ScriptContentCore {
      * Checks that a type may be registered now and that a reserved entry is free.
      *
      * @return the reserved entries
-     * @throws ScriptCoreException if local code runs, the game is read-only or outside the registration, or every reserved entry of the kind is taken
+     * @throws ScriptRefusalException if local code runs, the game is read-only or outside the registration, or every reserved entry of the kind is taken
      */
     private @NotNull ScriptContentExtension.Entries checkRegistration(int registered, int reservedCount, @NotNull String kind) {
         this.scriptGame.checkWritable();
 
         if (!this.scriptGame.isTypeRegistration()) {
-            throw ScriptCoreException.newTypeError("Types are registered at the module top level or in onStart only.");
+            throw ScriptRefusalException.newTypeError("Types are registered at the module top level or in onStart only.");
         }
 
         ScriptContentExtension.Entries reserved = this.entries;
 
         if (reserved == null) {
-            throw ScriptCoreException.newTypeError("The game has no reserved entries for types.");
+            throw ScriptRefusalException.newTypeError("The game has no reserved entries for types.");
         }
 
         if (registered >= reservedCount) {
-            throw ScriptCoreException.newRangeError("Every reserved {0} type is taken: {1}.", kind, reservedCount);
+            throw ScriptRefusalException.newRangeError("Every reserved {0} type is taken: {1}.", kind, reservedCount);
         }
 
         return reserved;

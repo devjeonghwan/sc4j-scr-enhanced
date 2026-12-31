@@ -3,6 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptNull;
+import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.TriggerUnitGroups;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
@@ -65,14 +66,14 @@ final class ScriptCoreUtils {
      * @param call  the call
      * @param index the argument index
      * @return the integers in array order
-     * @throws ScriptException     if the argument is no plain value
-     * @throws ScriptCoreException if the argument is missing or not an array, or an element is not an integral number inside the 32-bit range
+     * @throws ScriptException        if the argument is no plain value
+     * @throws ScriptRefusalException if the argument is missing or not an array, or an element is not an integral number inside the 32-bit range
      */
     static int @NotNull [] readIntegers(@NotNull ScriptCall call, int index) throws ScriptException {
         Object argument = call.isUndefined(index) ? null : call.findPlainValue(index);
 
         if (!(argument instanceof List<?> elements)) {
-            throw ScriptCoreException.newTypeError("Argument {0} is not an array.", index + 1);
+            throw ScriptRefusalException.newTypeError("Argument {0} is not an array.", index + 1);
         }
 
         int[] values = new int[elements.size()];
@@ -81,7 +82,7 @@ final class ScriptCoreUtils {
             double value = elements.get(element) instanceof Number number ? number.doubleValue() : Double.NaN;
 
             if (!isInteger(value)) {
-                throw ScriptCoreException.newTypeError("Element {0} of argument {1} is not an integer.", element, index + 1);
+                throw ScriptRefusalException.newTypeError("Element {0} of argument {1} is not an integer.", element, index + 1);
             }
 
             values[element] = (int) value;
@@ -96,8 +97,8 @@ final class ScriptCoreUtils {
      * @param call  the call
      * @param index the argument index
      * @return the number as a float
-     * @throws ScriptException     if the argument is missing or not a number
-     * @throws ScriptCoreException if the argument is not finite
+     * @throws ScriptException        if the argument is missing or not a number
+     * @throws ScriptRefusalException if the argument is not finite
      */
     static float readNumber(@NotNull ScriptCall call, int index) throws ScriptException {
         return (float) readDouble(call, index);
@@ -109,14 +110,14 @@ final class ScriptCoreUtils {
      * @param call  the call
      * @param index the argument index
      * @return the number as a double
-     * @throws ScriptException     if the argument is missing or not a number
-     * @throws ScriptCoreException if the argument is not finite
+     * @throws ScriptException        if the argument is missing or not a number
+     * @throws ScriptRefusalException if the argument is not finite
      */
     static double readDouble(@NotNull ScriptCall call, int index) throws ScriptException {
         double value = call.getDouble(index);
 
         if (!Double.isFinite(value)) {
-            throw ScriptCoreException.newTypeError("Argument {0} is not a finite number.", index + 1);
+            throw ScriptRefusalException.newTypeError("Argument {0} is not a finite number.", index + 1);
         }
 
         return value;
@@ -132,14 +133,14 @@ final class ScriptCoreUtils {
      * @param call  the call
      * @param index the argument index
      * @return the integer, from {@code -2^31} to {@code 2^32 - 1}
-     * @throws ScriptException     if the argument is missing or not a number
-     * @throws ScriptCoreException if the argument is not an integral number inside that range
+     * @throws ScriptException        if the argument is missing or not a number
+     * @throws ScriptRefusalException if the argument is not an integral number inside that range
      */
     static long readLong(@NotNull ScriptCall call, int index) throws ScriptException {
         double value = call.getDouble(index);
 
         if (!(value >= Integer.MIN_VALUE && value <= MAXIMUM_UNSIGNED_INTEGER) || value != StrictMath.floor(value)) {
-            throw ScriptCoreException.newTypeError("Argument {0} is not an integer.", index + 1);
+            throw ScriptRefusalException.newTypeError("Argument {0} is not an integer.", index + 1);
         }
 
         return (long) value;
@@ -152,11 +153,11 @@ final class ScriptCoreUtils {
      * @param id    the id
      * @param count the number of ids
      * @return the id
-     * @throws ScriptCoreException if the id is outside the range
+     * @throws ScriptRefusalException if the id is outside the range
      */
     static int requireId(@NotNull String kind, int id, int count) {
         if (id < 0 || id >= count) {
-            throw ScriptCoreException.newRangeError("The {0} {1} is not from 0 to {2}.", kind, id, count - 1);
+            throw ScriptRefusalException.newRangeError("The {0} {1} is not from 0 to {2}.", kind, id, count - 1);
         }
 
         return id;
@@ -169,14 +170,14 @@ final class ScriptCoreUtils {
      * @param call  the call
      * @param index the argument index
      * @return the unit operand
-     * @throws ScriptException     if the argument is not an integer
-     * @throws ScriptCoreException if the argument is neither a unit type nor a unit group
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is neither a unit type nor a unit group
      */
     static int readUnitOperand(@NotNull ScriptCall call, int index) throws ScriptException {
         int operand = requireId("unit type", call.getInt(index), TriggerUnitGroups.FACTORIES + 1);
 
         if (operand == ScrUnitIds.NONE) {
-            throw ScriptCoreException.newRangeError("The unit type {0} is neither a unit type nor a unit group.", operand);
+            throw ScriptRefusalException.newRangeError("The unit type {0} is neither a unit type nor a unit group.", operand);
         }
 
         return operand;
@@ -188,8 +189,8 @@ final class ScriptCoreUtils {
      * @param call  the call
      * @param index the argument index
      * @return the resource type
-     * @throws ScriptException     if the argument is not an integer
-     * @throws ScriptCoreException if the argument is not a resource type
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is not a resource type
      */
     static int readResourceType(@NotNull ScriptCall call, int index) throws ScriptException {
         return requireId("resource type", call.getInt(index), RESOURCE_TYPE_COUNT);
@@ -202,8 +203,8 @@ final class ScriptCoreUtils {
      * @param call  the call
      * @param index the argument index
      * @return the score type
-     * @throws ScriptException     if the argument is not an integer
-     * @throws ScriptCoreException if the argument is not a score type
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is not a score type
      */
     static int readScoreType(@NotNull ScriptCall call, int index) throws ScriptException {
         return requireId("score type", call.getInt(index), SCORE_TYPE_COUNT);
@@ -215,8 +216,8 @@ final class ScriptCoreUtils {
      * @param call  the call
      * @param index the argument index
      * @return the location index from {@code 0} to {@value ScrTriggerContext#LOCATION_COUNT} minus one
-     * @throws ScriptException     if the argument is not an integer
-     * @throws ScriptCoreException if the argument is not a location index
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is not a location index
      */
     static int readLocationId(@NotNull ScriptCall call, int index) throws ScriptException {
         return requireId("location", call.getInt(index), ScrTriggerContext.LOCATION_COUNT);
@@ -228,8 +229,8 @@ final class ScriptCoreUtils {
      * @param call  the call
      * @param index the argument index
      * @return the location index, or {@value #NO_ID} for none
-     * @throws ScriptException     if the argument is not an integer
-     * @throws ScriptCoreException if the argument is neither a location index nor {@value #NO_ID}
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is neither a location index nor {@value #NO_ID}
      */
     static int readOptionalLocationId(@NotNull ScriptCall call, int index) throws ScriptException {
         return call.getInt(index) == NO_ID ? NO_ID : readLocationId(call, index);
