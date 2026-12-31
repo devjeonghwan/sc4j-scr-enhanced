@@ -125,18 +125,18 @@ The copy of the map goes to `<install>/userdata/mods/scr-enhanced/script-run/`; 
 
 ### 3.2 Running the tools from a clone
 
-In a clone of this repository the same commands run with Gradle, paths relative to the repository root:
+In a clone of this repository the same commands run with Gradle as `--tool <command> -- <arguments>`, paths relative to the repository root:
 
 ```powershell
-.\gradlew.bat runScriptTool --args="init my-map"
+.\gradlew.bat run --args="--tool init -- my-map"
 ```
 
 ```sh
-./gradlew runScriptTool --args="init my-map"
+./gradlew run --args="--tool init -- my-map"
 ```
 
-- The tools use the settings and files of the install that `installMod` uses, or of `build/sc4j-run` without one, and have every permission.
-- A build with an SC4J engine checkout makes the script host natives from the extracted wasmtime 50.0.3 C API release of this platform: name its folder with `-Psc4j.wasmtime.dir=<folder>` or the environment variable `SC4J_WASMTIME_DIR`. Without the natives `runScriptTool` fails.
+- The tools use the settings and files of the install that `installMod` uses, or of `build/sc4j-run` without one, and have every permission unless `--allow <permission>` before `--tool` names one.
+- A build with an SC4J engine checkout makes the script host natives from the extracted wasmtime 50.0.3 C API release of this platform: name its folder with `-Psc4j.wasmtime.dir=<folder>` or the environment variable `SC4J_WASMTIME_DIR`. Without the natives a tool fails.
 
 ### 3.3 The script folder
 

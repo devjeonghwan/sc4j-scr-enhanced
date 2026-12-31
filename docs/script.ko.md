@@ -125,18 +125,18 @@ SC4J.bat tool --allow "read-folder=C:\Program Files (x86)\StarCraft" scr-enhance
 
 ### 3.2 복제한 저장소에서 도구 실행하기
 
-이 저장소를 복제했다면 같은 명령을 Gradle로 실행할 수 있습니다. 경로는 저장소 루트 기준입니다.
+이 저장소를 복제했다면 같은 명령을 Gradle에서 `--tool <명령> -- <인자>`로 실행할 수 있습니다. 경로는 저장소 루트 기준입니다.
 
 ```powershell
-.\gradlew.bat runScriptTool --args="init my-map"
+.\gradlew.bat run --args="--tool init -- my-map"
 ```
 
 ```sh
-./gradlew runScriptTool --args="init my-map"
+./gradlew run --args="--tool init -- my-map"
 ```
 
-- 도구는 `installMod`가 쓰는 설치본의 설정과 파일을 쓰고, 설치본이 없으면 `build/sc4j-run`의 것을 씁니다. 모든 권한을 가집니다.
-- SC4J 엔진 체크아웃으로 빌드하면 스크립트 호스트 네이티브를 이 플랫폼용 wasmtime 50.0.3 C API 릴리즈를 압축 해제한 폴더에서 만듭니다. `-Psc4j.wasmtime.dir=<폴더>`나 환경 변수 `SC4J_WASMTIME_DIR`로 그 폴더를 지정합니다. 네이티브가 없으면 `runScriptTool`이 실패합니다.
+- 도구는 `installMod`가 쓰는 설치본의 설정과 파일을 쓰고, 설치본이 없으면 `build/sc4j-run`의 것을 씁니다. `--tool` 앞에 `--allow <권한>`을 적지 않으면 모든 권한을 가집니다.
+- SC4J 엔진 체크아웃으로 빌드하면 스크립트 호스트 네이티브를 이 플랫폼용 wasmtime 50.0.3 C API 릴리즈를 압축 해제한 폴더에서 만듭니다. `-Psc4j.wasmtime.dir=<폴더>`나 환경 변수 `SC4J_WASMTIME_DIR`로 그 폴더를 지정합니다. 네이티브가 없으면 도구가 실패합니다.
 
 ### 3.3 스크립트 폴더
 

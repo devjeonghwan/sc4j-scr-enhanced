@@ -123,7 +123,7 @@ cd sc4j-scr-enhanced
 
 엔진 버전은 `scr/gradle.properties`의 `sc4jVersion`이고, Maven Central에서 받습니다. `../sc4j`(또는 `-Psc4j.engine.dir=<폴더>`)에 엔진 체크아웃이 있으면 그것을 쓰고, `-Psc4j.engine.local=false`로 끕니다.
 
-엔진 체크아웃을 쓸 때 `build`, `test`, `runScriptTool`에는 이 플랫폼용 wasmtime 50.0.3 C API 릴리즈를 압축 해제한 폴더가 필요합니다. `-Psc4j.wasmtime.dir=<폴더>`나 환경 변수 `SC4J_WASMTIME_DIR`로 그 폴더를 지정합니다.
+엔진 체크아웃을 쓸 때 `build`, `test`와 도구(`run --args="--tool ..."`)에는 이 플랫폼용 wasmtime 50.0.3 C API 릴리즈를 압축 해제한 폴더가 필요합니다. `-Psc4j.wasmtime.dir=<폴더>`나 환경 변수 `SC4J_WASMTIME_DIR`로 그 폴더를 지정합니다.
 
 | 명령 | 하는 일 |
 |---|---|
@@ -131,10 +131,10 @@ cd sc4j-scr-enhanced
 | `.\gradlew.bat test` | 설치본이 필요 없는 테스트 실행 |
 | `.\gradlew.bat integrationTest` | 설치본이 필요한 테스트 실행(Gradle 속성 `sc4j.data`, [SC:R 모드](https://github.com/fogofwarlabs/sc4j-scr) 참고) |
 | `..\sc4j\gradlew.bat -p ..\sc4j devInstall` | 엔진 개발용 설치본 `../sc4j/build/dev-install/` 빌드 |
-| `.\gradlew.bat installMod` | jar를 개발용 설치본의 `mods/`에, 엔진 체크아웃이 없으면 `-Psc4j.install=<폴더>`의 `mods/`에 복사 |
+| `.\gradlew.bat installMod` | jar를 개발용 설치본의 `mods/`에, 개발용 설치본이 없으면 `-Psc4j.install=<폴더>`의 `mods/`에 복사 |
 | `.\gradlew.bat run` | 그 설치본의 사용자 데이터로 jar 실행 |
 | `..\sc4j\gradlew.bat -p ..\sc4j runDevLauncher` | 개발용 설치본의 런처 열기 |
-| `.\gradlew.bat runScriptTool --args="<명령>"` | 맵 스크립트 도구 실행([Enhanced Script](docs/script.ko.md)) |
+| `.\gradlew.bat run --args="--tool <명령> -- <인자>"` | 맵 스크립트 도구 실행([Enhanced Script](docs/script.ko.md)) |
 
 ### 구성
 
@@ -143,11 +143,12 @@ cd sc4j-scr-enhanced
 | `scr/` | SC:R 모드, [sc4j-scr](https://github.com/fogofwarlabs/sc4j-scr)의 git 서브모듈 |
 | `overlay/` | 복제한 소스를 대신하거나 더하는 파일(`overlay/<module>/src/main/...`) |
 | `overlay.lock`, `overlay-base/` | 오버레이 파일의 기준인 SC:R 모드 파일 각각의 SHA-256과 복사본 |
-| `src/clone` | 복제 도구, 빌드할 때만 씀 |
 | `src/mod` | 모드 자체의 클래스와 리소스 |
 | `src/test` | 테스트, 빌드한 jar를 읽음 |
 
 ### 복제와 오버레이
+
+SC:R 모드의 Gradle 플러그인 `org.fogofwarlabs.sc4j.scr.patch`(`scr/build-logic`)에 있는 태스크입니다.
 
 | 태스크 | 하는 일 |
 |---|---|
