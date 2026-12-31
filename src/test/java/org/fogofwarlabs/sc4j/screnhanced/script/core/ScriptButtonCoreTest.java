@@ -353,9 +353,9 @@ final class ScriptButtonCoreTest {
             List<String> pressed = List.of("pressed 2 0 0 (" + TARGET_X + ", " + TARGET_Y + ") null", "plain 0 null");
 
             Assertions.assertEquals(List.of(created, "states 1 1 0", "local TypeError",
-                                            "hook pressed 0 " + index + " ScriptTarget 0 true false 5", "local ScriptTarget press",
+                                            "hook pressed 0 " + index + " ScriptTarget 0 true false 6", "local ScriptTarget press",
                                             "local ScriptTarget (" + TARGET_X + ", " + TARGET_Y + ") null",
-                                            "hook pressed 0 " + (index + 1) + " Script 1 true false 5",
+                                            "hook pressed 0 " + (index + 1) + " Script 1 true false 6",
                                             pressed.get(0), pressed.get(1)),
                                     first.getMessages(), first.scenario.getLines()::toString);
 
@@ -389,7 +389,7 @@ final class ScriptButtonCoreTest {
             Assertions.assertTrue(peer.press(press), "onLocalPressed consumed the press");
             Assertions.assertTrue(peer.press(press.createTargeted(TARGET_X, TARGET_Y, null, false)), "onLocalPressed consumed the target");
             Assertions.assertTrue(peer.submitter.commands.isEmpty());
-            Assertions.assertEquals(List.of("local 5", "local 6"), peer.getMessages(), peer.scenario.getLines()::toString);
+            Assertions.assertEquals(List.of("local 6", "local 7"), peer.getMessages(), peer.scenario.getLines()::toString);
         }
     }
 }
