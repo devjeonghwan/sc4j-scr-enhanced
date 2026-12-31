@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.memory;
 
+import org.fogofwarlabs.sc4j.scr.game.presentation.LocalDisplay;
 import org.fogofwarlabs.sc4j.scr.game.test.SystemSnapshotScenario;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicDynamicRegionsUtils;
@@ -85,8 +86,8 @@ final class ClassicMemoryTest {
     }
 
     /**
-     * Creates an address space with the image table, the emulator storage, the dynamic regions, the given console area tables and the classic
-     * memory.
+     * Creates an address space with the image table, the emulator storage, the screen size, the dynamic regions, the given console area
+     * tables and the classic memory.
      *
      * @param consoleAreas the regions of the console area tables
      * @return the created address space
@@ -96,6 +97,7 @@ final class ClassicMemoryTest {
 
         space.add(ClassicStorageRegion.createImageTableRegion());
         space.addAll(ClassicStorageRegion.createEmulatorStorageRegions());
+        space.add(ClassicStorageRegion.createScreenSizeRegion(new LocalDisplay()));
         space.addAll(ClassicDynamicRegionsUtils.create(null));
         space.addAll(consoleAreas);
 
