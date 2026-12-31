@@ -1,6 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
+import org.fogofwarlabs.sc4j.base.work.WorkLane;
 import org.fogofwarlabs.sc4j.base.work.WorkScope;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
@@ -36,7 +37,8 @@ import java.util.function.Supplier;
  * changes until it is released.
  * <p>
  * The GRPs and anims are read from byte ranges that are not copied ({@link #readGrp}, {@link #readAnim}); the parsed anims of the game are kept
- * within {@code 256} MiB, as those of the classic image graphics.
+ * within {@code 256} MiB, as those of the classic image graphics. The sprite sheets of picture sheets ({@link #createSheetGraphics}) are kept as
+ * long as their graphics and are not part of these {@code 256} MiB.
  * <p>
  * One image may play frame sets ({@link #playImage}): from the game frame of the call, each frame set is drawn for a number of game frames, of
  * the image's own graphics or of other graphics, then the image draws its own frame and graphics again, or the frame sets start over for a
@@ -394,6 +396,10 @@ public final class ImageReplacements {
     private final @NotNull IntSupplier frames;
     private final @NotNull IntPredicate turning;
 
+    /**
+     * The serial lane that parses the anims and converts the picture sheets.
+     */
+    private final @NotNull WorkLane parser;
     private final EmbeddedAnim.@NotNull Cache animations;
 
     /**
@@ -430,7 +436,7 @@ public final class ImageReplacements {
     /**
      * Creates an {@link ImageReplacements} instance without replacements over the native image types, whose plays stay at their first frame set.
      *
-     * @param work  the work scope that the anims are parsed in
+     * @param work  the work scope that the sprite sheets are prepared in
      * @param units the game's unit pool, {@code null} before the game has one
      */
     public ImageReplacements(@NotNull WorkScope work, @NotNull Supplier<@Nullable UnitPool> units) {
@@ -440,7 +446,7 @@ public final class ImageReplacements {
     /**
      * Creates an {@link ImageReplacements} instance without replacements.
      *
-     * @param work           the work scope that the anims are parsed in
+     * @param work           the work scope that the sprite sheets are prepared in
      * @param units          the game's unit pool, {@code null} before the game has one
      * @param sprites        the game's sprite pool, which holds the sprites of remains; {@code null} before the game has one
      * @param frames         the game's current frame, which times the plays
@@ -455,7 +461,8 @@ public final class ImageReplacements {
         this.frames  = frames;
         this.turning = turning;
 
-        this.animations = new EmbeddedAnim.Cache(EmbeddedAnim.createParser(work), ClassicImageGraphics.ANIMATION_BUDGET);
+        this.parser     = EmbeddedAnim.createParser(work);
+        this.animations = new EmbeddedAnim.Cache(this.parser, ClassicImageGraphics.ANIMATION_BUDGET);
 
         this.typeGraphics     = new ImageGraphics[imageTypeCount];
         this.typeAnimations   = new Playback[imageTypeCount];
@@ -512,8 +519,8 @@ public final class ImageReplacements {
     }
 
     /**
-     * Creates the graphics of frames of a sheet ({@link ImageGraphics#ofSheet}): the GRP made already, and an anim built on a worker thread when
-     * it is first drawn ({@link PictureSheetConverter#createAnim}), whose parsed sheet is kept within the anim budget of the game.
+     * Creates the graphics of frames of a sheet ({@link ImageGraphics#ofSheet}): the GRP made already, and a sprite sheet created on a worker
+     * thread when it is first drawn ({@link PictureSheetConverter#createSheet}).
      *
      * @param sheet     the sheet
      * @param frames    the sheet frame of each frame of the graphics
@@ -525,19 +532,16 @@ public final class ImageReplacements {
     public @NotNull ImageGraphics createSheetGraphics(@NotNull PictureSheet sheet, int @NotNull [] frames, byte @NotNull [] grp,
                                                       byte @Nullable [] shadowGrp) throws IOException {
         int scale = sheet.getLayout().getScale() == EmbeddedAnim.HD_SCALE ? EmbeddedAnim.HD_SCALE : EmbeddedAnim.HD2_SCALE;
-        int[] copied = frames.clone();
         ImageGraphics shadow = null;
 
         if (shadowGrp != null) {
-            ImageAnim shadowAnim = new ImageAnim(sheet.getName(), scale,
-                                                 new EmbeddedAnim(() -> PictureSheetConverter.createAnim(sheet, copied, true), this.animations));
+            ImageAnim shadowAnim = new ImageAnim(sheet.getName(), scale, new PreparedPictureSheet(sheet, frames, true, this.parser));
 
             shadow = ImageGraphics.ofSheet(ImageGrp.read(shadowGrp, 0, shadowGrp.length, sheet.getName()), shadowAnim,
                                            sheet.getLayout().getDirections(), null);
         }
 
-        ImageAnim anim = new ImageAnim(sheet.getName(), scale,
-                                       new EmbeddedAnim(() -> PictureSheetConverter.createAnim(sheet, copied, false), this.animations));
+        ImageAnim anim = new ImageAnim(sheet.getName(), scale, new PreparedPictureSheet(sheet, frames, false, this.parser));
 
         return ImageGraphics.ofSheet(ImageGrp.read(grp, 0, grp.length, sheet.getName()), anim, sheet.getLayout().getDirections(), shadow);
     }

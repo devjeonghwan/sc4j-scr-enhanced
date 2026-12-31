@@ -85,7 +85,7 @@ public final class ScriptGame {
     /**
      * Creates a {@link ScriptGame} instance for a game and defines the {@code core} namespace and its functions.
      *
-     * @param work       the work scope that the image replacements parse their anims in
+     * @param work       the work scope that the image replacements prepare their sprite sheets in
      * @param definition the script API that the {@code core} namespace is added to
      * @param game       the game
      * @param resources  the resources of the map
@@ -207,7 +207,7 @@ public final class ScriptGame {
      * blocked camera input, without key input while the triggers pause the game, with the pointer recentered at their resume and the native fog
      * level of explored tiles, neither read-only nor local.
      *
-     * @param work the work scope that the image replacements parse their anims in
+     * @param work the work scope that the image replacements prepare their sprite sheets in
      * @param game the game
      */
     private ScriptGame(@NotNull WorkScope work, @NotNull Game game) {

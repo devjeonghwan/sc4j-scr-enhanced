@@ -186,7 +186,7 @@ The hooks, their order and their sides are described in [script.md section 4.1](
 | `Anim` | A single-entry HD or HD2 anim file of the resource folder. | - |
 | `Image` | A PNG or DDS picture of the resource folder to draw or to show on the console. | - |
 | `Sound` | A sound file of the resource folder to play at a position. | - |
-| `Sheet` | A PNG or DDS picture read as frames, drawn as a GRP and an HD or HD2 anim. | - |
+| `Sheet` | A PNG or DDS picture read as frames, drawn as a GRP in SD and as compressed frames in HD and HD2. | - |
 | `SheetLayout` | The frame layout of a sheet: frame size, directions, scale, anchor, team color, shadow. | - |
 | `ImageGraphics` | Replacement graphics: an SD GRP, an HD anim and an HD2 anim, or a sheet alone. | - |
 | `Tile` | A tile of the map's tileset: a CV5 group and an index from 0 to 15. | - |

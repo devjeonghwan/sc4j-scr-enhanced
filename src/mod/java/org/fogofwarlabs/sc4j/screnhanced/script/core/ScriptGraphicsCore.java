@@ -49,8 +49,8 @@ import java.util.function.Function;
  * {@code -1} for every whole frame and the frame center, {@code teamColor} and {@code shadow} the names of pictures of the same size or
  * {@code null}, {@code sd} a GRP handle of SD frames of the sheet's frame count and canvas or {@code -1}. It returns a sheet handle, the same for
  * the same name and arguments; a layout that does not fit throws a {@code RangeError}. Graphics made of a sheet take one byte per texel and
- * layer of each distinct sheet frame they show, frames no graphics shows nothing; a call whose graphics would take the anims of a game past
- * {@value #ANIMATION_BUDGET_MEBIBYTES} MiB throws a {@code RangeError}. {@code getSheetFrameCount(id)}, {@code getSheetDirections(id)},
+ * layer of each distinct sheet frame they show, frames no graphics shows nothing; a call whose graphics would take the sheets of a game past
+ * {@value #SHEET_BUDGET_MEBIBYTES} MiB throws a {@code RangeError}. {@code getSheetFrameCount(id)}, {@code getSheetDirections(id)},
  * {@code getSheetWidth(id)} and {@code getSheetHeight(id)} read a sheet handle: its frames, the frames of its frame sets and its canvas in map
  * pixels. {@code getSheetFrames(sheet, frameSets)} returns the handle of a sheet's graphics in the order of frame sets, the sheet's frame set for
  * each frame set an iscript plays (the same handle for the same sheet and frame sets), which every graphics argument takes in place of a sheet
@@ -65,7 +65,8 @@ import java.util.function.Function;
  * ({@link ImageReplacements}): SD draws the GRP, else the installed GRP; HD draws the HD anim, else the HD2 anim; HD2 draws the
  * HD2 anim, else the HD anim at half size; graphics without an anim draw the GRP in HD too. A unit's replacement wins over that of the image
  * type, and a replacement wins over the GRP and anim pointers that EUD writes give the image. A sheet handle in place of the GRP, with both
- * anims {@code -1}, replaces with the sheet's frames: its GRP quantized to the map's tileset palette and an anim built when first drawn.
+ * anims {@code -1}, replaces with the sheet's frames: its GRP quantized to the map's tileset palette and an HD or HD2 sprite
+ * sheet created when first drawn.
  * <p>
  * {@code replaceImageShadow(imageType, grp, hdAnim, hd2Anim)} and {@code replaceImageRemains(imageType, grp, hdAnim, hd2Anim)} give graphics to
  * the shadow and the remains of the sprites whose main image is of the type, {@code replaceUnitShadow(unit, grp, hdAnim, hd2Anim)} and
@@ -113,11 +114,11 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
     private static final char BYTE_ORDER_MARK = '\uFEFF';
 
     /**
-     * The most block-compressed bytes the sheet anims of a game take, in mebibytes.
+     * The most block-compressed bytes the sheet graphics of a game take, in mebibytes.
      */
-    private static final int ANIMATION_BUDGET_MEBIBYTES = 256;
+    private static final int SHEET_BUDGET_MEBIBYTES = 256;
     private static final int MEBIBYTE_SHIFT = 20;
-    private static final long ANIMATION_BUDGET = (long) ANIMATION_BUDGET_MEBIBYTES << MEBIBYTE_SHIFT;
+    private static final long SHEET_BUDGET = (long) SHEET_BUDGET_MEBIBYTES << MEBIBYTE_SHIFT;
 
     /**
      * The tags of the entries of a saved graphics log: the resource handles of each kind, sheets, the graphics of sheets in the order of frame
@@ -585,17 +586,17 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
      */
     private final @NotNull Map<PictureSheet, ImageGraphics> sheetGraphics;
     /**
-     * The bytes the anims of each graphics of sheet frames take ({@link PictureSheetConverter#countAnimBytes}).
+     * The bytes the sprite sheets of each graphics of sheet frames take ({@link PictureSheetConverter#countSheetBytes}).
      */
     private final @NotNull Map<ImageGraphics, Long> sheetGraphicsBytes;
 
     /**
-     * The graphics of sheet frames shared code was given and the bytes their anims take, the same on every machine.
+     * The graphics of sheet frames shared code was given and the bytes their sprite sheets take, the same on every machine.
      */
     private final @NotNull Set<ImageGraphics> sharedSheetGraphics;
     private long sharedSheetBytes;
     /**
-     * The graphics of sheet frames shared or local code was given and the bytes their anims take.
+     * The graphics of sheet frames shared or local code was given and the bytes their sprite sheets take.
      */
     private final @NotNull Set<ImageGraphics> countedSheetGraphics;
     private long sheetBytes;
@@ -608,7 +609,7 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
     private final @NotNull List<LogEntry> log;
     private final @NotNull Map<Object, Integer> logIndices;
     /**
-     * Whether a saved log is being replayed, which counts no anim bytes ({@link #countSheetGraphics}).
+     * Whether a saved log is being replayed, which counts no sheet bytes ({@link #countSheetGraphics}).
      */
     private boolean replaying;
 
@@ -821,7 +822,8 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
     }
 
     /**
-     * Creates the graphics of frames of a sheet: its GRP ({@link PictureSheetConverter#createGrp}) and the anims built when first drawn.
+     * Creates the graphics of frames of a sheet: its GRP ({@link PictureSheetConverter#createGrp}) and the sprite sheets created when first
+     * drawn.
      *
      * @param sheet  the sheet
      * @param frames the sheet frame of each frame of the graphics
@@ -841,7 +843,7 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
         }
 
         this.sheetGraphicsBytes.put(graphics,
-                                    PictureSheetConverter.countAnimBytes(sheet.getLayout(), frames, sheet.hasTeamColor(), sheet.hasShadow()));
+                                    PictureSheetConverter.countSheetBytes(sheet.getLayout(), frames, sheet.hasTeamColor(), sheet.hasShadow()));
         this.countSheetGraphics(sheet, graphics);
 
         return graphics;
@@ -919,7 +921,7 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
     }
 
     /**
-     * Writes the graphics log for a saved game: the entries in creation order, then the anim bytes of the graphics of sheet frames that shared code
+     * Writes the graphics log for a saved game: the entries in creation order, then the sheet bytes of the graphics of sheet frames that shared code
      * was given and of those that shared or local code was given, then the log indices of both.
      *
      * @param output the output
@@ -940,10 +942,10 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
 
     /**
      * Replays the graphics log of a saved game ({@link #writeLog}): creates the logged objects in log order under the same handle ids, the GRPs
-     * of the registered image types in the game data included, then takes the counted graphics of sheet frames and checks their anim bytes.
+     * of the registered image types in the game data included, then takes the counted graphics of sheet frames and checks their sheet bytes.
      *
      * @param input the input
-     * @throws IOException           if the log ends early, an entry does not create its object again or the anim bytes differ
+     * @throws IOException           if the log ends early, an entry does not create its object again or the sheet bytes differ
      * @throws IllegalStateException if the core created an object already
      */
     void replayLog(@NotNull DataInputStream input) throws IOException {
@@ -975,11 +977,11 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
         this.readLogIndices(input, this.sharedSheetGraphics);
         this.readLogIndices(input, this.countedSheetGraphics);
 
-        this.sharedSheetBytes = this.sumAnimBytes(this.sharedSheetGraphics);
-        this.sheetBytes       = this.sumAnimBytes(this.countedSheetGraphics);
+        this.sharedSheetBytes = this.sumSheetBytes(this.sharedSheetGraphics);
+        this.sheetBytes       = this.sumSheetBytes(this.countedSheetGraphics);
 
         if (this.sharedSheetBytes != sharedBytes || this.sheetBytes != bytes) {
-            throw Exceptions.newIOException("The saved sheet graphics take {0} and {1} anim bytes; created again they take {2} and {3}.",
+            throw Exceptions.newIOException("The saved sheet graphics take {0} and {1} bytes; created again they take {2} and {3}.",
                                             sharedBytes, bytes, this.sharedSheetBytes, this.sheetBytes);
         }
     }
@@ -1023,7 +1025,7 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
      * @param sheet  the sheet
      * @param frames the sheet frame of each frame of the graphics
      * @return the handle id
-     * @throws ScriptRefusalException if the sheet cannot be converted or the anims would exceed the budget
+     * @throws ScriptRefusalException if the sheet cannot be converted or the sheets would exceed the budget
      */
     private int findSheetFrames(@NotNull PictureSheet sheet, int @NotNull [] frames) {
         Map<String, Integer> ids = this.sheetFrameIds.computeIfAbsent(sheet, created -> new HashMap<>());
@@ -1110,9 +1112,9 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
     }
 
     /**
-     * Sums the anim bytes of graphics of sheet frames.
+     * Sums the sheet bytes of graphics of sheet frames.
      */
-    private long sumAnimBytes(@NotNull Set<ImageGraphics> graphics) {
+    private long sumSheetBytes(@NotNull Set<ImageGraphics> graphics) {
         long bytes = 0;
 
         for (ImageGraphics counted : graphics) {
@@ -1371,10 +1373,10 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
     }
 
     /**
-     * Counts the anim bytes of graphics of sheet frames a call gives, once per graphics, by the distinct sheet frames they show. Shared code
+     * Counts the sheet bytes of graphics of sheet frames a call gives, once per graphics, by the distinct sheet frames they show. Shared code
      * counts the graphics shared code was given, the same on every machine; local code counts all graphics. A replay of a saved log counts none.
      *
-     * @throws ScriptRefusalException if the anims would exceed the budget
+     * @throws ScriptRefusalException if the sheets would exceed the budget
      */
     private void countSheetGraphics(@NotNull PictureSheet sheet, @NotNull ImageGraphics graphics) {
         if (this.replaying) {
@@ -1384,10 +1386,10 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
         long bytes = this.sheetGraphicsBytes.get(graphics);
         boolean local = this.scriptGame.isLocal();
 
-        if (local ? !this.countedSheetGraphics.contains(graphics) && this.sheetBytes + bytes > ANIMATION_BUDGET
-                  : !this.sharedSheetGraphics.contains(graphics) && this.sharedSheetBytes + bytes > ANIMATION_BUDGET) {
-            throw ScriptRefusalException.newRangeError("The sheet {0} would take the anims of the map past {1} MiB.",
-                                                       sheet.getName(), ANIMATION_BUDGET_MEBIBYTES);
+        if (local ? !this.countedSheetGraphics.contains(graphics) && this.sheetBytes + bytes > SHEET_BUDGET
+                  : !this.sharedSheetGraphics.contains(graphics) && this.sharedSheetBytes + bytes > SHEET_BUDGET) {
+            throw ScriptRefusalException.newRangeError("The sheet {0} would take the sheets of the map past {1} MiB.",
+                                                       sheet.getName(), SHEET_BUDGET_MEBIBYTES);
         }
 
         if (!local && this.sharedSheetGraphics.add(graphics)) {

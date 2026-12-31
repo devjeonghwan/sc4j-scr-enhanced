@@ -3621,7 +3621,7 @@ interface CoreResources {
  * the installed GRP; HD draws the HD anim, else the HD2 anim; HD2 draws the HD2 anim, else the HD anim at half size; without an anim both draw
  * the GRP. A replacement wins over the GRP and anim pointers that EUD writes give the image. A sheet handle ({@link CoreResources.getSheet}) or
  * a handle of sheet frames ({@link CoreResources.getSheetFrames}) in place of the GRP, with both anims -1, replaces with the sheet's GRP and its
- * anim built when first drawn.
+ * frames for HD and HD2, compressed when first drawn.
  */
 interface CoreGraphics {
     /**

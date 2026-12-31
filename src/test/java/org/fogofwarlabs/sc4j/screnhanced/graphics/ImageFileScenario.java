@@ -55,9 +55,9 @@ public final class ImageFileScenario {
 
     private static final int GRP_SIZE = 44;
     /**
-     * The time {@link #awaitSheet} waits for an anim parse.
+     * The time {@link #awaitSheet} waits for a sprite sheet.
      */
-    private static final long PARSE_TIMEOUT_NANOSECONDS = 10_000_000_000L;
+    private static final long SHEET_TIMEOUT_NANOSECONDS = 10_000_000_000L;
 
     /**
      * Creates a two-frame GRP on a 4x3 canvas whose frame data addresses count from a base: frame {@code 0} is a 2x2 rectangle (palette indices
@@ -111,14 +111,14 @@ public final class ImageFileScenario {
     }
 
     /**
-     * Asks anims for the sheet of a scale until a parse gives one.
+     * Calls {@link ScrImageAnimation#findSheet} until the sprite sheet of a scale is prepared.
      *
-     * @param animation the anims
+     * @param animation the graphics
      * @param scale     the asset scale drawn
      * @return the sheet
      */
     public static @NotNull SpriteSheet awaitSheet(@NotNull ScrImageAnimation animation, int scale) {
-        long deadline = System.nanoTime() + PARSE_TIMEOUT_NANOSECONDS;
+        long deadline = System.nanoTime() + SHEET_TIMEOUT_NANOSECONDS;
         SpriteSheet sheet = animation.findSheet(scale);
 
         while (sheet == null && System.nanoTime() < deadline) {
@@ -126,7 +126,7 @@ public final class ImageFileScenario {
             sheet = animation.findSheet(scale);
         }
 
-        Assertions.assertNotNull(sheet, "the anim is parsed");
+        Assertions.assertNotNull(sheet, "the sprite sheet is prepared");
 
         return sheet;
     }
@@ -134,7 +134,7 @@ public final class ImageFileScenario {
     /**
      * Returns the layout units one texel of the colour layer of a sheet covers in each direction.
      *
-     * @param sheet the sheet of an anim
+     * @param sheet the sprite sheet
      * @return the units per texel
      */
     public static int getUnitsPerTexel(@NotNull SpriteSheet sheet) {

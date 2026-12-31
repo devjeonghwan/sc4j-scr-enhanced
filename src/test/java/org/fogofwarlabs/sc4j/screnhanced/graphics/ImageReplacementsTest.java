@@ -134,6 +134,24 @@ final class ImageReplacementsTest {
     }
 
     @Test
+    void create_sheet_graphics_should_give_one_sprite_sheet_for_the_picture_and_one_for_its_shadow() throws IOException {
+        Game game = createGame();
+        UnitPool pool = game.getUnitSystem().requireUnitPool();
+        ImageGraphics graphics = createSheetGraphics(new ImageReplacements(TestWorkUtils.getScope(), () -> pool));
+        ImageGraphics shadow = graphics.getShadow();
+
+        Assertions.assertNotNull(shadow);
+
+        SpriteSheet sheet = ImageFileScenario.awaitSheet(graphics, ImageFileScenario.HD2_SCALE);
+        SpriteSheet shadowSheet = ImageFileScenario.awaitSheet(shadow, ImageFileScenario.HD2_SCALE);
+
+        Assertions.assertSame(sheet, graphics.findSheet(ImageFileScenario.HD2_SCALE), "the sheet is created once");
+        Assertions.assertSame(sheet, graphics.findSheet(ImageFileScenario.HD_SCALE), "HD draws the HD2 sheet");
+        Assertions.assertNotSame(sheet, shadowSheet);
+        Assertions.assertEquals(2, ImageFileScenario.getUnitsPerTexel(sheet));
+    }
+
+    @Test
     void play_image_should_draw_frame_sets_by_game_frame_until_they_end() throws IOException {
         Game game = createGame();
         UnitPool pool = game.getUnitSystem().requireUnitPool();

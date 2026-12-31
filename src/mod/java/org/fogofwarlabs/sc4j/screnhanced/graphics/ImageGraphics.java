@@ -158,9 +158,9 @@ public final class ImageGraphics implements ScrImageAnimation {
      */
     @Override
     public @Nullable SpriteSheet findSheet(int scale) {
-        EmbeddedAnim hd = this.hdAnim == null ? null : this.hdAnim.getAnim();
-        EmbeddedAnim hd2 = this.hd2Anim == null ? null : this.hd2Anim.getAnim();
+        PreparedSheet hdSource = this.hdAnim == null ? null : this.hdAnim.getSource();
+        PreparedSheet hd2Source = this.hd2Anim == null ? null : this.hd2Anim.getSource();
 
-        return EmbeddedAnim.findSheet(scale, hd, hd2);
+        return PreparedSheet.findSheet(scale, hdSource, hd2Source);
     }
 }

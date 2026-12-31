@@ -186,7 +186,7 @@ display.strings.setStatText(1, 'Marine');
 | `Anim` | 리소스 폴더의 항목 하나짜리 HD나 HD2 anim 파일 | - |
 | `Image` | 그리거나 콘솔에 보일 리소스 폴더의 PNG나 DDS 그림 | - |
 | `Sound` | 위치에서 재생할 리소스 폴더의 소리 파일 | - |
-| `Sheet` | 프레임으로 읽은 PNG나 DDS 그림. GRP와 HD나 HD2 anim으로 그려짐 | - |
+| `Sheet` | 프레임으로 읽은 PNG나 DDS 그림. SD에서는 GRP로, HD와 HD2에서는 압축한 프레임으로 그려짐 | - |
 | `SheetLayout` | 시트의 프레임 배치: 프레임 크기, 방향, 배율, 기준점, 팀 색, 그림자 | - |
 | `ImageGraphics` | 바꿀 그래픽: SD GRP, HD anim, HD2 anim, 또는 시트 하나 | - |
 | `Tile` | 맵 타일셋의 타일: CV5 그룹과 0~15의 인덱스 | - |

@@ -788,7 +788,7 @@ The layout:
 - `teamColor`: a picture of the same size whose alpha says how strongly a pixel takes the owner's color. `shadow`: a picture of the same size whose alpha is the shadow.
 - `sd`: a GRP of the same frames, drawn in SD instead of the picture in the tileset palette.
 
-A sheet works where a GRP and anims do: `display.images.replace(type, {sheet})`, `replaceUnit`, `image.replaceGraphics`. SD draws the frames in the map's tileset palette; HD and HD2 draw an anim built when the sheet is first drawn.
+A sheet works where a GRP and anims do: `display.images.replace(type, {sheet})`, `replaceUnit`, `image.replaceGraphics`. SD draws the frames in the map's tileset palette; HD and HD2 draw the frames of the picture, compressed when the sheet is first drawn.
 
 `frameSets` lets a sheet follow a script with more frame sets than it has: for each frame set the image's iscript plays, the frame set of the sheet that draws it. In the example a sheet of a walking unit with four frame sets replaces the Marine, whose iscript plays thirteen.
 

@@ -5418,8 +5418,8 @@ interface SheetLayout {
 }
 
 /**
- * A PNG or DDS picture of the resource folder read as frames ({@link Resources.getSheet}). Its frames become a GRP in the tileset palette and an
- * HD or HD2 anim: a scale 4 sheet an HD anim, a scale 2 or 1 sheet an HD2 anim.
+ * A PNG or DDS picture of the resource folder read as frames ({@link Resources.getSheet}). Its frames become a GRP in the tileset palette for
+ * the SD graphics and compressed frames for HD and HD2: HD frames for a scale 4 sheet, HD2 frames for a scale 2 or 1 sheet.
  */
 interface Sheet extends Resource {
     /**
@@ -5519,7 +5519,7 @@ interface Resources {
 /**
  * Replacement graphics: an SD GRP, an HD anim and an HD2 anim, at least one of them, or a sheet alone. The SD graphics draw the GRP, else the
  * installed GRP; HD draws the HD anim, else the HD2 anim; HD2 draws the HD2 anim, else the HD anim at half size; without an anim HD and HD2 draw
- * the GRP. A sheet draws its GRP in the SD graphics and its anim, built when it is first drawn, in HD and HD2.
+ * the GRP. A sheet draws its GRP in the SD graphics and its frames, compressed when it is first drawn, in HD and HD2.
  */
 interface ImageGraphics {
     /**
