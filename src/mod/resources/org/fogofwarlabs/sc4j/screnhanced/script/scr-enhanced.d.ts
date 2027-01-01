@@ -1564,6 +1564,12 @@ interface Hooks {
     onLocalMouseUp?(event: LocalMouseButtonEvent): void;
 
     /**
+     * Local code: called for a turn of the mouse wheel over the map, before the wheel zoom. No turn comes while a game menu or dialog is open, and
+     * the open message history takes the wheel first.
+     */
+    onLocalMouseWheel?(event: LocalMouseWheelEvent): void;
+
+    /**
      * Local code: called for an enabled command card button the local player pressed, by a click or a hotkey, before its action runs;
      * consuming the press runs no action. Called in a live game only.
      */
@@ -7802,7 +7808,8 @@ interface LocalEvent {
     getRecord(): CoreInputRecord;
 
     /**
-     * Keeps a pressed key or mouse button, a chat line or a command card press from the game's own handling; it has no effect on a release.
+     * Keeps a pressed key or mouse button, a turn of the mouse wheel, a chat line or a command card press from the game's own handling; it has no
+     * effect on a release.
      */
     consume(): void;
 
@@ -7813,7 +7820,7 @@ interface LocalEvent {
 }
 
 /**
- * A key or mouse button input of the local player.
+ * A key, mouse button or mouse wheel input of the local player.
  */
 interface LocalInputEvent extends LocalEvent {
     /**
@@ -7860,6 +7867,17 @@ interface LocalMouseButtonEvent extends LocalInputEvent {
      * @returns the mouse button
      */
     getButton(): MouseButton;
+}
+
+/**
+ * A turn of the mouse wheel by the local player ({@link Hooks.onLocalMouseWheel}). A consumed turn does not zoom the camera.
+ */
+interface LocalMouseWheelEvent extends LocalInputEvent {
+    /**
+     * @returns the turn in wheel notches, positive away from the player (up) and negative toward the player (down), never 0; a touchpad or a
+     * smooth wheel gives fractions
+     */
+    getDelta(): number;
 }
 
 /**
@@ -8203,6 +8221,8 @@ interface InputKindTable extends ConstantTable<InputKind> {
     readonly MouseDown: InputKind;
     /** A mouse button release ({@link Hooks.onLocalMouseUp}). */
     readonly MouseUp: InputKind;
+    /** A turn of the mouse wheel ({@link Hooks.onLocalMouseWheel}). */
+    readonly MouseWheel: InputKind;
     /** A submitted chat line ({@link Hooks.onLocalChat}). */
     readonly Chat: InputKind;
     /** A command card button press ({@link Hooks.onLocalButtonPressed}). */
@@ -8458,7 +8478,7 @@ interface DecisionKindTable extends ConstantTable<DecisionKind> {
 declare const DecisionKind: DecisionKindTable;
 
 /**
- * The bits of the modifier mask of a local key or mouse button input ({@link LocalInputEvent.getModifiers}).
+ * The bits of the modifier mask of a local key, mouse button or mouse wheel input ({@link LocalInputEvent.getModifiers}).
  */
 interface ModifierTable {
     /** 1. */

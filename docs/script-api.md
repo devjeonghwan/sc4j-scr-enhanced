@@ -285,9 +285,10 @@ The hooks, their order and their sides are described in [script.md section 4.1](
 | `PlayerResultEvent` | The result a player received (`onPlayerResult`). | - |
 | `GameSavedEvent` | A save of the game (`onGameSaved`). | - |
 | `LocalEvent` | An input of the local player that a local input hook receives; consuming it keeps it from the game. | - |
-| `LocalInputEvent` | A key or mouse button input of the local player, with its modifiers and map position. | - |
+| `LocalInputEvent` | A key, mouse button or mouse wheel input of the local player, with its modifiers and map position. | - |
 | `LocalKeyEvent` | A key the local player pressed or released (`onLocalKeyDown`, `onLocalKeyUp`). | - |
 | `LocalMouseButtonEvent` | A mouse button the local player pressed or released (`onLocalMouseDown`, `onLocalMouseUp`). | - |
+| `LocalMouseWheelEvent` | A turn of the mouse wheel by the local player (`onLocalMouseWheel`). | - |
 | `LocalChatEvent` | A chat line of the local player (`onLocalChat`). | - |
 | `LocalButtonPressedEvent` | A command card button the local player pressed (`onLocalButtonPressed`). | - |
 | `LocalButtonTargetedEvent` | The target of a `ScriptTarget` button (`onLocalButtonTargeted`). | - |
@@ -302,7 +303,7 @@ The hooks, their order and their sides are described in [script.md section 4.1](
 | `EventKind`, `EventKindTable` | The event kinds of the frame records; the hook of a kind is `on` and its name. | - |
 | `InputKind`, `InputKindTable` | The input kinds of the local input records; the hook of a kind is `onLocal` and its name. | - |
 | `DecisionKind`, `DecisionKindTable` | The decision kinds; the hook of a kind is `onBefore` and its name. | - |
-| `Modifier`, `ModifierTable` | The bits of the modifier mask of a key or mouse button input. | - |
+| `Modifier`, `ModifierTable` | The bits of the modifier mask of a key, mouse button or mouse wheel input. | - |
 | `Key`, `KeyTable` | The keys by Windows virtual-key code, 0 to 255. | - |
 | `MouseButton`, `MouseButtonTable` | The mouse buttons: 0 left, 1 right, 2 middle. | - |
 | `UnitGroup`, `UnitGroupTable` | The unit groups of the triggers: any unit, men, buildings, factories. | - |

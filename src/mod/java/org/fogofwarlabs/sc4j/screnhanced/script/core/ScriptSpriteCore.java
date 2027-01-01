@@ -1,6 +1,5 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
-import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
@@ -198,11 +197,9 @@ final class ScriptSpriteCore {
      *
      * @param sprite the sprite
      * @return {@code true} if the sprite belonged to an active sprite effect, {@code false} otherwise
-     * @throws IllegalStateException if the sprite cannot leave its sprite row
      */
     private boolean removeEffect(@NotNull Sprite sprite) {
-        Game game = this.scriptGame.getGame();
-        SpriteSystem system = game.getSpriteSystem();
+        SpriteSystem system = this.scriptGame.getGame().getSpriteSystem();
         SpriteEffect effect = this.findEffect(sprite);
         SpriteEffectPool effects = system.getSpriteEffectPool();
 
@@ -216,10 +213,7 @@ final class ScriptSpriteCore {
 
         sprite.clearImages();
 
-        if (!system.requireSpritePool().recycleEmptySprite(sprite, game.getMap().getHeight())) {
-            throw Exceptions.newIllegalStateException("The sprite {0} could not leave its sprite row.", sprite.getPoolIndex());
-        }
-
+        system.requireSpritePool().recycleEmptySprite(sprite);
         effects.recycle(effect);
 
         return true;

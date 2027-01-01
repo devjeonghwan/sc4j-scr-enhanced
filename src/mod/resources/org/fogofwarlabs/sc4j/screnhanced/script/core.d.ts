@@ -167,10 +167,11 @@ interface CoreDecisionRecord {
 /**
  * A local input ({@link InputKind}), read-only once the input went to the game.
  * <p>
- * A key has the key code, a mouse button the button; both have the modifier mask and, when positioned, the map position x, y. A chat line has
- * the text. A command card button press (ButtonPressed) has the shown set, the button's index in the set (button), its position, its
- * condition and action ids ({@link CoreButtons.getConditionName}, {@link CoreButtons.getActionName}) with their values, queued and
- * hotkey. The target of a ScriptTarget button (ButtonTargeted) also has the map position x, y and the target unit with its generation.
+ * A key has the key code, a mouse button the button, the mouse wheel the delta; all three have the modifier mask and, when positioned, the map
+ * position x, y. A chat line has the text. A command card button press (ButtonPressed) has the shown set, the button's index in the
+ * set (button), its position, its condition and action ids ({@link CoreButtons.getConditionName}, {@link CoreButtons.getActionName}) with
+ * their values, queued and hotkey. The target of a ScriptTarget button (ButtonTargeted) also has the map position x, y and the target unit
+ * with its generation.
  */
 interface CoreInputRecord {
     /** The input kind ({@link InputKind}). */
@@ -179,6 +180,8 @@ interface CoreInputRecord {
     readonly key?: number;
     /** The mouse button ({@link MouseButton}), or the pressed button's index in its set, -1 for a button of no table entry. */
     readonly button?: number;
+    /** The turn of the mouse wheel in notches, positive away from the player. */
+    readonly delta?: number;
     /** The modifier mask ({@link Modifier}). */
     readonly modifiers?: number;
     /** Whether the input has a map position. */

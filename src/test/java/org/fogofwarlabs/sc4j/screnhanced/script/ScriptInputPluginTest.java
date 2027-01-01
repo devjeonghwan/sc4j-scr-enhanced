@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Checks that {@link ScriptInputPlugin} passes the local keys, mouse buttons, chat lines and played frames to the local hooks, keeps the local
- * information, the zoom, the camera lock and the pause switches to local code, and calls no local hook in a replay or without a submitter or a
+ * Checks that {@link ScriptInputPlugin} passes the local keys, mouse buttons, wheel turns, chat lines and played frames to the local hooks, keeps
+ * the local information, the zoom, the camera lock and the pause switches to local code, and calls no local hook in a replay or without a submitter or a
  * script.
  */
 final class ScriptInputPluginTest {
@@ -43,8 +43,8 @@ final class ScriptInputPluginTest {
 
     private static final @NotNull String MANIFEST = "{\"name\": \"Test\", \"main\": \"main.js\", \"api\": \"1\"}";
     /**
-     * Logs every local event and consumes the presses of Q, the right button and the chat lines that start with {@code !}, which it also
-     * sends on a channel.
+     * Logs every local event and consumes the presses of Q, the right button, the wheel turns away from the player and the chat lines that
+     * start with {@code !}, which it also sends on a channel.
      */
     private static final @NotNull String SCRIPT = """
                                                   var channel = sync.createChannel(function () {});
@@ -64,6 +64,12 @@ final class ScriptInputPluginTest {
                                                   function onLocalMouseDown(event) {
                                                       log.info('mouse down ' + event.getButton().getName() + ' ' + describe(event));
                                                       if (event.getButton() === MouseButton.Right) {
+                                                          event.consume();
+                                                      }
+                                                  }
+                                                  function onLocalMouseWheel(event) {
+                                                      log.info('wheel ' + event.getDelta() + ' ' + describe(event));
+                                                      if (event.getDelta() > 0) {
                                                           event.consume();
                                                       }
                                                   }
@@ -380,6 +386,8 @@ final class ScriptInputPluginTest {
             Assertions.assertFalse(plugin.onMouseInput(new ScrMouseInput(ScrMouseInput.Button.LEFT, true, 0, 10, 20)));
             Assertions.assertTrue(plugin.onMouseInput(new ScrMouseInput(ScrMouseInput.Button.RIGHT, true, ScrInputModifiers.SHIFT, 300, 200)));
             Assertions.assertFalse(plugin.onMouseInput(new ScrMouseInput(ScrMouseInput.Button.RIGHT, false, 0, 300, 200)), "no up hook");
+            Assertions.assertTrue(plugin.onMouseWheelInput(new ScrMouseWheelInput(1, ScrInputModifiers.CONTROL, 30, 40)));
+            Assertions.assertFalse(plugin.onMouseWheelInput(new ScrMouseWheelInput(-0.5, 0, 30, 40)));
             Assertions.assertFalse(plugin.onChatInput("hello"));
             Assertions.assertTrue(plugin.onChatInput("!ready"));
             Assertions.assertEquals(List.of("key down W null true false false",
@@ -387,6 +395,8 @@ final class ScriptInputPluginTest {
                                             "key up Q (740, 370) false false false",
                                             "mouse down Left (10, 20) false false false",
                                             "mouse down Right (300, 200) true false false",
+                                            "wheel 1 (30, 40) false true false",
+                                            "wheel -0.5 (30, 40) false false false",
                                             "chat hello false",
                                             "chat !ready false"), messages);
             Assertions.assertEquals(1, submitter.commands.size(), "the hook's send is submitted at once");
@@ -405,6 +415,7 @@ final class ScriptInputPluginTest {
 
             Assertions.assertFalse(replay.onKeyInput(new ScrKeyInput(KEY_Q, true, 0)));
             Assertions.assertFalse(replay.onMouseInput(new ScrMouseInput(ScrMouseInput.Button.RIGHT, true, 0, 1, 1)));
+            Assertions.assertFalse(replay.onMouseWheelInput(new ScrMouseWheelInput(1, 0, 1, 1)));
             Assertions.assertFalse(replay.onChatInput("!ready"));
             Assertions.assertFalse(withoutScript.onKeyInput(new ScrKeyInput(KEY_Q, true, 0)));
             Assertions.assertFalse(withoutScript.onChatInput("!ready"));

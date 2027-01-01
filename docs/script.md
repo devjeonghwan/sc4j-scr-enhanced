@@ -377,7 +377,7 @@ Both kinds run the same way: in every module that has the hook, in load order, w
 | `onFrame(frame)` | every frame, before the triggers |
 | `onUnitCreated`, `onUnitCompleted`, `onUnitDied`, `onUnitDamaged`, `onOrderIssued`, `onTargetAcquired`, `onUnitTrained`, `onResearchCompleted`, `onUpgradeCompleted`, `onSpellCast`, `onBulletCreated`, `onBulletHit`, `onOwnerChanged`, `onUnitLoaded`, `onUnitUnloaded`, `onPlayerLeft`, `onPlayerResult`, `onGameSaved` | the events of the frame, one call per event |
 | `onBeforeDamage`, `onBeforeOrder`, `onBeforeTargetAcquired` | decisions: inside the game routine, the game read-only; change only the decision |
-| `onLocalKeyDown`, `onLocalKeyUp`, `onLocalMouseDown`, `onLocalMouseUp`, `onLocalChat`, `onLocalButtonPressed`, `onLocalButtonTargeted` | input of the local player, before the game handles it; not in replays or for observers; `onLocalMouseDown` only for a button pressed over the map; keys while `game.pause()` holds only with `local.setKeyInputWhilePaused(true)` (section 5.18) |
+| `onLocalKeyDown`, `onLocalKeyUp`, `onLocalMouseDown`, `onLocalMouseUp`, `onLocalMouseWheel`, `onLocalChat`, `onLocalButtonPressed`, `onLocalButtonTargeted` | input of the local player, before the game handles it; not in replays or for observers; `onLocalMouseDown` and `onLocalMouseWheel` only over the map; keys while `game.pause()` holds only with `local.setKeyInputWhilePaused(true)` (section 5.18) |
 | `onLocalFrame(frame)` | after each frame this machine plays |
 | `onRender(screen)` | after `onLocalFrame`, to draw |
 
@@ -385,7 +385,9 @@ A frame runs, at the frame start before the triggers: `onStart` (first frame onl
 
 `game.every(frames, callback)` and `game.after(frames, callback)` add timers; `Time.fromSeconds`, `Time.fromMinutes` and `Time.fromMilliseconds` give the frames. Both return a `Timer` with `cancel()`.
 
-A local input hook can call `event.consume()` to keep a key, mouse button, chat line or button press from the game.
+A local input hook can call `event.consume()` to keep a key, mouse button, wheel turn, chat line or button press from the game.
+
+`onLocalMouseWheel` gets the turn with `event.getDelta()`: wheel notches, positive away from the player, fractions on a touchpad or a smooth wheel. A consumed turn does not zoom the camera.
 
 A chat line that starts with `/` goes to the client's commands, also when no command has that name, and never reaches `onLocalChat`.
 
@@ -1051,7 +1053,7 @@ Result: in a single-player game the Pause key pauses the game and resumes it, an
 
 - `game.pause()` pauses the game as the Pause Game action does, and `game.resume()` resumes it. Both do nothing in a multiplayer game.
 - While `game.pause()` holds, the game runs no frame: the frame number, units and bullets stop. The triggers, `onFrame` and the channel handlers keep running at every trigger step with the frame number unchanged, so a channel value sent in the pause is handled in the pause.
-- No key reaches `onLocalKeyDown` and `onLocalKeyUp` in the pause, as in StarCraft: Remastered. `local.setKeyInputWhilePaused(true)` lets the keys reach them, also in the pause of a map's Pause Game action. The keys that work in the pause (Ctrl+M, Ctrl+S, F5, Alt+Enter, Alt+F1, Ctrl+Alt+F and the edit keys), Enter and F10 stay with the game. Mouse buttons reach `onLocalMouseDown` in the pause anyway.
+- No key reaches `onLocalKeyDown` and `onLocalKeyUp` in the pause, as in StarCraft: Remastered. `local.setKeyInputWhilePaused(true)` lets the keys reach them, also in the pause of a map's Pause Game action. The keys that work in the pause (Ctrl+M, Ctrl+S, F5, Alt+Enter, Alt+F1, Ctrl+Alt+F and the edit keys), Enter and F10 stay with the game. Mouse buttons and the wheel reach `onLocalMouseDown` and `onLocalMouseWheel` in the pause anyway.
 - At the resume the pointer moves to the middle of the game screen, as in StarCraft: Remastered. `local.setPointerRecentredAtResume(false)` leaves it where it is.
 - Both switches are local code only, work only on this machine and stay as last set when the script stops. `local.isKeyInputWhilePaused()` and `local.isPointerRecentredAtResume()` tell which.
 - `local.requestPause()` is the pause of the game menu instead: the game turns grey and shows who paused it, keys reach the local input hooks, and the triggers, `onFrame` and the channel handlers wait until the resume. It works in multiplayer games and takes one of the player's pauses.

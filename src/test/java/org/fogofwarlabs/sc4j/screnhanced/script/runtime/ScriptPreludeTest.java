@@ -197,7 +197,7 @@ final class ScriptPreludeTest {
 
             Assertions.assertEquals(List.of("1 [{\"kind\":0,\"key\":81,\"modifiers\":0,\"positioned\":false,\"x\":0,\"y\":0,\"consumed\":true}," +
                                             "{\"kind\":0,\"key\":87,\"modifiers\":1,\"positioned\":true,\"x\":32,\"y\":64,\"consumed\":false}," +
-                                            "{\"kind\":4,\"text\":\"hide\",\"consumed\":true}]",
+                                            "{\"kind\":5,\"text\":\"hide\",\"consumed\":true}]",
                                             "2 []"), scenario.getInfoMessages(), scenario.getLines()::toString);
         }
     }

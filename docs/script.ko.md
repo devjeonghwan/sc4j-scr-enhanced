@@ -377,7 +377,7 @@ function onStart() {
 | `onFrame(frame)` | 매 프레임, 트리거보다 먼저 |
 | `onUnitCreated`, `onUnitCompleted`, `onUnitDied`, `onUnitDamaged`, `onOrderIssued`, `onTargetAcquired`, `onUnitTrained`, `onResearchCompleted`, `onUpgradeCompleted`, `onSpellCast`, `onBulletCreated`, `onBulletHit`, `onOwnerChanged`, `onUnitLoaded`, `onUnitUnloaded`, `onPlayerLeft`, `onPlayerResult`, `onGameSaved` | 프레임의 이벤트마다 한 번 |
 | `onBeforeDamage`, `onBeforeOrder`, `onBeforeTargetAcquired` | 결정. 게임 루틴 안에서, 게임은 읽기 전용. 결정만 바꿈 |
-| `onLocalKeyDown`, `onLocalKeyUp`, `onLocalMouseDown`, `onLocalMouseUp`, `onLocalChat`, `onLocalButtonPressed`, `onLocalButtonTargeted` | 로컬 플레이어의 입력, 게임이 처리하기 전. 리플레이와 관전자에게는 없음. `onLocalMouseDown`은 맵 위에서 누른 버튼만. `game.pause()` 중의 키는 `local.setKeyInputWhilePaused(true)`일 때만(5.18절) |
+| `onLocalKeyDown`, `onLocalKeyUp`, `onLocalMouseDown`, `onLocalMouseUp`, `onLocalMouseWheel`, `onLocalChat`, `onLocalButtonPressed`, `onLocalButtonTargeted` | 로컬 플레이어의 입력, 게임이 처리하기 전. 리플레이와 관전자에게는 없음. `onLocalMouseDown`과 `onLocalMouseWheel`은 맵 위에서만. `game.pause()` 중의 키는 `local.setKeyInputWhilePaused(true)`일 때만(5.18절) |
 | `onLocalFrame(frame)` | 이 컴퓨터가 프레임을 진행할 때마다 그 뒤에 |
 | `onRender(screen)` | `onLocalFrame` 뒤, 그리기용 |
 
@@ -385,7 +385,9 @@ function onStart() {
 
 `game.every(frames, callback)`과 `game.after(frames, callback)`은 타이머를 추가합니다. 프레임 수는 `Time.fromSeconds`, `Time.fromMinutes`, `Time.fromMilliseconds`로 구합니다. 둘 다 `cancel()`이 있는 `Timer`를 돌려줍니다.
 
-로컬 입력 훅은 `event.consume()`으로 키, 마우스 버튼, 채팅 줄, 버튼 누름을 게임이 처리하지 않게 막을 수 있습니다.
+로컬 입력 훅은 `event.consume()`으로 키, 마우스 버튼, 휠, 채팅 줄, 버튼 누름을 게임이 처리하지 않게 막을 수 있습니다.
+
+`onLocalMouseWheel`은 `event.getDelta()`로 휠이 돌아간 칸 수를 줍니다. 플레이어 반대쪽으로 돌리면 양수이고, 터치패드나 부드러운 휠에서는 소수가 나옵니다. consume한 휠은 카메라를 줌하지 않습니다.
 
 `/`로 시작하는 채팅 줄은 그 이름의 명령이 없어도 클라이언트 명령으로 가고, `onLocalChat`에는 오지 않습니다.
 
@@ -1051,7 +1053,7 @@ function onLocalKeyDown(event) {
 
 - `game.pause()`는 Pause Game 액션처럼 게임을 멈추고, `game.resume()`은 다시 진행합니다. 둘 다 멀티플레이 게임에서는 아무것도 하지 않습니다.
 - `game.pause()` 중에는 게임이 프레임을 진행하지 않아 프레임 번호, 유닛, 총알이 멈춥니다. 트리거, `onFrame`, 채널 핸들러는 프레임 번호가 그대로인 채로 트리거 단계마다 계속 실행되므로, 멈춘 동안 보낸 채널 값은 멈춘 동안 처리됩니다.
-- 스타크래프트: 리마스터처럼 멈춘 동안에는 `onLocalKeyDown`과 `onLocalKeyUp`에 키가 오지 않습니다. `local.setKeyInputWhilePaused(true)`로 키를 받을 수 있고, 맵의 Pause Game 액션으로 멈춘 동안에도 같습니다. 멈춘 동안에도 동작하는 키(Ctrl+M, Ctrl+S, F5, Alt+Enter, Alt+F1, Ctrl+Alt+F, 편집 키)와 Enter, F10은 게임이 처리합니다. 마우스 버튼은 멈춘 동안에도 `onLocalMouseDown`에 옵니다.
+- 스타크래프트: 리마스터처럼 멈춘 동안에는 `onLocalKeyDown`과 `onLocalKeyUp`에 키가 오지 않습니다. `local.setKeyInputWhilePaused(true)`로 키를 받을 수 있고, 맵의 Pause Game 액션으로 멈춘 동안에도 같습니다. 멈춘 동안에도 동작하는 키(Ctrl+M, Ctrl+S, F5, Alt+Enter, Alt+F1, Ctrl+Alt+F, 편집 키)와 Enter, F10은 게임이 처리합니다. 마우스 버튼과 휠은 멈춘 동안에도 `onLocalMouseDown`과 `onLocalMouseWheel`에 옵니다.
 - 다시 진행할 때 스타크래프트: 리마스터처럼 포인터가 게임 화면 가운데로 옮겨집니다. `local.setPointerRecentredAtResume(false)`는 포인터를 그 자리에 둡니다.
 - 두 설정은 로컬 코드 전용이고 이 컴퓨터에만 적용되며, 스크립트가 멈춰도 마지막으로 정한 대로 남습니다. `local.isKeyInputWhilePaused()`와 `local.isPointerRecentredAtResume()`은 어느 쪽인지 알려 줍니다.
 - `local.requestPause()`는 게임 메뉴의 일시 정지입니다. 화면이 회색이 되고 누가 멈췄는지 보여 주며, 키는 로컬 입력 훅에 오고, 트리거, `onFrame`, 채널 핸들러는 다시 진행할 때까지 기다립니다. 멀티플레이 게임에서도 동작하며 플레이어의 일시 정지 횟수를 하나 씁니다.
