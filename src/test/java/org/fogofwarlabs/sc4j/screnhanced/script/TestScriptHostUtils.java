@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public final class TestScriptHostUtils {
     private static final @NotNull ScriptHost HOST = new ScriptHost(TestWorkUtils.getScope(),
-                                                              TestModContextUtils.getShared().getManifest().getVersion().toString());
+                                                                   TestModContextUtils.getShared().getManifest().getVersion().toString());
 
     /**
      * @return the shared script host

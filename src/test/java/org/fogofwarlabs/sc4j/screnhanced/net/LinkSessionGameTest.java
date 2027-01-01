@@ -631,7 +631,7 @@ final class LinkSessionGameTest {
      * Runs a machine's part of a round of {@link #play}.
      *
      * @return {@code true} if the game reached {@value #FRAMES} frames, the machine left and its network game closed, or it is gone,
-     * {@code false} otherwise
+     *         {@code false} otherwise
      */
     private boolean playFrame(@NotNull Machine machine, @Nullable Machine leaver) {
         ClientSession session = machine.requireSession();

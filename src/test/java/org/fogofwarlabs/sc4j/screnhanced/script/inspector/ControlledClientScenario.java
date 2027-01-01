@@ -57,14 +57,14 @@ final class ControlledClientScenario implements AutoCloseable {
                                                        Map.of(ScrMod.GAME_FOLDER_SETTING, ExternalInput.INSTALLATION.getPath().toString()));
 
         return ModHost.open(source, new ModHostOptions.Builder(install)
-                                            .setPermissions(permissions)
-                                            .setSettings(settings)
-                                            .setLocale(Locale.ENGLISH)
-                                            .setArguments(arguments)
-                                            .setArgumentsTyped(true)
-                                            .setParentClassLoader(RuntimeTestUtils.getRuntimeClassLoader())
-                                            .setClientPlatform(new HeadlessPlatform())
-                                            .build());
+                .setPermissions(permissions)
+                .setSettings(settings)
+                .setLocale(Locale.ENGLISH)
+                .setArguments(arguments)
+                .setArgumentsTyped(true)
+                .setParentClassLoader(RuntimeTestUtils.getRuntimeClassLoader())
+                .setClientPlatform(new HeadlessPlatform())
+                .build());
     }
 
 

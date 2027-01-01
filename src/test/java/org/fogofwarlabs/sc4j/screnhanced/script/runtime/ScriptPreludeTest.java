@@ -92,20 +92,20 @@ final class ScriptPreludeTest {
                                                                                        decision.setAmount(decision.getAmount() / 2);
                                                                                    }
                                                                                    """,
-                                                    "second.js", """
-                                                                 function onBeforeDamage(decision) {
-                                                                     log.info('second', decision.getAmount(), decision.getRecord().amount);
-                                                                     decision.getRecord().amount = 1;
-                                                                     decision.cancel();
-                                                                     throw new Error('fails');
-                                                                 }
-                                                                 """,
-                                                    "third.js", """
-                                                                function onBeforeDamage(decision) {
-                                                                    log.info('third', decision.getAmount(), decision.isCancelled(), decision.getTarget().exists());
-                                                                    decision.getRecord().cancelled = true;
-                                                                }
-                                                                """)) {
+                                                "second.js", """
+                                                             function onBeforeDamage(decision) {
+                                                                 log.info('second', decision.getAmount(), decision.getRecord().amount);
+                                                                 decision.getRecord().amount = 1;
+                                                                 decision.cancel();
+                                                                 throw new Error('fails');
+                                                             }
+                                                             """,
+                                                "third.js", """
+                                                            function onBeforeDamage(decision) {
+                                                                log.info('third', decision.getAmount(), decision.isCancelled(), decision.getTarget().exists());
+                                                                decision.getRecord().cancelled = true;
+                                                            }
+                                                            """)) {
             UnitPool pool = game.getUnitSystem().requireUnitPool();
             SimulationUnit target = new SimulationUnit(pool.getUnit(TARGET_SLOT), UnitHandle.encode(TARGET_SLOT, 0, pool.getCapacity()), MARINE, 0);
             WeaponDamageDecision decision = new WeaponDamageDecision(0, null, 1, target, DAMAGE);
@@ -145,12 +145,12 @@ final class ScriptPreludeTest {
                                                                                        onRender(screen) { log.info('render ' + typeof screen.drawText); }
                                                                                    });
                                                                                    """,
-                                                    "second.js", """
-                                                                 function onPlayerLeft(event) { log.info('second left ' + event.getPlayer().getId()); }
-                                                                 defineHooks({
-                                                                     onBeforeDamage(decision) { log.info('second', decision.getAmount()); }
-                                                                 });
-                                                                 """)) {
+                                                "second.js", """
+                                                             function onPlayerLeft(event) { log.info('second left ' + event.getPlayer().getId()); }
+                                                             defineHooks({
+                                                                 onBeforeDamage(decision) { log.info('second', decision.getAmount()); }
+                                                             });
+                                                             """)) {
             UnitPool pool = game.getUnitSystem().requireUnitPool();
             SimulationUnit target = new SimulationUnit(pool.getUnit(TARGET_SLOT), UnitHandle.encode(TARGET_SLOT, 0, pool.getCapacity()), MARINE, 0);
             WeaponDamageDecision decision = new WeaponDamageDecision(0, null, 1, target, DAMAGE);

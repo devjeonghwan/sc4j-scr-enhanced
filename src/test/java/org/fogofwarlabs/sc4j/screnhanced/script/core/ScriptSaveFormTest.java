@@ -28,7 +28,10 @@ import org.junit.jupiter.api.Test;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Tests the save form of the game binding ({@link ScriptGame#writeSaveForm}, {@link ScriptGame#writeSavedGraphics}) through its map script: a

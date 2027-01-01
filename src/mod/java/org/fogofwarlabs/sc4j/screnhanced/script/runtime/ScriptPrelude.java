@@ -242,7 +242,7 @@ final class ScriptPrelude {
      * Calls an entry point through the debugger, marked as a call of the prelude.
      */
     private @NotNull ScriptDebugResult callDebuggerEntry(@NotNull ScriptDebugger debugger, @NotNull String declaration,
-                                                          @Nullable Object @NotNull ... arguments) throws ScriptException {
+                                                         @Nullable Object @NotNull ... arguments) throws ScriptException {
         this.entering = true;
 
         try {

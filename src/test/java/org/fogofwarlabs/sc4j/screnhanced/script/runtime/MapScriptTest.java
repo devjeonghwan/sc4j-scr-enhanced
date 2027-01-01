@@ -1199,13 +1199,13 @@ final class MapScriptTest {
                                              // The main module: a counter of the library at the start, random values every frame, an error at frame 2.
                                              const util = require('./lib/util.js');
                                              var history = [];
-                                                 
+                                             
                                              function onStart() {
                                                  var counter = util.makeCounter(3);
                                                  history.push(counter.next(), counter.next());
                                                  log.info('start', history.join(','));
                                              }
-                                                 
+                                             
                                              function onFrame(frame) {
                                                  var values = [];
                                                  for (let index = 0; index < 3; index++) {
@@ -1241,13 +1241,13 @@ final class MapScriptTest {
                                              // Counts in a module and logs the shapes of another one.
                                              var counter = require('./lib/counter.js');
                                              var shapes = require('./lib/shapes.js');
-                                                 
+                                             
                                              defineHooks({
                                                  onStart() {
                                                      var total = shapes.describe([new shapes.Square(2), new shapes.Circle(3)]);
                                                      log.info('start', total, counter.next(5));
                                                  },
-                                                 
+                                             
                                                  onFrame(frame) {
                                                      var values = [];
                                                      for (let index = 0; index <= frame; index++) {
