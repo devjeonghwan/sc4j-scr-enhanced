@@ -19,7 +19,7 @@ import java.util.List;
  * {@code setDialogVisible(part, visible)} and {@code isDialogVisible(part)} for the console parts: the dialogs of
  * {@link ScrConsolePlacement.Dialog} in order, then the readouts of {@link ScrConsolePlacement.Readout} in order, then the console art
  * ({@value #ART_PART}); {@code setDialogPosition(dialog, x, y)} (the top left in the classic {@code 640} by {@code 480} screen) and
- * {@code setDialogAnchor(dialog, anchor)} (the interface edge the classic screen of the dialog's positions stands at, the order of
+ * {@code setDialogAnchor(dialog, anchor)} (the interface edge the classic screen of the dialog's positions is aligned to, the order of
  * {@link ScrConsolePlacement.Anchor}: {@code 0} left, {@code 1} centered, {@code 2} right) for the dialogs of {@link ScrConsolePlacement.Dialog}
  * in order; {@code setMinimapSize(size)} and {@code getMinimapSize()} (the side of the drawn minimap area, {@code 1} to
  * {@value #MAXIMUM_MINIMAP_SIZE} interface units, {@value ScrConsolePlacement#MINIMAP_SIZE} installed);

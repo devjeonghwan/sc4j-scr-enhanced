@@ -146,6 +146,7 @@ final class MapScriptTest {
         return script.toString();
     }
 
+
     @Test
     void globals_expose_no_java_access_clock_or_code_loading() throws IOException {
         List<String> names = List.of("java", "javax", "Packages", "getClass", "importPackage", "importClass", "JavaAdapter", "JavaImporter",

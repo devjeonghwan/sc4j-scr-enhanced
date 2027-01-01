@@ -6603,7 +6603,7 @@ interface ConsoleImageTable extends ConstantTable<ConsoleImage> {
 declare const ConsoleImage: ConsoleImageTable;
 
 /**
- * The interface edge that the classic 640 by 480 screen of a console dialog's positions stands at ({@link ConsoleControlHandle.setAnchor}).
+ * The interface edge that the classic 640 by 480 screen of a console dialog's positions is aligned to ({@link ConsoleControlHandle.setAnchor}).
  */
 interface ConsoleAnchor extends GameType {
 }
@@ -6612,11 +6612,11 @@ interface ConsoleAnchor extends GameType {
  * The interface edges of the console dialogs.
  */
 interface ConsoleAnchorTable extends ConstantTable<ConsoleAnchor> {
-    /** The classic screen stands at the interface's left edge. */
+    /** The classic screen is aligned to the interface's left edge. */
     readonly Left: ConsoleAnchor;
     /** The classic screen stands centered in the interface, the installed place. */
     readonly Center: ConsoleAnchor;
-    /** The classic screen stands at the interface's right edge. */
+    /** The classic screen is aligned to the interface's right edge. */
     readonly Right: ConsoleAnchor;
 }
 
@@ -6779,7 +6779,7 @@ interface ConsoleControlHandle {
     restoreChild(id: number): void;
 
     /**
-     * Sets the interface edge that the classic screen of the dialog's positions, and those of its controls, stands at: with Right, a position
+     * Sets the interface edge that the classic screen of the dialog's positions, and those of its controls, is aligned to: with Right, a position
      * set for a 640 wide screen stays at the same distance from the right edge at any interface width. Positions EUD memory gives follow it too;
      * the console art and its transparency stay centered.
      *

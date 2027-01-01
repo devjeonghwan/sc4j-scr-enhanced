@@ -60,7 +60,7 @@ SC4J.bat tool scr-enhanced pack Map.scx --script my-map -o Out.sce
 `check` prints that the folder has no problems. `pack` writes the map with the script package and prints the file and the compatibility mark:
 
 ```text
-Packed 1 scripts and 0 resources into C:\maps\Out.sce.
+Packed into C:\maps\Out.sce: scripts 1, resources 0.
 The map is enhanced-only: the scripts change the game.
   main.js:5: CorePlayer.addMinerals or Player.addMinerals
 ```

@@ -33,10 +33,6 @@ public final class ReplaySaveExtension implements ScrClientExtension {
     private static final @NotNull String PLAYER_PATTERN = "[1-8]";
     private static final @NotNull String WORD_SEPARATOR = " ";
 
-    private static @Nullable ScrSaveRequester findRequester(@Nullable ScrLocalClient localClient) {
-        return localClient == null ? null : localClient.getSaveRequester();
-    }
-
     /**
      * Writes the replayed game as a saved game.
      *
@@ -46,7 +42,7 @@ public final class ReplaySaveExtension implements ScrClientExtension {
      * @return the reply
      */
     private static @NotNull String saveGame(@Nullable ScrLocalClient localClient, @NotNull String @NotNull [] arguments) {
-        ScrSaveRequester requester = findRequester(localClient);
+        ScrSaveRequester requester = localClient == null ? null : localClient.getSaveRequester();
 
         if (requester == null) {
             return NO_REPLAY_REPLY;

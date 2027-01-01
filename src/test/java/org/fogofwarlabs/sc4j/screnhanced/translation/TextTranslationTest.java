@@ -49,6 +49,7 @@ final class TextTranslationTest {
         return new ScrKeyInput(virtualKey, pressed, NO_MODIFIERS);
     }
 
+
     @Test
     void present_chat_should_ask_once_with_the_chat_context_on_every_surface_and_kind() {
         RecordingTranslator translator = new RecordingTranslator();

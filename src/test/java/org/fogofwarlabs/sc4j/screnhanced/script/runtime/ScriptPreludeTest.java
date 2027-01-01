@@ -48,6 +48,7 @@ final class ScriptPreludeTest {
         return scenario;
     }
 
+
     @Test
     void frame_calls_start_timers_channels_events_and_frame_hooks_in_order() throws IOException {
         Game game = TestGameUtils.createGame();

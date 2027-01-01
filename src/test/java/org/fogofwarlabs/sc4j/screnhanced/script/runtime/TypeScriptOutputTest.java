@@ -59,6 +59,7 @@ final class TypeScriptOutputTest {
                               lines.getLast().contains(throwingLine), lines::toString);
     }
 
+
     @Test
     void check_should_find_nothing_in_the_compiled_output() throws IOException, URISyntaxException {
         Assertions.assertEquals(List.of(), ScriptCheckUtils.check(TestScriptHostUtils.getHost(), LocalFolder.of(getScriptFolder())));

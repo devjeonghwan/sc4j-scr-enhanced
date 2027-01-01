@@ -4500,7 +4500,7 @@ interface CoreConsole {
     restoreControl(dialog: number, control: number): void;
 
     /**
-     * Sets the interface edge that the classic screen of a dialog's positions, and those of its controls, stands at.
+     * Sets the interface edge that the classic screen of a dialog's positions, and those of its controls, is aligned to.
      *
      * @param anchor 0 the left edge, 1 centered (the installed place), 2 the right edge; another value throws a RangeError
      */

@@ -9,6 +9,7 @@ import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.data.resource.importer.AnimTextureUtils;
 import org.fogofwarlabs.sc4j.scr.data.resource.importer.ScrFrameProperties;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.lang.foreign.MemorySegment;
@@ -146,33 +147,7 @@ public final class PictureSheetConverter {
             int cellX = cell.getValue() % columns * cellWidth;
             int cellY = cell.getValue() / columns * cellHeight;
 
-            for (int y = 0; y < layout.getFrameHeight() * factor; y++) {
-                for (int x = 0; x < layout.getFrameWidth() * factor; x++) {
-                    int pictureX = x / factor;
-                    int pictureY = y / factor;
-                    int offset = ((cellY + y) * atlasWidth + cellX + x) * ImageFileWriterUtils.RGBA_BYTES;
-
-                    if (shadow) {
-                        diffuse[offset + 3] = (byte) sheet.getShadowCoverage(frame, pictureX, pictureY);
-                    } else {
-                        int color = sheet.getColor(frame, pictureX, pictureY);
-
-                        diffuse[offset]     = (byte) (color >>> RED_SHIFT);
-                        diffuse[offset + 1] = (byte) (color >>> GREEN_SHIFT);
-                        diffuse[offset + 2] = (byte) color;
-                        diffuse[offset + 3] = (byte) (color >>> ALPHA_SHIFT);
-                    }
-
-                    if (teamLayer != null) {
-                        byte strength = (byte) sheet.getTeamStrength(frame, pictureX, pictureY);
-
-                        teamLayer[offset]     = strength;
-                        teamLayer[offset + 1] = strength;
-                        teamLayer[offset + 2] = strength;
-                        teamLayer[offset + 3] = strength;
-                    }
-                }
-            }
+            drawFrame(sheet, frame, shadow, diffuse, teamLayer, (cellY * atlasWidth + cellX) * ImageFileWriterUtils.RGBA_BYTES, atlasWidth);
         }
 
         int unitsPerTexel = AnimTextureUtils.UNIT_SCALE / (scale * factor);
@@ -201,6 +176,51 @@ public final class PictureSheetConverter {
         }
 
         return new SpriteSheet(spriteLayout.build(), layers);
+    }
+
+    /**
+     * Draws a frame of a sheet into its atlas cell.
+     *
+     * @param sheet      the sheet
+     * @param frame      the sheet frame
+     * @param shadow     {@code true} to draw the shadow picture, {@code false} for the picture
+     * @param diffuse    the RGBA bytes of the colour layer
+     * @param teamLayer  the RGBA bytes of the team colour layer, or {@code null} if the sprite sheet has none
+     * @param cellOffset the byte offset of the top left texel of the cell
+     * @param atlasWidth the width of the atlas in texels
+     */
+    private static void drawFrame(@NotNull PictureSheet sheet, int frame, boolean shadow, byte @NotNull [] diffuse, byte @Nullable [] teamLayer,
+                                  int cellOffset, int atlasWidth) {
+        SheetLayout layout = sheet.getLayout();
+        int factor = getTexelFactor(layout.getScale());
+
+        for (int y = 0; y < layout.getFrameHeight() * factor; y++) {
+            for (int x = 0; x < layout.getFrameWidth() * factor; x++) {
+                int pictureX = x / factor;
+                int pictureY = y / factor;
+                int offset = cellOffset + (y * atlasWidth + x) * ImageFileWriterUtils.RGBA_BYTES;
+
+                if (shadow) {
+                    diffuse[offset + 3] = (byte) sheet.getShadowCoverage(frame, pictureX, pictureY);
+                } else {
+                    int color = sheet.getColor(frame, pictureX, pictureY);
+
+                    diffuse[offset]     = (byte) (color >>> RED_SHIFT);
+                    diffuse[offset + 1] = (byte) (color >>> GREEN_SHIFT);
+                    diffuse[offset + 2] = (byte) color;
+                    diffuse[offset + 3] = (byte) (color >>> ALPHA_SHIFT);
+                }
+
+                if (teamLayer != null) {
+                    byte strength = (byte) sheet.getTeamStrength(frame, pictureX, pictureY);
+
+                    teamLayer[offset]     = strength;
+                    teamLayer[offset + 1] = strength;
+                    teamLayer[offset + 2] = strength;
+                    teamLayer[offset + 3] = strength;
+                }
+            }
+        }
     }
 
     /**
@@ -367,6 +387,8 @@ public final class PictureSheetConverter {
     /**
      * Quantizes one frame onto its canvas.
      *
+     * @param sheet  the sheet
+     * @param frame  the sheet frame
      * @param shadow {@code true} to quantize the shadow picture, {@code false} for the picture
      * @return the palette indices on the canvas, row-major, {@code 0} transparent
      */

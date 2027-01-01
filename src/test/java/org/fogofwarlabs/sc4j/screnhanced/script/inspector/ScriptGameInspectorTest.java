@@ -109,6 +109,7 @@ final class ScriptGameInspectorTest {
         return (String) DevToolsClientScenario.asObject(details.get("exception")).get("description");
     }
 
+
     @Test
     void runtime_enable_announces_the_local_context_of_a_game_without_single_player() throws Exception {
         try (InspectedMapScriptScenario scenario = start();

@@ -228,9 +228,9 @@ public final class ClassicScreenGraphics implements ScrOverlayPlugin, SnapshotCo
     }
 
     /**
-     * Shows the four pixels of a written DWORD.
+     * Shows the pixels of a written DWORD that belong to the screen; the first and the last DWORD can hold bytes outside it.
      *
-     * @param address the written classic address
+     * @param address the aligned classic address
      * @param value   the stored DWORD
      */
     private void onPixelWrite(int address, int value) {
@@ -244,7 +244,7 @@ public final class ClassicScreenGraphics implements ScrOverlayPlugin, SnapshotCo
         int offset = address - this.pixelsBase;
 
         for (int index = 0; index < Integer.BYTES; index++) {
-            if (offset + index < overlay.getWidth() * overlay.getHeight()) {
+            if (offset + index >= 0 && offset + index < overlay.getWidth() * overlay.getHeight()) {
                 overlay.setPixel(offset + index, value >>> index * BYTE_SHIFT & BYTE_MASK);
             }
         }

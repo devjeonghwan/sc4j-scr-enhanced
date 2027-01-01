@@ -126,6 +126,7 @@ final class ScriptMathTest {
         Assertions.assertEquals(List.of(), mismatches, () -> String.join("\n", mismatches));
     }
 
+
     @Test
     void math_has_the_standard_members() throws IOException {
         try (MapScriptScenario scenario = MapScriptScenario.start("""

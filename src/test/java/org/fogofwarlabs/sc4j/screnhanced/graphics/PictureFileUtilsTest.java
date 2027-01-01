@@ -37,7 +37,6 @@ final class PictureFileUtilsTest {
     void read_should_refuse_other_bytes() {
         byte[] text = "not a picture".getBytes(StandardCharsets.US_ASCII);
         byte[] brokenPng = new byte[]{(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0};
-
         IOException otherFormat = Assertions.assertThrows(IOException.class, () -> PictureFileUtils.read(text, "a.txt"));
         IOException broken = Assertions.assertThrows(IOException.class, () -> PictureFileUtils.read(brokenPng, "b.png"));
         IOException brokenDds = Assertions.assertThrows(IOException.class, () -> PictureFileUtils.read(new byte[]{'D', 'D', 'S', ' '}, "c.dds"));

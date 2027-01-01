@@ -234,7 +234,7 @@ The hooks, their order and their sides are described in [script.md section 4.1](
 | `ConsoleControlHandle` | One console part: position, visibility, anchor and the controls of its dialog. | `Local code only`: getRectangle, getChildRectangle |
 | `ConsoleControl`, `ConsoleControlTable` | The console parts: the dialogs, the readouts GameTimer, Apm and Messages, and the console art. | - |
 | `ConsoleImage`, `ConsoleImageTable` | The art files of the shown race console that an image can replace. | - |
-| `ConsoleAnchor`, `ConsoleAnchorTable` | The interface edge the positions of a console dialog stand at. | - |
+| `ConsoleAnchor`, `ConsoleAnchorTable` | The interface edge the positions of a console dialog are aligned to. | - |
 | `ConsoleChild`, `ConsoleChildTable` | The identifiers of the well-known controls of the console dialogs. | - |
 | `ScreenRectangle` | A rectangle in interface units. | - |
 | `Strings` | The stat_txt strings. | - |

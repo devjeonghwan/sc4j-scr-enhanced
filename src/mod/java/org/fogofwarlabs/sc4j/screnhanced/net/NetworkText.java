@@ -31,7 +31,7 @@ public enum NetworkText implements TranslatedText {
                                                                         NetworkText.class.getClassLoader());
 
     /**
-     * The key is {@code network.} followed by the lower-case name.
+     * Returns the translation key: {@code network.} followed by the lower-case name.
      *
      * @return the key of the text in its catalog
      */

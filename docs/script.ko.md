@@ -60,7 +60,7 @@ SC4J.bat tool scr-enhanced pack Map.scx --script my-map -o Out.sce
 `check`는 폴더에 문제가 없다고 출력합니다. `pack`은 스크립트 패키지를 넣은 맵을 쓰고, 그 파일과 호환성 표시를 출력합니다.
 
 ```text
-Packed 1 scripts and 0 resources into C:\maps\Out.sce.
+Packed into C:\maps\Out.sce: scripts 1, resources 0.
 The map is enhanced-only: the scripts change the game.
   main.js:5: CorePlayer.addMinerals or Player.addMinerals
 ```

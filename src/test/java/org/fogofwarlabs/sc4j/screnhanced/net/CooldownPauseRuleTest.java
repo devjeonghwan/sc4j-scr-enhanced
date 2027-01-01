@@ -165,7 +165,7 @@ final class CooldownPauseRuleTest {
     }
 
     /**
-     * Runs a Resume command, or a resume by the rule for slot {@code -1}, as the live game does: the rule hears the resume before the view clears
+     * Runs a Resume command, or a resume by the rule for slot {@code -1}, as the live game does: the rule receives the resume before the view clears
      * the pausing slot.
      */
     private static void resume(@NotNull CooldownPauseRule rule, @NotNull TestPauseState state, int slot) {

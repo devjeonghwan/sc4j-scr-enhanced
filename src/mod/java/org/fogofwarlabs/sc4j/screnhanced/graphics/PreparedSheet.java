@@ -30,6 +30,7 @@ interface PreparedSheet {
         return second.findSheet();
     }
 
+
     /**
      * Finds the sprite sheet prepared last, starting the preparation first if there is none or its source changed.
      *
