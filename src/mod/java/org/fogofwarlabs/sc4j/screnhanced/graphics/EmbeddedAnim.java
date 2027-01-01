@@ -41,7 +41,7 @@ final class EmbeddedAnim implements PreparedSheet {
     static final int HD2_SCALE = 2;
 
     /**
-     * The largest anim read: the largest map scenario.
+     * The size in bytes of the largest anim that is read.
      */
     private static final int MAXIMUM_SIZE = 0x10000000;
     private static final @NotNull String DIFFUSE_LAYER_NAME = "diffuse";
