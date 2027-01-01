@@ -2,7 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 
 import org.fogofwarlabs.sc4j.base.file.LocalFile;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.MapScript;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
@@ -27,7 +27,6 @@ final class ScriptSourceMapTest {
     private static final @NotNull String LIBRARY_SCRIPT = "lib/main.js";
     private static final @NotNull String MANIFEST = "{\"name\": \"Test\", \"main\": \"" + MAIN_SCRIPT + "\", \"api\": \"1\"}";
 
-    private static final int MAP_TILE_SIZE = 4;
     private static final long SEED = 1;
 
     /**
@@ -42,7 +41,7 @@ final class ScriptSourceMapTest {
         List<String> messages = new ArrayList<>();
         ScriptPackage scriptPackage = ScriptPackage.create(ScriptManifest.parse(MANIFEST.getBytes(StandardCharsets.UTF_8)),
                                                            Map.of(MAIN_SCRIPT, source.getBytes(StandardCharsets.UTF_8)), Map.of());
-        Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
+        Game game = TestGameUtils.createGame();
 
         try (MapScript script = MapScript.create(TestScriptHostUtils.getHost(),
                                                  scriptPackage, game, ScriptResources.EMPTY, SEED, MapScript.STEP_LIMIT,

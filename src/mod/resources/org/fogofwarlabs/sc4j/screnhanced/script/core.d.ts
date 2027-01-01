@@ -1811,7 +1811,7 @@ interface CoreUnit {
     exists(unit: number): boolean;
 
     /**
-     * Returns the generation of the slot: the number of units it has held, which tells apart the units that one slot holds in turn. Works on any
+     * Returns the generation of the slot: the number of units it has held, which distinguishes the units that one slot holds in turn. Works on any
      * slot, live or not.
      *
      * @throws RangeError if the slot is not from 1 to {@link getCapacity}
@@ -4492,7 +4492,7 @@ interface CoreConsole {
     setControlPosition(dialog: number, control: number, x: number, y: number): void;
 
     /**
-     * Forgets the visibility and the position set on a control, so that EUD memory drives it again.
+     * Removes the visibility and the position set on a control, so that EUD memory drives it again.
      *
      * @param dialog  the dialog id ({@link ConsoleControl})
      * @param control the control's identifier in the dialog's definition, -32768 to 32767

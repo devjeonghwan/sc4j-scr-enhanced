@@ -437,7 +437,7 @@ public final class ConsoleSettings {
     }
 
     /**
-     * Forgets what the script set on a control of a dialog: EUD memory drives the control again, or it keeps its place in its dialog.
+     * Removes what the script set on a control of a dialog: EUD memory drives the control again, or it keeps its place in its dialog.
      *
      * @param dialog  the dialog
      * @param control the control ID in the dialog's definition

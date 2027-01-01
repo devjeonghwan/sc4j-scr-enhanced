@@ -72,8 +72,7 @@ final class ScriptModuleLoaderTest {
                             """
         );
 
-        Assertions.assertEquals(List.of("INFO main.js: main sees false true"),
-                                MapScriptScenario.run(scriptPackage, MapScriptScenario.SEED, 0));
+        Assertions.assertEquals(List.of("INFO main.js: main sees false true"), MapScriptScenario.run(scriptPackage, MapScriptScenario.SEED, 0));
     }
 
     @Test

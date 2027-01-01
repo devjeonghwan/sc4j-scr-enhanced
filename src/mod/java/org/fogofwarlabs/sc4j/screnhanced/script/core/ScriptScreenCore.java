@@ -44,8 +44,6 @@ import java.io.IOException;
  * call that ends dropped ({@link #endRender(boolean)}) draws nothing.
  */
 final class ScriptScreenCore {
-    private static final int FONT_COUNT = ScrDrawList.Font.values().length;
-    private static final int ALIGN_COUNT = ScrDrawList.Align.values().length;
     private static final @NotNull ScrDrawList.Font @NotNull [] FONTS = ScrDrawList.Font.values();
     private static final @NotNull ScrDrawList.Align @NotNull [] ALIGNS = ScrDrawList.Align.values();
 
@@ -55,8 +53,6 @@ final class ScriptScreenCore {
     private static final int CLASSIC_GRAPHICS = 0;
     private static final int HD_GRAPHICS = 1;
     private static final int HD2_GRAPHICS = 2;
-
-    private static final int PALETTE_SIZE = 256;
 
     /**
      * Reads a packed {@code 0xAARRGGBB} colour argument.
@@ -68,7 +64,7 @@ final class ScriptScreenCore {
         long color = ScriptCoreUtils.readLong(call, index);
 
         if (color < 0) {
-            throw ScriptRefusalException.newRangeError("The colour {0} is not from 0 to 0xFFFFFFFF.", color);
+            throw ScriptRefusalException.newRangeError("The color {0} is not from 0 to 0xFFFFFFFF.", color);
         }
 
         return (int) color;
@@ -91,7 +87,7 @@ final class ScriptScreenCore {
     }
 
     private static ScrDrawList.@NotNull Font readFont(@NotNull ScriptCall call, int index) throws ScriptException {
-        return FONTS[ScriptCoreUtils.requireId("font", call.getInt(index), FONT_COUNT)];
+        return FONTS[ScriptCoreUtils.requireId("font", call.getInt(index), FONTS.length)];
     }
 
 
@@ -229,7 +225,7 @@ final class ScriptScreenCore {
         namespace.defineFunction("drawText", 6, call -> {
             this.checkRendering();
 
-            int align = ScriptCoreUtils.requireId("alignment", call.getInt(5), ALIGN_COUNT);
+            int align = ScriptCoreUtils.requireId("alignment", call.getInt(5), ALIGNS.length);
 
             this.building.drawText(space, call.getString(2), ScriptCoreUtils.readNumber(call, 0), ScriptCoreUtils.readNumber(call, 1),
                                    readFont(call, 3), ALIGNS[align], readColor(call, 4));
@@ -308,19 +304,17 @@ final class ScriptScreenCore {
             };
         });
         namespace.defineFunction("setPixel", 3, call -> {
-            this.screenPixels.fill(call.getInt(0), call.getInt(1), 1, 1, ScriptCoreUtils.requireId("palette index", call.getInt(2), PALETTE_SIZE));
+            this.screenPixels.fill(call.getInt(0), call.getInt(1), 1, 1, ScriptCoreUtils.readPaletteIndex(call, 2));
 
             return null;
         });
         namespace.defineFunction("fillPixels", 5, call -> {
-            this.screenPixels.fill(call.getInt(0), call.getInt(1),
-                                   call.getInt(2), call.getInt(3),
-                                   ScriptCoreUtils.requireId("palette index", call.getInt(4), PALETTE_SIZE));
+            this.screenPixels.fill(call.getInt(0), call.getInt(1), call.getInt(2), call.getInt(3), ScriptCoreUtils.readPaletteIndex(call, 4));
 
             return null;
         });
         namespace.defineFunction("getPaletteColor", 1, call -> {
-            int index = ScriptCoreUtils.requireId("palette index", call.getInt(0), PALETTE_SIZE);
+            int index = ScriptCoreUtils.readPaletteIndex(call, 0);
 
             return (double) Integer.toUnsignedLong(this.getPalette().getColor(index));
         });

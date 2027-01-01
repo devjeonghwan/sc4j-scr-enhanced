@@ -8,7 +8,7 @@ import org.fogofwarlabs.sc4j.scr.game.extension.simulation.PlayerResultEvent;
 import org.fogofwarlabs.sc4j.scr.game.player.Player;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTypes;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -26,9 +26,6 @@ import java.util.Map;
 final class ScriptSaveStateTest {
     private static final @NotNull String MAIN_NAME = "main.js";
     private static final @NotNull String MANIFEST = "{\"name\": \"Test\", \"main\": \"" + MAIN_NAME + "\", \"api\": \"1\"}";
-
-    private static final int MAP_TILE_SIZE = 4;
-    private static final int MAP_TILESET = 0;
 
     private static final @NotNull String OTHER_MOD_VERSION = "0.0.1-other";
 
@@ -72,14 +69,10 @@ final class ScriptSaveStateTest {
         return hash.getValue();
     }
 
-    private static @NotNull Game createGame() {
-        return Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, MAP_TILESET, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
-    }
-
 
     @Test
     void a_state_part_of_another_format_version_build_or_length_is_refused() throws IOException {
-        Game game = createGame();
+        Game game = TestGameUtils.createGame();
         ScriptSimulationPlugin plugin = createPlugin(game);
 
         try {
@@ -122,7 +115,7 @@ final class ScriptSaveStateTest {
 
     @Test
     void a_plugin_that_waits_for_its_saved_state_ignores_the_game() throws IOException {
-        Game game = createGame();
+        Game game = TestGameUtils.createGame();
         ScriptSimulationPlugin waiting = ScriptSimulationPlugin.createLoaded(TestScriptHostUtils.getHost(), game,
                                                                              createPackage(), ScriptResources.EMPTY, new byte[0]);
 
@@ -157,7 +150,7 @@ final class ScriptSaveStateTest {
 
     @Test
     void a_script_that_did_not_start_cannot_be_saved() throws IOException {
-        ScriptSimulationPlugin plugin = createPlugin(createGame());
+        ScriptSimulationPlugin plugin = createPlugin(TestGameUtils.createGame());
 
         try {
             Assertions.assertFalse(plugin.allowsSave());

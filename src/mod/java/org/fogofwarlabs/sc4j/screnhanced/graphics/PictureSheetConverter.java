@@ -77,10 +77,6 @@ public final class PictureSheetConverter {
     private static final int CHANNEL_COUNT = 256;
 
     /**
-     * The scale of the HD2 sprite sheets.
-     */
-    private static final int HD2_SCALE = 2;
-    /**
      * The texels of a side of a {@link TexelFormat#BC3} block.
      */
     private static final int BLOCK_SIZE = TexelFormat.BLOCK_DIMENSION;
@@ -223,7 +219,7 @@ public final class PictureSheetConverter {
      * @return the atlas texels per picture pixel of a sheet scale: {@code 2} for scale {@code 1}, else {@code 1}
      */
     private static int getTexelFactor(int scale) {
-        return scale == 1 ? HD2_SCALE : 1;
+        return scale == 1 ? EmbeddedAnim.HD2_SCALE : 1;
     }
 
     private static int roundToBlock(int value) {

@@ -100,6 +100,7 @@ final class InspectedGameScenario implements AutoCloseable {
             this.script.start();
             this.script.runFrame(frame);
         });
+
         this.pump();
     }
 

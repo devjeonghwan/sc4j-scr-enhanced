@@ -59,6 +59,7 @@ public final class CooldownPauseRule implements PauseRule {
         return state.isNetworkGame() && state.getPresentHumanCount() > 1;
     }
 
+
     /**
      * The frame at which each player slot's own last pause ended, {@link #NO_FRAME} for none.
      */
@@ -172,8 +173,8 @@ public final class CooldownPauseRule implements PauseRule {
 
     /**
      * Tests whether this part can write and read its state in its game. If any part returns {@code false}, the game takes no snapshot
-     * ({@link Game#canSnapshot()}). A part made of other contributors answers for them too. The answer does not
-     * change once the game's systems are attached.
+     * ({@link Game#canSnapshot()}). A part made of other contributors answers for them too. The answer does not change once the game's systems
+     * are attached.
      *
      * @return {@code true}
      */
@@ -184,13 +185,11 @@ public final class CooldownPauseRule implements PauseRule {
 
     /**
      * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}
-     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or
-     * changes only state that no other part's {@link #writeSnapshot},
-     * {@link StateHashContributor#contributeStateHash} or getter reads, and writes the same values on any
-     * thread. It never runs while the game runs a tick or while the same part writes its state for another capture. A part made of other
-     * contributors answers for them too
-     * ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that answers {@code false} is
-     * written alone, after every part before it and before every part after it, as a single writer writes it.
+     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or changes only state that no other part's
+     * {@link #writeSnapshot}, {@link StateHashContributor#contributeStateHash} or getter reads, and writes the same values on any thread. It
+     * never runs while the game runs a tick or while the same part writes its state for another capture. A part made of other contributors
+     * answers for them too ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that answers {@code false} is written alone, after
+     * every part before it and before every part after it, as a single writer writes it.
      * <p>
      * Writing reads only this part's own state.
      *

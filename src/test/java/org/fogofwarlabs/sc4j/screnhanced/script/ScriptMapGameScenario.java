@@ -200,6 +200,13 @@ public final class ScriptMapGameScenario implements AutoCloseable {
         return this.gameRuntime.getGame();
     }
 
+    /**
+     * @return the collected printed texts without the prefix, in the order they were first seen
+     */
+    @NotNull List<@NotNull String> getPrints() {
+        return new ArrayList<>(this.prints);
+    }
+
 
     /**
      * Queues a command of the human player into the outgoing turn, which runs on a later frame.
@@ -277,13 +284,6 @@ public final class ScriptMapGameScenario implements AutoCloseable {
      */
     @NotNull SaveGameContext createContext() {
         return new SaveGameContext(this.gameRuntime, this.live);
-    }
-
-    /**
-     * @return the collected printed texts without the prefix, in the order they were first seen
-     */
-    @NotNull List<@NotNull String> getPrints() {
-        return new ArrayList<>(this.prints);
     }
 
     /**

@@ -20,8 +20,8 @@
 // defineHooks, and its body defines the accessors of the module's names on the module's scope object, whose prototype is the global object,
 // and runs with this set to the scope object. The hooks, timers and handlers of the module run with this set to it too. An own property of
 // the scope object with the form of a hook name that no hook has, on and an upper-case letter, that holds a function is warned of once when
-// the module has loaded; it is not called. A module that throws while it loads is forgotten. The loaded modules, in the order their loading
-// started, are those the prelude calls the hooks of; a function's module is the one of its script name.
+// the module has loaded; it is not called. A module that throws while it loads is removed, so its next require loads it again. The loaded
+// modules, in the order their loading started, are those the prelude calls the hooks of; a function's module is the one of its script name.
 //
 // Every hook, timer and handler runs as a guarded call, which the runtime keeps on its stack of calls (enterCall, exitCall): an
 // error it throws is reported with the call name and the module and ends only the call, and then the promise jobs it queued run; onStart may

@@ -29,10 +29,6 @@ import java.util.Map;
  */
 final class ScriptPrelude {
     /**
-     * The file of the bootstrap, which runs before the area files.
-     */
-    private static final @NotNull String BOOTSTRAP_FILE_NAME = "bootstrap.js";
-    /**
      * The area files of the prelude, in load order.
      */
     static final @NotNull List<@NotNull String> FILE_NAMES = List.of("values.js", "types.js", "buttons.js", "game.js", "sync.js", "local.js",
@@ -41,6 +37,11 @@ final class ScriptPrelude {
      * The resource folder of the bootstrap and the area files.
      */
     static final @NotNull String RESOURCE_FOLDER = "/org/fogofwarlabs/sc4j/screnhanced/script/prelude/";
+
+    /**
+     * The file of the bootstrap, which runs before the area files.
+     */
+    private static final @NotNull String BOOTSTRAP_FILE_NAME = "bootstrap.js";
 
     /**
      * The prefix of the prelude's file names on a script machine. It has a colon, which the name of a script in a package cannot have.
@@ -215,7 +216,7 @@ final class ScriptPrelude {
      * @return the scope object of the console
      */
     private @NotNull ScriptDebugValue enterConsole(@NotNull ScriptDebugger debugger, boolean local) throws ScriptException {
-        ScriptDebugResult result = this.callDebuggerEntry(debugger, ENTER_CONSOLE_FUNCTION, List.of(local));
+        ScriptDebugResult result = this.callDebuggerEntry(debugger, ENTER_CONSOLE_FUNCTION, local);
 
         if (result.isThrown()) {
             throw ScriptException.newError("{0}", result.getValue().getDescription());
@@ -228,7 +229,7 @@ final class ScriptPrelude {
      * Leaves the console: the code that ran before runs as local or shared code as before.
      */
     private void exitConsole(@NotNull ScriptDebugger debugger) throws ScriptException {
-        ScriptDebugResult result = this.callDebuggerEntry(debugger, EXIT_CONSOLE_FUNCTION, List.of());
+        ScriptDebugResult result = this.callDebuggerEntry(debugger, EXIT_CONSOLE_FUNCTION);
 
         debugger.release(result.getValue());
 
@@ -240,11 +241,12 @@ final class ScriptPrelude {
     /**
      * Calls an entry point through the debugger, marked as a call of the prelude.
      */
-    private @NotNull ScriptDebugResult callDebuggerEntry(@NotNull ScriptDebugger debugger, @NotNull String declaration, @NotNull List<?> arguments) throws ScriptException {
+    private @NotNull ScriptDebugResult callDebuggerEntry(@NotNull ScriptDebugger debugger, @NotNull String declaration,
+                                                          @Nullable Object @NotNull ... arguments) throws ScriptException {
         this.entering = true;
 
         try {
-            return debugger.callFunction(declaration, null, arguments.toArray());
+            return debugger.callFunction(declaration, null, arguments);
         } finally {
             this.entering = false;
         }

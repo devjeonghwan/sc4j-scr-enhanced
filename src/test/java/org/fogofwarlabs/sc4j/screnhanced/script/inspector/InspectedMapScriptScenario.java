@@ -3,8 +3,8 @@ package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 import org.fogofwarlabs.sc4j.engine.script.inspector.ScriptInspector;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptManifest;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
@@ -29,7 +29,6 @@ final class InspectedMapScriptScenario implements AutoCloseable {
 
     private static final @NotNull String MANIFEST = "{\"name\": \"Test\", \"main\": \"" + MAIN_NAME + "\", \"api\": \"1\"}";
 
-    private static final int MAP_TILE_SIZE = 4;
     private static final long SEED = 0x5C4E5L;
     private static final @NotNull String INSPECTOR_NAME = "scr-enhanced";
 
@@ -74,7 +73,7 @@ final class InspectedMapScriptScenario implements AutoCloseable {
     private final int port;
 
     private InspectedMapScriptScenario(@NotNull ScriptPackage scriptPackage, long stepLimit) throws IOException {
-        this.game      = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
+        this.game      = TestGameUtils.createGame();
         this.server    = new ScriptInspector(INSPECTOR_NAME, TestWorkUtils.getScope());
         this.inspector = new ScriptGameInspector();
 

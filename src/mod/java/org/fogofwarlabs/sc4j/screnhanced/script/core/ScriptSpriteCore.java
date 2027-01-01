@@ -5,8 +5,6 @@ import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
-import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
-import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.sprite.*;
 import org.fogofwarlabs.sc4j.scr.game.sprite.script.IscriptExecutor;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
@@ -22,7 +20,7 @@ import java.util.function.ToIntFunction;
  * Defines {@code core.sprite} and {@code core.image}: the sprites of the sprite pool and the images of the image pool, by their slot from
  * {@code 0} to {@code getCapacity()} minus one.
  * <p>
- * A slot holds a sprite or an image while it is allocated; {@code getGeneration(id)} tells apart the sprites, or the images, that one slot
+ * A slot holds a sprite or an image while it is allocated; {@code getGeneration(id)} distinguishes the sprites, or the images, that one slot
  * holds in turn: every allocation advances the generation of its slot, so a sprite or an image is its slot and generation, and generations of
  * different slots are not related. {@code getIds()} lists the allocated sprites in slot order. Every other function needs an allocated slot
  * and throws a {@code RangeError} for another id. The pools also hold the sprites and images of the buildings the local player remembers in
@@ -52,9 +50,9 @@ final class ScriptSpriteCore {
      */
     private static final int MAXIMUM_ELEVATION = 0xFF;
     /**
-     * The animations of an iscript header, Init through Enable.
+     * The number of animations of an iscript header, Init through Enable.
      */
-    private static final int ANIMATION_COUNT = 28;
+    private static final int ANIMATION_COUNT = IscriptExecutor.ANIMATION_ENABLE + 1;
 
     private final @NotNull ScriptGame scriptGame;
 
@@ -124,10 +122,10 @@ final class ScriptSpriteCore {
             this.scriptGame.checkWritable();
 
             Game game = this.scriptGame.getGame();
-            int spriteType = ScriptCoreUtils.requireId("sprite type", call.getInt(0), this.scriptGame.getContentCore().getSpriteTypeCount());
-            int x = ScriptCoreUtils.requireId("x", call.getInt(1), game.getMap().getWidth() * TerrainTileset.TILE_SIZE);
-            int y = ScriptCoreUtils.requireId("y", call.getInt(2), game.getMap().getHeight() * TerrainTileset.TILE_SIZE);
-            int owner = ScriptCoreUtils.requireId("player", call.getInt(3), PlayerTable.PLAYER_SLOTS);
+            int spriteType = ScriptCoreUtils.requireId("sprite type", call.getInt(0), this.scriptGame.requireContentCore().getSpriteTypeCount());
+            int x = ScriptCoreUtils.readMapX(call, 1, game.getMap());
+            int y = ScriptCoreUtils.readMapY(call, 2, game.getMap());
+            int owner = ScriptCoreUtils.readPlayerId(call, 3);
             int elevation = ScriptCoreUtils.requireId("elevation", call.getInt(4), MAXIMUM_ELEVATION + 1);
             SpriteEffect effect = game.getIscriptExecutor().createSpriteEffect(spriteType, x, y, owner, this.scriptGame.getInstructionLimit());
 

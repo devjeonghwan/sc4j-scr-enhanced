@@ -2,7 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptManifest;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptResources;
@@ -26,15 +26,6 @@ final class MapScriptScenario implements ScriptLogOutput, AutoCloseable {
     static final long SEED = 0x5C4E5L;
 
     private static final @NotNull String MANIFEST = "{\"name\": \"Test\", \"main\": \"" + MAIN_NAME + "\", \"api\": \"1\"}";
-
-    private static final int MAP_TILE_SIZE = 4;
-
-    /**
-     * Creates a game without game data.
-     */
-    static @NotNull Game createGame() {
-        return Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
-    }
 
     /**
      * Creates a script package.
@@ -71,10 +62,7 @@ final class MapScriptScenario implements ScriptLogOutput, AutoCloseable {
     static @NotNull List<@NotNull String> run(@NotNull ScriptPackage scriptPackage, long seed, int frameCount) {
         try (MapScriptScenario scenario = new MapScriptScenario(scriptPackage, seed, MapScript.STEP_LIMIT)) {
             scenario.getScript().start();
-
-            for (int frame = 0; frame < frameCount; frame++) {
-                scenario.getScript().runFrame(frame);
-            }
+            scenario.runFrames(frameCount);
 
             return scenario.getLines();
         }
@@ -88,7 +76,7 @@ final class MapScriptScenario implements ScriptLogOutput, AutoCloseable {
      * Creates a {@link MapScriptScenario} instance on a new game without game data, with a map script that is not started.
      */
     MapScriptScenario(@NotNull ScriptPackage scriptPackage, long seed, long stepLimit) {
-        this(scriptPackage, createGame(), seed, stepLimit);
+        this(scriptPackage, TestGameUtils.createGame(), seed, stepLimit);
     }
 
     /**
@@ -124,6 +112,18 @@ final class MapScriptScenario implements ScriptLogOutput, AutoCloseable {
         }
 
         return messages;
+    }
+
+
+    /**
+     * Runs the first frames of the started map script, from frame {@code 0}.
+     *
+     * @param count the number of frames
+     */
+    void runFrames(int count) {
+        for (int frame = 0; frame < count; frame++) {
+            this.script.runFrame(frame);
+        }
     }
 
 

@@ -6,6 +6,7 @@ import org.fogofwarlabs.sc4j.scr.game.extension.simulation.WeaponDamageDecision;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitHandle;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptProtector;
 import org.fogofwarlabs.sc4j.screnhanced.script.input.ScriptLocalInput;
@@ -49,7 +50,7 @@ final class ScriptPreludeTest {
 
     @Test
     void frame_calls_start_timers_channels_events_and_frame_hooks_in_order() throws IOException {
-        Game game = MapScriptScenario.createGame();
+        Game game = TestGameUtils.createGame();
 
         game.getUnitSystem().initializeUnitPool(UNIT_CAPACITY);
 
@@ -77,8 +78,8 @@ final class ScriptPreludeTest {
     }
 
     @Test
-    void decision_hooks_hand_their_changes_on_through_the_record() throws IOException {
-        Game game = MapScriptScenario.createGame();
+    void decision_hooks_pass_their_changes_on_through_the_record() throws IOException {
+        Game game = TestGameUtils.createGame();
 
         game.getUnitSystem().initializeUnitPool(UNIT_CAPACITY);
 
@@ -122,7 +123,7 @@ final class ScriptPreludeTest {
 
     @Test
     void define_hooks_receive_the_events_decisions_and_local_calls_of_function_hooks() throws IOException {
-        Game game = MapScriptScenario.createGame();
+        Game game = TestGameUtils.createGame();
 
         game.getUnitSystem().initializeUnitPool(UNIT_CAPACITY);
 
@@ -171,19 +172,19 @@ final class ScriptPreludeTest {
 
     @Test
     void local_input_returns_the_consumption_and_core_local_lists_the_inputs_of_the_frame() throws IOException {
-        try (MapScriptScenario scenario = start(MapScriptScenario.createGame(), MapScriptScenario.MAIN_NAME, """
-                                                                                                             function onLocalKeyDown(event) {
-                                                                                                                 if (event.getKey() === Key.Q) {
-                                                                                                                     event.consume();
-                                                                                                                 }
+        try (MapScriptScenario scenario = start(TestGameUtils.createGame(), MapScriptScenario.MAIN_NAME, """
+                                                                                                         function onLocalKeyDown(event) {
+                                                                                                             if (event.getKey() === Key.Q) {
+                                                                                                                 event.consume();
                                                                                                              }
-                                                                                                             function onLocalChat(event) {
-                                                                                                                 event.getRecord().consumed = event.getText() === 'hide';
-                                                                                                             }
-                                                                                                             function onLocalFrame(frame) {
-                                                                                                                 log.info(frame + ' ' + JSON.stringify(core.local.getInputEvents()));
-                                                                                                             }
-                                                                                                             """)) {
+                                                                                                         }
+                                                                                                         function onLocalChat(event) {
+                                                                                                             event.getRecord().consumed = event.getText() === 'hide';
+                                                                                                         }
+                                                                                                         function onLocalFrame(frame) {
+                                                                                                             log.info(frame + ' ' + JSON.stringify(core.local.getInputEvents()));
+                                                                                                         }
+                                                                                                         """)) {
             MapScript script = scenario.getScript();
 
             Assertions.assertTrue(script.callLocalInput(ScriptLocalInput.ofKey(KEY_Q, true, 0, false, 0, 0)));
@@ -202,42 +203,42 @@ final class ScriptPreludeTest {
 
     @Test
     void lower_functions_refuse_the_wrong_code_with_a_type_error_and_bad_values_with_a_range_error() throws IOException {
-        try (MapScriptScenario scenario = start(MapScriptScenario.createGame(), MapScriptScenario.MAIN_NAME, """
-                                                                                                             function attempt(calls) {
-                                                                                                                 return Object.keys(calls).map(function (name) {
-                                                                                                                     try {
-                                                                                                                         calls[name]();
-                                                                                                                         return name + ' works';
-                                                                                                                     } catch (error) {
-                                                                                                                         return name + ' ' + error.name;
-                                                                                                                     }
-                                                                                                                 }).join(', ');
-                                                                                                             }
-                                                                                                             function onFrame() {
-                                                                                                                 log.info(attempt({
-                                                                                                                     local: function () { core.local.getPlayer(); },
-                                                                                                                     screen: function () { core.screen.getWidth(); },
-                                                                                                                     draw: function () { core.screen.drawPoint(0, 0, 0); },
-                                                                                                                     events: function () { core.events.getFrameEvents(); },
-                                                                                                                     executed: function () { core.command.getExecuted(); },
-                                                                                                                     submit: function () { core.command.submit(1); },
-                                                                                                                     read: function () { core.game.getFrame(); },
-                                                                                                                     kind: function () { core.events.getKindName(99); }
-                                                                                                                 }));
-                                                                                                             }
-                                                                                                             function onLocalFrame() {
-                                                                                                                 log.info(attempt({
-                                                                                                                     local: function () { core.local.isReplay(); },
-                                                                                                                     events: function () { core.events.getFrameEvents(); },
-                                                                                                                     executed: function () { core.command.getExecuted(); },
-                                                                                                                     write: function () { core.player.setMinerals(0, 5); },
-                                                                                                                     print: function () { core.game.print('local'); },
-                                                                                                                     submit: function () { core.command.submit(1); },
-                                                                                                                     read: function () { core.game.getFrame(); },
-                                                                                                                     names: function () { core.events.getKindName(0); }
-                                                                                                                 }));
-                                                                                                             }
-                                                                                                             """)) {
+        try (MapScriptScenario scenario = start(TestGameUtils.createGame(), MapScriptScenario.MAIN_NAME, """
+                                                                                                         function attempt(calls) {
+                                                                                                             return Object.keys(calls).map(function (name) {
+                                                                                                                 try {
+                                                                                                                     calls[name]();
+                                                                                                                     return name + ' works';
+                                                                                                                 } catch (error) {
+                                                                                                                     return name + ' ' + error.name;
+                                                                                                                 }
+                                                                                                             }).join(', ');
+                                                                                                         }
+                                                                                                         function onFrame() {
+                                                                                                             log.info(attempt({
+                                                                                                                 local: function () { core.local.getPlayer(); },
+                                                                                                                 screen: function () { core.screen.getWidth(); },
+                                                                                                                 draw: function () { core.screen.drawPoint(0, 0, 0); },
+                                                                                                                 events: function () { core.events.getFrameEvents(); },
+                                                                                                                 executed: function () { core.command.getExecuted(); },
+                                                                                                                 submit: function () { core.command.submit(1); },
+                                                                                                                 read: function () { core.game.getFrame(); },
+                                                                                                                 kind: function () { core.events.getKindName(99); }
+                                                                                                             }));
+                                                                                                         }
+                                                                                                         function onLocalFrame() {
+                                                                                                             log.info(attempt({
+                                                                                                                 local: function () { core.local.isReplay(); },
+                                                                                                                 events: function () { core.events.getFrameEvents(); },
+                                                                                                                 executed: function () { core.command.getExecuted(); },
+                                                                                                                 write: function () { core.player.setMinerals(0, 5); },
+                                                                                                                 print: function () { core.game.print('local'); },
+                                                                                                                 submit: function () { core.command.submit(1); },
+                                                                                                                 read: function () { core.game.getFrame(); },
+                                                                                                                 names: function () { core.events.getKindName(0); }
+                                                                                                             }));
+                                                                                                         }
+                                                                                                         """)) {
             scenario.getScript().runFrame(0);
             scenario.getScript().callLocalFrame(0);
 

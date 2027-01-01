@@ -498,15 +498,6 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
     }
 
     /**
-     * Reads an argument that is a string or {@code null}.
-     *
-     * @throws ScriptException if the argument is neither a string nor {@code null}
-     */
-    private static @Nullable String readOptionalString(@NotNull ScriptCall call, int index) throws ScriptException {
-        return call.isNull(index) ? null : call.getString(index);
-    }
-
-    /**
      * Expands the frame sets a script plays into the sheet frame of each frame of the graphics.
      *
      * @param layout    the layout of the sheet
@@ -693,7 +684,7 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
             }
 
             try {
-                byte[] content = this.resources.read(this.requireEntry(name));
+                byte[] content = this.readContent(name);
                 CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                                                                .onUnmappableCharacter(CodingErrorAction.REPORT);
 
@@ -720,8 +711,8 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
                 layout[index] = call.getInt(index + 1);
             }
 
-            String teamColor = readOptionalString(call, SHEET_TEAM_COLOR_ARGUMENT);
-            String shadow = readOptionalString(call, SHEET_SHADOW_ARGUMENT);
+            String teamColor = ScriptCoreUtils.readOptionalString(call, SHEET_TEAM_COLOR_ARGUMENT);
+            String shadow = ScriptCoreUtils.readOptionalString(call, SHEET_SHADOW_ARGUMENT);
             ImageGrp sd = this.readHandle(call, SHEET_SD_ARGUMENT, ImageGrp.class, "GRP");
 
             return (double) this.findSheet(name, layout, teamColor, shadow, sd);
@@ -1062,9 +1053,9 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
      * @throws IllegalStateException if the log does not hold the object
      */
     private int requireLogIndex(@NotNull Object object) {
-        Integer logIndex = this.logIndices.get(object);
+        int logIndex = this.findLogIndex(object);
 
-        if (logIndex == null) {
+        if (logIndex == ScriptCoreUtils.NO_ID) {
             throw Exceptions.newIllegalStateException("The graphics log holds no {0} the script uses.", object.getClass().getSimpleName());
         }
 
@@ -1295,13 +1286,12 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
      * @throws ScriptRefusalException if the argument is not an image type, the registered ones included
      */
     private int readImageType(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("image type", call.getInt(index), this.scriptGame.getContentCore().getImageTypeCount());
+        return ScriptCoreUtils.requireId("image type", call.getInt(index), this.scriptGame.requireContentCore().getImageTypeCount());
     }
 
     private @NotNull ImageReplacements getReplacements() {
         return this.scriptGame.getImageReplacements();
     }
-
 
     /**
      * Reads the three handle arguments of graphics: a GRP, an HD anim and an HD2 anim, each {@code -1} for none; a sheet handle or a handle of
@@ -1409,10 +1399,10 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
      */
     private @NotNull PictureSheet readSheet(@NotNull String name, int @NotNull [] layout,
                                             @Nullable String teamColor, @Nullable String shadow, @Nullable ImageGrp sd) throws IOException {
-        Picture picture = PictureFileUtils.read(this.resources.read(this.requireEntry(name)), name);
-        Picture teamPicture = teamColor == null ? null : PictureFileUtils.read(this.resources.read(this.requireEntry(teamColor)), teamColor);
-        Picture shadowPicture = shadow == null ? null : PictureFileUtils.read(this.resources.read(this.requireEntry(shadow)), shadow);
-        GrpFile sdFrames = sd == null ? null : GrpFile.parse(this.resources.read(this.requireEntry(sd.getName())));
+        Picture picture = PictureFileUtils.read(this.readContent(name), name);
+        Picture teamPicture = teamColor == null ? null : PictureFileUtils.read(this.readContent(teamColor), teamColor);
+        Picture shadowPicture = shadow == null ? null : PictureFileUtils.read(this.readContent(shadow), shadow);
+        GrpFile sdFrames = sd == null ? null : GrpFile.parse(this.readContent(sd.getName()));
         PictureSheet sheet;
 
         try {
@@ -1487,19 +1477,19 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
     }
 
     private @NotNull ImageGrp readGrp(@NotNull String name) throws IOException {
-        byte[] content = this.resources.read(this.requireEntry(name));
+        byte[] content = this.readContent(name);
 
         return this.getReplacements().readGrp(content, 0, content.length, name);
     }
 
     private @NotNull ImageAnim readAnim(@NotNull String name) throws IOException {
-        byte[] content = this.resources.read(this.requireEntry(name));
+        byte[] content = this.readContent(name);
 
         return this.getReplacements().readAnim(content, 0, content.length, name);
     }
 
     private @NotNull Picture readImage(@NotNull String name) throws IOException {
-        return PictureFileUtils.read(this.resources.read(this.requireEntry(name)), name);
+        return PictureFileUtils.read(this.readContent(name), name);
     }
 
     /**
@@ -1510,11 +1500,21 @@ final class ScriptGraphicsCore implements SavedReferences.Log {
      * @throws IOException if the file is neither a RIFF WAVE of PCM nor an Ogg Vorbis file
      */
     private byte @NotNull [] readSound(@NotNull String name) throws IOException {
-        byte[] content = this.resources.read(this.requireEntry(name));
+        byte[] content = this.readContent(name);
 
         EncodedSound.of(content);
 
         return content;
+    }
+
+    /**
+     * Reads the bytes of a resource of the map.
+     *
+     * @throws IOException            if the resource cannot be read
+     * @throws ScriptRefusalException if the map has no resource of the name
+     */
+    private byte @NotNull [] readContent(@NotNull String name) throws IOException {
+        return this.resources.read(this.requireEntry(name));
     }
 
     /**

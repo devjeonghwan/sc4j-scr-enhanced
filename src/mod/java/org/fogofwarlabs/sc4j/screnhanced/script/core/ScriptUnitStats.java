@@ -11,6 +11,7 @@ import org.fogofwarlabs.sc4j.engine.content.type.WeaponType;
 import org.fogofwarlabs.sc4j.engine.entity.pool.EntityPool;
 import org.fogofwarlabs.sc4j.engine.game.Game;
 import org.fogofwarlabs.sc4j.engine.game.GameDefinition;
+import org.fogofwarlabs.sc4j.engine.game.system.ColumnRegistrar;
 import org.fogofwarlabs.sc4j.engine.game.system.GameSystem;
 import org.fogofwarlabs.sc4j.engine.game.system.SystemKey;
 import org.fogofwarlabs.sc4j.engine.rules.modifier.StatQuery;
@@ -28,7 +29,7 @@ import java.io.IOException;
  * {@link #extendDefinition} adds for {@link Stat#WEAPON_RANGE}, {@link Stat#TOP_SPEED}, {@link Stat#ACCELERATION} and {@link Stat#HIT_POINTS}; the
  * reads do not allocate.
  * <p>
- * The stats are columns of the unit pool ({@link #extendDefinition}): the pool sets them to the native stats when it commits a new unit, and the
+ * The stats are columns of the unit pool ({@link #declareColumns}): the pool sets them to the native stats when it commits a new unit, and the
  * engine writes them to the state hash and to the game snapshot. A dying unit, whose slot is retired, keeps its stats. A unit whose slot is neither
  * allocated nor retired, which includes a unit under initialization, has the native stats. The stats are written in shared code only. A saved game
  * holds them in the save form of the script ({@link #writeSaveForm}).
@@ -57,17 +58,14 @@ final class ScriptUnitStats implements GameSystem {
                                                                                             TYPE_MAXIMUM_HIT_POINTS, ColumnReset.ON_ALLOCATE);
 
     /**
-     * Adds the stats to the games of a definition: their columns in the unit pool, and the modifiers that apply them after the native rules of the
-     * values. A value without a unit keeps the value.
+     * Adds the system of the stats to the games of a definition, and the modifiers that apply the stats after the native rules of the values. A
+     * modifier keeps the value of a query without a unit.
      *
      * @param definition the open definition builder
      */
     static void extendDefinition(GameDefinition.@NotNull Builder definition) {
         ContentRegistry content = definition.getContent();
 
-        definition.addColumn(Unit.KIND, WEAPON_RANGE_BONUS);
-        definition.addColumn(Unit.KIND, SPEED_PERCENT);
-        definition.addColumn(Unit.KIND, MAXIMUM_HIT_POINTS);
         definition.useSystem(KEY, context -> new ScriptUnitStats());
 
         content.addModifier(Stat.WEAPON_RANGE, ScriptUnitStats::modifyWeaponRange);
@@ -164,6 +162,21 @@ final class ScriptUnitStats implements GameSystem {
     }
 
     /**
+     * Declares the columns this system keeps per entity; the game creates them in its pools after the columns of the game definition, in system
+     * registration order. Called once per game, after every system is created and before the pools exist.
+     * <p>
+     * Declares the unit columns of the stats.
+     *
+     * @param registrar receives the columns
+     */
+    @Override
+    public void declareColumns(@NotNull ColumnRegistrar registrar) {
+        registrar.addColumn(Unit.KIND, WEAPON_RANGE_BONUS);
+        registrar.addColumn(Unit.KIND, SPEED_PERCENT);
+        registrar.addColumn(Unit.KIND, MAXIMUM_HIT_POINTS);
+    }
+
+    /**
      * Resolves what this system uses from the game. Called once, after every system exists.
      * <p>
      * Resolves the unit pool and the columns of the stats.
@@ -237,8 +250,7 @@ final class ScriptUnitStats implements GameSystem {
      * Sets the unit's own maximum hit points.
      *
      * @param unit             a live unit
-     * @param maximumHitPoints the maximum hit points with eight fractional bits, at least {@code 1}, or {@link #TYPE_MAXIMUM_HIT_POINTS} for
-     *                         those of its type
+     * @param maximumHitPoints the maximum hit points with eight fractional bits, at least {@code 1}, or {@link #TYPE_MAXIMUM_HIT_POINTS}
      */
     void setMaximumHitPoints(@NotNull Unit unit, int maximumHitPoints) {
         requireAttached(this.maximumHitPoints).set(unit.getIndex(), maximumHitPoints);

@@ -6772,7 +6772,7 @@ interface ConsoleControlHandle {
     setChildPosition(id: number, x: number, y: number): void;
 
     /**
-     * Forgets the visibility and the position set on a control of the dialog, so that EUD memory drives it again.
+     * Removes the visibility and the position set on a control of the dialog, so that EUD memory drives it again.
      *
      * @param id the control's identifier in the dialog's definition, -32768 to 32767 ({@link ConsoleChild} names them)
      */

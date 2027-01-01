@@ -3,8 +3,8 @@ package org.fogofwarlabs.sc4j.screnhanced.script;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.scr.game.extension.*;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.LocalView;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.MapScript;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptLogOutput;
 import org.jetbrains.annotations.NotNull;
@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Checks that {@link ScriptInputPlugin} hands the local keys, mouse buttons, chat lines and played frames to the local hooks, keeps the local
+ * Checks that {@link ScriptInputPlugin} passes the local keys, mouse buttons, chat lines and played frames to the local hooks, keeps the local
  * information, the zoom, the camera lock and the pause switches to local code, and calls no local hook in a replay or without a submitter or a
  * script.
  */
@@ -26,7 +26,6 @@ final class ScriptInputPluginTest {
     private static final int KEY_Q = 0x51;
     private static final int KEY_W = 0x57;
 
-    private static final int MAP_TILE_SIZE = 4;
     private static final int UNIT_CAPACITY = 16;
 
     private static final long SEED = 1;
@@ -228,8 +227,8 @@ final class ScriptInputPluginTest {
                                                        }
                                                        """;
     /**
-     * Calls the pause switches in shared code, with a wrong switch, and in local code, where it lets the keys reach the hooks in a pause and keeps
-     * the pointer at the resume.
+     * Calls the pause switches in shared code, with a wrong switch, and in local code, where it allows the keys to reach the hooks in a pause and
+     * keeps the pointer at the resume.
      */
     private static final @NotNull String PAUSE_SWITCH_SCRIPT = """
                                                                var results = [];
@@ -327,7 +326,7 @@ final class ScriptInputPluginTest {
      * Creates a game without game data and with an empty unit pool.
      */
     private static @NotNull Game createGame() {
-        Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
+        Game game = TestGameUtils.createGame();
 
         game.getUnitSystem().initializeUnitPool(UNIT_CAPACITY);
 
@@ -351,13 +350,11 @@ final class ScriptInputPluginTest {
     /**
      * Creates a started map script of a script over a game with a step limit; its info messages go to a list.
      */
-    private static @NotNull MapScript startScript(@NotNull List<String> messages, @NotNull Game game, @NotNull String source,
-                                                  long stepLimit) throws IOException {
+    private static @NotNull MapScript startScript(@NotNull List<String> messages, @NotNull Game game, @NotNull String source, long stepLimit) throws IOException {
         ScriptPackage scriptPackage = ScriptPackage.create(ScriptManifest.parse(MANIFEST.getBytes(StandardCharsets.UTF_8)),
                                                            Map.of("main.js", source.getBytes(StandardCharsets.UTF_8)), Map.of());
         ScriptLogOutput logOutput = (level, moduleName, message) -> messages.add(level == LogLevel.INFO ? message : level + " " + message);
-        MapScript script = MapScript.create(TestScriptHostUtils.getHost(),
-                                            scriptPackage, game, ScriptResources.EMPTY, SEED, stepLimit, logOutput);
+        MapScript script = MapScript.create(TestScriptHostUtils.getHost(), scriptPackage, game, ScriptResources.EMPTY, SEED, stepLimit, logOutput);
 
         script.start();
 
@@ -592,7 +589,7 @@ final class ScriptInputPluginTest {
             Assertions.assertEquals(List.of("keys TypeError, pointer TypeError", "start false true, switch TypeError, set true false"), messages);
             Assertions.assertTrue(plugin.isKeyInputTakenWhileTriggerPaused());
             Assertions.assertFalse(plugin.isPointerRecentredAtUnpause());
-            Assertions.assertFalse(withoutScript.isKeyInputTakenWhileTriggerPaused(), "a game without a script takes no keys in a trigger pause");
+            Assertions.assertFalse(withoutScript.isKeyInputTakenWhileTriggerPaused(), "a game without a script receives no keys in a trigger pause");
             Assertions.assertTrue(withoutScript.isPointerRecentredAtUnpause(), "a game without a script moves the pointer");
         }
     }

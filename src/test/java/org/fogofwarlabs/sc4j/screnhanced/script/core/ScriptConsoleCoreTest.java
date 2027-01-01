@@ -4,7 +4,7 @@ import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsolePlacement;
 import org.fogofwarlabs.sc4j.scr.game.presentation.LocalDisplay;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ClassicConsoleGraphics;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ConsoleSettings;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageFileScenario;
@@ -22,8 +22,6 @@ import java.util.Map;
  * Tests the console settings that {@code core.console} and its upper API set in shared and local code on a game without game data.
  */
 final class ScriptConsoleCoreTest {
-    private static final int MAP_TILE_SIZE = 4;
-
     private static final int GAS_ICONS = 3;
 
     /**
@@ -38,55 +36,38 @@ final class ScriptConsoleCoreTest {
      */
     private static final float @NotNull [] MINIMAP_RECTANGLE = {6, 348.5f, 180, 132};
 
-    /**
-     * Defines {@code error(fn)}, which returns the name of the error {@code fn} throws, or {@code "none"}.
-     */
-    private static final @NotNull String ERROR_FUNCTION = """
-                                                          function error(fn) {
-                                                              try {
-                                                                  fn();
-                                                                  return 'none';
-                                                              } catch (e) {
-                                                                  return e.name;
-                                                              }
-                                                          }
-                                                          """;
-
-    private static @NotNull Game createGame() {
-        return Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
-    }
-
     private static @NotNull ScriptResources createResources() throws IOException {
-        return ScriptMapScenario.createResources(Map.of("ui/console.png", ImageFileScenario.createPng(), "ui/gas.dds", ImageFileScenario.createDds()));
+        return ScriptMapScenario.createResources(Map.of("ui/console.png", ImageFileScenario.createPng(),
+                                                        "ui/gas.dds", ImageFileScenario.createDds()));
     }
 
 
     @Test
     void console_settings_follow_shared_and_local_code() throws IOException {
-        try (ScriptGameScenario scenario = new ScriptGameScenario(createGame(), ERROR_FUNCTION + """
-                                                                                                 var art = game.map.resources.getImage('ui/console.png');
-                                                                                                 var gas = game.map.resources.getImage('ui/gas.dds');
-                                                                                                 var minimap = display.console.getControl(ConsoleControl.Minimap);
-                                                                                                 minimap.setPosition(10.4, 20.6);
-                                                                                                 display.console.getControl(ConsoleControl.CommandCard).setVisible(false);
-                                                                                                 display.console.replaceImage(ConsoleImage.Console, art);
-                                                                                                 display.console.replaceImage(ConsoleImage.ConsoleRight, art);
-                                                                                                 display.console.replaceImage(ConsoleImage.ConsoleTime, gas);
-                                                                                                 display.console.setResourceIcon(ResourceType.Gas, gas);
-                                                                                                 log.info(minimap === display.console.getControl(ConsoleControl.Minimap), minimap.getControl() === ConsoleControl.Minimap,
-                                                                                                          display.console.getControl(ConsoleControl.CommandCard).isVisible(), minimap.isVisible(), display.console.isVisible());
-                                                                                                 log.info(error(function () { display.console.setResourceIcon(ResourceType.MineralsAndGas, gas); }),
-                                                                                                          error(function () { display.console.getControl(3); }), error(function () { core.console.setDialogVisible(11, true); }),
-                                                                                                          error(function () { core.console.replaceImage(7, -1); }), error(function () { core.console.setResourceIcon(7, -1); }));
-                                                                                                 log.info(ConsoleImage.getCount(), ConsoleImage.Console.getId(), ConsoleImage.ConsoleLeft.getId(), ConsoleImage.ConsoleCenter.getId(),
-                                                                                                          ConsoleImage.ConsoleRight.getId(), ConsoleImage.ConsoleTime.getId(), ConsoleImage.ConsoleApm.getId(),
-                                                                                                          ConsoleImage.Conover.getId());
-                                                                                                 function onLocalFrame(frame) {
-                                                                                                     display.console.setVisible(false);
-                                                                                                     display.console.setResourceIcon(ResourceType.Minerals, gas);
-                                                                                                     display.console.replaceImage(ConsoleImage.Console, null);
-                                                                                                 }
-                                                                                                 """, createResources())) {
+        try (ScriptGameScenario scenario = new ScriptGameScenario(ScriptGameScenario.ERROR_FUNCTION + """
+                                                                                                      var art = game.map.resources.getImage('ui/console.png');
+                                                                                                      var gas = game.map.resources.getImage('ui/gas.dds');
+                                                                                                      var minimap = display.console.getControl(ConsoleControl.Minimap);
+                                                                                                      minimap.setPosition(10.4, 20.6);
+                                                                                                      display.console.getControl(ConsoleControl.CommandCard).setVisible(false);
+                                                                                                      display.console.replaceImage(ConsoleImage.Console, art);
+                                                                                                      display.console.replaceImage(ConsoleImage.ConsoleRight, art);
+                                                                                                      display.console.replaceImage(ConsoleImage.ConsoleTime, gas);
+                                                                                                      display.console.setResourceIcon(ResourceType.Gas, gas);
+                                                                                                      log.info(minimap === display.console.getControl(ConsoleControl.Minimap), minimap.getControl() === ConsoleControl.Minimap,
+                                                                                                               display.console.getControl(ConsoleControl.CommandCard).isVisible(), minimap.isVisible(), display.console.isVisible());
+                                                                                                      log.info(error(function () { display.console.setResourceIcon(ResourceType.MineralsAndGas, gas); }),
+                                                                                                               error(function () { display.console.getControl(3); }), error(function () { core.console.setDialogVisible(11, true); }),
+                                                                                                               error(function () { core.console.replaceImage(7, -1); }), error(function () { core.console.setResourceIcon(7, -1); }));
+                                                                                                      log.info(ConsoleImage.getCount(), ConsoleImage.Console.getId(), ConsoleImage.ConsoleLeft.getId(), ConsoleImage.ConsoleCenter.getId(),
+                                                                                                               ConsoleImage.ConsoleRight.getId(), ConsoleImage.ConsoleTime.getId(), ConsoleImage.ConsoleApm.getId(),
+                                                                                                               ConsoleImage.Conover.getId());
+                                                                                                      function onLocalFrame(frame) {
+                                                                                                          display.console.setVisible(false);
+                                                                                                          display.console.setResourceIcon(ResourceType.Minerals, gas);
+                                                                                                          display.console.replaceImage(ConsoleImage.Console, null);
+                                                                                                      }
+                                                                                                      """, createResources())) {
             scenario.getScript().start();
 
             ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();
@@ -129,18 +110,18 @@ final class ScriptConsoleCoreTest {
 
     @Test
     void console_control_settings_follow_shared_and_local_code_until_restored() throws IOException {
-        try (ScriptGameScenario scenario = new ScriptGameScenario(createGame(), ERROR_FUNCTION + """
-                                                                                                 var card = display.console.getControl(ConsoleControl.CommandCard);
-                                                                                                 card.setChildPosition(12, 30.4, -40.6);
-                                                                                                 card.setChildVisible(13, false);
-                                                                                                 display.console.getControl(ConsoleControl.Minimap).setChildVisible(12, false);
-                                                                                                 log.info(error(function () { core.console.setControlVisible(0, 32768, false); }),
-                                                                                                          error(function () { core.console.restoreControl(7, 1); }), error(function () { card.restoreChild(-32769); }));
-                                                                                                 function onLocalFrame(frame) {
-                                                                                                     card.restoreChild(13);
-                                                                                                     display.console.getControl(ConsoleControl.Minimap).restoreChild(12);
-                                                                                                 }
-                                                                                                 """)) {
+        try (ScriptGameScenario scenario = new ScriptGameScenario(ScriptGameScenario.ERROR_FUNCTION + """
+                                                                                                      var card = display.console.getControl(ConsoleControl.CommandCard);
+                                                                                                      card.setChildPosition(12, 30.4, -40.6);
+                                                                                                      card.setChildVisible(13, false);
+                                                                                                      display.console.getControl(ConsoleControl.Minimap).setChildVisible(12, false);
+                                                                                                      log.info(error(function () { core.console.setControlVisible(0, 32768, false); }),
+                                                                                                               error(function () { core.console.restoreControl(7, 1); }), error(function () { card.restoreChild(-32769); }));
+                                                                                                      function onLocalFrame(frame) {
+                                                                                                          card.restoreChild(13);
+                                                                                                          display.console.getControl(ConsoleControl.Minimap).restoreChild(12);
+                                                                                                      }
+                                                                                                      """)) {
             scenario.getScript().start();
 
             ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();
@@ -159,7 +140,8 @@ final class ScriptConsoleCoreTest {
             placement = graphics.findConsolePlacement();
 
             Assertions.assertNotNull(placement);
-            Assertions.assertFalse(placement.isControlHidden(ScrConsolePlacement.Dialog.COMMAND_CARD, OTHER_CONTROL), "local code restores the control");
+            Assertions.assertFalse(placement.isControlHidden(ScrConsolePlacement.Dialog.COMMAND_CARD, OTHER_CONTROL),
+                                   "local code restores the control");
             Assertions.assertEquals(0, placement.getPlacedControls(ScrConsolePlacement.Dialog.MINIMAP).length);
             Assertions.assertArrayEquals(new int[]{CONTROL}, placement.getPlacedControls(ScrConsolePlacement.Dialog.COMMAND_CARD));
         }
@@ -167,23 +149,23 @@ final class ScriptConsoleCoreTest {
 
     @Test
     void readout_controls_are_only_shown_or_hidden_in_shared_and_local_code() throws IOException {
-        try (ScriptGameScenario scenario = new ScriptGameScenario(createGame(), ERROR_FUNCTION + """
-                                                                                                 var timer = display.console.getControl(ConsoleControl.GameTimer);
-                                                                                                 var apm = display.console.getControl(ConsoleControl.Apm);
-                                                                                                 var messages = display.console.getControl(ConsoleControl.Messages);
-                                                                                                 timer.setVisible(false);
-                                                                                                 messages.setVisible(false);
-                                                                                                 log.info(ConsoleControl.getCount(), ConsoleControl.GameTimer.getId(), ConsoleControl.Apm.getId(), ConsoleControl.Messages.getId(),
-                                                                                                          timer.isVisible(), apm.isVisible(), messages.isVisible(), core.console.isDialogVisible(7));
-                                                                                                 log.info(error(function () { timer.setPosition(1, 2); }), error(function () { apm.setChildVisible(1, false); }),
-                                                                                                          error(function () { messages.setAnchor(ConsoleAnchor.Right); }), error(function () { core.console.isDialogVisible(11); }));
-                                                                                                 function onLocalFrame(frame) {
-                                                                                                     apm.setVisible(false);
-                                                                                                     messages.setVisible(true);
-                                                                                                     timer.setVisible(true);
-                                                                                                     log.info(timer.isVisible(), apm.isVisible(), messages.isVisible(), error(function () { apm.getRectangle(); }));
-                                                                                                 }
-                                                                                                 """)) {
+        try (ScriptGameScenario scenario = new ScriptGameScenario(ScriptGameScenario.ERROR_FUNCTION + """
+                                                                                                      var timer = display.console.getControl(ConsoleControl.GameTimer);
+                                                                                                      var apm = display.console.getControl(ConsoleControl.Apm);
+                                                                                                      var messages = display.console.getControl(ConsoleControl.Messages);
+                                                                                                      timer.setVisible(false);
+                                                                                                      messages.setVisible(false);
+                                                                                                      log.info(ConsoleControl.getCount(), ConsoleControl.GameTimer.getId(), ConsoleControl.Apm.getId(), ConsoleControl.Messages.getId(),
+                                                                                                               timer.isVisible(), apm.isVisible(), messages.isVisible(), core.console.isDialogVisible(7));
+                                                                                                      log.info(error(function () { timer.setPosition(1, 2); }), error(function () { apm.setChildVisible(1, false); }),
+                                                                                                               error(function () { messages.setAnchor(ConsoleAnchor.Right); }), error(function () { core.console.isDialogVisible(11); }));
+                                                                                                      function onLocalFrame(frame) {
+                                                                                                          apm.setVisible(false);
+                                                                                                          messages.setVisible(true);
+                                                                                                          timer.setVisible(true);
+                                                                                                          log.info(timer.isVisible(), apm.isVisible(), messages.isVisible(), error(function () { apm.getRectangle(); }));
+                                                                                                      }
+                                                                                                      """)) {
             scenario.getScript().start();
 
             ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();
@@ -212,27 +194,27 @@ final class ScriptConsoleCoreTest {
 
     @Test
     void the_art_control_is_only_shown_or_hidden_and_the_console_visibility_writes_every_part() throws IOException {
-        try (ScriptGameScenario scenario = new ScriptGameScenario(createGame(), ERROR_FUNCTION + """
-                                                                                                 var art = display.console.getControl(ConsoleControl.Art);
-                                                                                                 var minimap = display.console.getControl(ConsoleControl.Minimap);
-                                                                                                 var textBox = display.console.getControl(ConsoleControl.TextBox);
-                                                                                                 var messages = display.console.getControl(ConsoleControl.Messages);
-                                                                                                 art.setVisible(false);
-                                                                                                 log.info(ConsoleControl.Art.getId(), art.isVisible(), core.console.isDialogVisible(10), display.console.isVisible());
-                                                                                                 log.info(error(function () { art.setPosition(1, 2); }), error(function () { art.setAnchor(ConsoleAnchor.Right); }),
-                                                                                                          error(function () { art.setChildVisible(1, false); }));
-                                                                                                 display.console.setVisible(false);
-                                                                                                 log.info(display.console.isVisible(), art.isVisible(), minimap.isVisible());
-                                                                                                 minimap.setVisible(true);
-                                                                                                 log.info(display.console.isVisible());
-                                                                                                 textBox.setVisible(true);
-                                                                                                 messages.setVisible(true);
-                                                                                                 log.info(textBox.isVisible(), messages.isVisible());
-                                                                                                 function onLocalFrame(frame) {
-                                                                                                     display.console.setVisible(true);
-                                                                                                     log.info(display.console.isVisible(), art.isVisible());
-                                                                                                 }
-                                                                                                 """)) {
+        try (ScriptGameScenario scenario = new ScriptGameScenario(ScriptGameScenario.ERROR_FUNCTION + """
+                                                                                                      var art = display.console.getControl(ConsoleControl.Art);
+                                                                                                      var minimap = display.console.getControl(ConsoleControl.Minimap);
+                                                                                                      var textBox = display.console.getControl(ConsoleControl.TextBox);
+                                                                                                      var messages = display.console.getControl(ConsoleControl.Messages);
+                                                                                                      art.setVisible(false);
+                                                                                                      log.info(ConsoleControl.Art.getId(), art.isVisible(), core.console.isDialogVisible(10), display.console.isVisible());
+                                                                                                      log.info(error(function () { art.setPosition(1, 2); }), error(function () { art.setAnchor(ConsoleAnchor.Right); }),
+                                                                                                               error(function () { art.setChildVisible(1, false); }));
+                                                                                                      display.console.setVisible(false);
+                                                                                                      log.info(display.console.isVisible(), art.isVisible(), minimap.isVisible());
+                                                                                                      minimap.setVisible(true);
+                                                                                                      log.info(display.console.isVisible());
+                                                                                                      textBox.setVisible(true);
+                                                                                                      messages.setVisible(true);
+                                                                                                      log.info(textBox.isVisible(), messages.isVisible());
+                                                                                                      function onLocalFrame(frame) {
+                                                                                                          display.console.setVisible(true);
+                                                                                                          log.info(display.console.isVisible(), art.isVisible());
+                                                                                                      }
+                                                                                                      """)) {
             scenario.getScript().start();
 
             ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();
@@ -259,28 +241,28 @@ final class ScriptConsoleCoreTest {
 
     @Test
     void anchors_and_the_minimap_size_reach_the_placement_and_local_code_reads_the_drawn_rectangles() throws IOException {
-        Game game = createGame();
+        Game game = TestGameUtils.createGame();
 
-        try (ScriptGameScenario scenario = new ScriptGameScenario(game, ERROR_FUNCTION + """
-                                                                                         var minimap = display.console.getControl(ConsoleControl.Minimap);
-                                                                                         minimap.setAnchor(ConsoleAnchor.Right);
-                                                                                         display.console.setMinimapSize(192);
-                                                                                         log.info(display.console.getMinimapSize(), ConsoleAnchor.Right.getId(), error(function () { display.console.setMinimapSize(0); }),
-                                                                                                  error(function () { display.console.setMinimapSize(481); }), error(function () { core.console.setDialogAnchor(4, 3); }),
-                                                                                                  error(function () { minimap.setAnchor(2); }), error(function () { minimap.getRectangle(); }),
-                                                                                                  error(function () { display.console.getMinimapRectangle(); }));
-                                                                                         log.info(ConsoleChild.MinimapArea, ConsoleChild.MinimapDiplomacy, ConsoleChild.CommandCardButton9, ConsoleChild.SelectionQueue1,
-                                                                                                  ConsoleChild.SelectionGroup12, ConsoleChild.ResourcesCounter6, ConsoleChild.TextBoxEdit, Object.isFrozen(ConsoleChild));
-                                                                                         function onLocalFrame(frame) {
-                                                                                             var rectangle = minimap.getRectangle();
-                                                                                             var area = minimap.getChildRectangle(1);
-                                                                                             var minimapArea = display.console.getMinimapRectangle();
-                                                                                             log.info(rectangle === null ? 'none' : rectangle.x + ' ' + rectangle.y + ' ' + rectangle.width + ' ' + rectangle.height + ' ' +
-                                                                                                                                    Object.isFrozen(rectangle),
-                                                                                                      area === null ? 'none' : area.x + ' ' + area.width, minimap.getChildRectangle(2),
-                                                                                                      minimapArea === null ? 'none' : minimapArea.y + ' ' + minimapArea.width);
-                                                                                         }
-                                                                                         """)) {
+        try (ScriptGameScenario scenario = new ScriptGameScenario(game, ScriptGameScenario.ERROR_FUNCTION + """
+                                                                                                            var minimap = display.console.getControl(ConsoleControl.Minimap);
+                                                                                                            minimap.setAnchor(ConsoleAnchor.Right);
+                                                                                                            display.console.setMinimapSize(192);
+                                                                                                            log.info(display.console.getMinimapSize(), ConsoleAnchor.Right.getId(), error(function () { display.console.setMinimapSize(0); }),
+                                                                                                                     error(function () { display.console.setMinimapSize(481); }), error(function () { core.console.setDialogAnchor(4, 3); }),
+                                                                                                                     error(function () { minimap.setAnchor(2); }), error(function () { minimap.getRectangle(); }),
+                                                                                                                     error(function () { display.console.getMinimapRectangle(); }));
+                                                                                                            log.info(ConsoleChild.MinimapArea, ConsoleChild.MinimapDiplomacy, ConsoleChild.CommandCardButton9, ConsoleChild.SelectionQueue1,
+                                                                                                                     ConsoleChild.SelectionGroup12, ConsoleChild.ResourcesCounter6, ConsoleChild.TextBoxEdit, Object.isFrozen(ConsoleChild));
+                                                                                                            function onLocalFrame(frame) {
+                                                                                                                var rectangle = minimap.getRectangle();
+                                                                                                                var area = minimap.getChildRectangle(1);
+                                                                                                                var minimapArea = display.console.getMinimapRectangle();
+                                                                                                                log.info(rectangle === null ? 'none' : rectangle.x + ' ' + rectangle.y + ' ' + rectangle.width + ' ' + rectangle.height + ' ' +
+                                                                                                                                                       Object.isFrozen(rectangle),
+                                                                                                                         area === null ? 'none' : area.x + ' ' + area.width, minimap.getChildRectangle(2),
+                                                                                                                         minimapArea === null ? 'none' : minimapArea.y + ' ' + minimapArea.width);
+                                                                                                            }
+                                                                                                            """)) {
             scenario.getScript().start();
 
             ConsoleSettings settings = scenario.getScript().getGame().getConsoleSettings();

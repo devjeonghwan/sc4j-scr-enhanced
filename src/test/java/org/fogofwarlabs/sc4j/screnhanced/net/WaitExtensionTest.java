@@ -20,8 +20,8 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Checks that {@link WaitExtension} shows the connection states and adds a Leave button without a hotkey to a taller waiting-for-players dialog
- * that only that button leaves the game from.
+ * Checks that {@link WaitExtension} shows the connection states and adds a Leave button without a hotkey to a taller waiting-for-players dialog,
+ * and that only that button leaves the game.
  */
 final class WaitExtensionTest {
     private static final @NotNull Locale ENGLISH = Locale.of("en", "US");

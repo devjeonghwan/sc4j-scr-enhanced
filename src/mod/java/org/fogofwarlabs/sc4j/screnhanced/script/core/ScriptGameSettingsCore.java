@@ -31,11 +31,6 @@ import java.util.function.ToIntFunction;
  * does nothing when the game options forbid cheats or, in a network game, when more than one human plays.
  */
 final class ScriptGameSettingsCore {
-    /**
-     * The largest value of a BYTE.
-     */
-    private static final int BYTE_MAXIMUM = 0xFF;
-
     private final @NotNull ScriptGame scriptGame;
 
     /**
@@ -71,13 +66,9 @@ final class ScriptGameSettingsCore {
 
             GameSpeed speed = this.requireSpeed();
             int index = ScriptCoreUtils.requireId("speed", call.getInt(0), speed.getTableSize());
-            long duration = ScriptCoreUtils.readLong(call, 1);
+            int duration = ScriptCoreUtils.readUnsigned(call, 1, "frame duration");
 
-            if (duration < 0) {
-                throw ScriptRefusalException.newRangeError("The frame duration {0} is negative.", duration);
-            }
-
-            speed.setTableDuration(index, (int) duration);
+            speed.setTableDuration(index, duration);
 
             return null;
         });
@@ -98,11 +89,7 @@ final class ScriptGameSettingsCore {
         namespace.defineFunction("setExpansion", 1, call -> {
             this.scriptGame.checkWritable();
 
-            int value = call.getInt(0);
-
-            if (value < 0 || value > BYTE_MAXIMUM) {
-                throw ScriptRefusalException.newRangeError("The expansion byte {0} is not from 0 to {1}.", value, BYTE_MAXIMUM);
-            }
+            int value = ScriptCoreUtils.requireId("expansion byte", call.getInt(0), ScriptCoreUtils.BYTE_MAXIMUM + 1);
 
             this.getExpansion().setValue(value);
 

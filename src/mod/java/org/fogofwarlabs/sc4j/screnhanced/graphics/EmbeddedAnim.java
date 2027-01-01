@@ -14,8 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.SequencedMap;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
 /**
@@ -71,7 +69,7 @@ final class EmbeddedAnim implements PreparedSheet {
             this.budget = budget;
 
             this.sizes = new LinkedHashMap<>();
-            this.size  = 0;
+            this.size  = 0L;
         }
 
         /**
@@ -94,13 +92,15 @@ final class EmbeddedAnim implements PreparedSheet {
         private void use(@NotNull EmbeddedAnim anim, long bytes) {
             Long previous = this.sizes.remove(anim);
 
-            this.size += bytes - (previous == null ? 0 : previous);
+            this.size += bytes - (previous == null ? 0L : previous);
+
             this.sizes.putLast(anim, bytes);
 
             while (this.size > this.budget && this.sizes.size() > 1) {
                 Map.Entry<EmbeddedAnim, Long> eldest = this.sizes.pollFirstEntry();
 
                 this.size -= eldest.getValue();
+
                 eldest.getKey().drop();
             }
         }
@@ -208,7 +208,7 @@ final class EmbeddedAnim implements PreparedSheet {
 
         this.cache = cache;
 
-        this.observedEnd = 0;
+        this.observedEnd = 0L;
         this.changed     = true;
 
         this.parsing    = null;
@@ -217,7 +217,9 @@ final class EmbeddedAnim implements PreparedSheet {
     }
 
     /**
-     * Finds the anim's sprite sheet: the sheet parsed last, reading and parsing the bytes again first if they were written since.
+     * Finds the sprite sheet prepared last, starting the preparation first if there is none or its source changed.
+     * <p>
+     * The preparation reads and parses the bytes, again after they were written.
      *
      * @return the sprite sheet, or {@code null} until one is ready or when the bytes are no anim
      * @throws IllegalStateException if the preparation starts and its work scope is closed
@@ -228,17 +230,14 @@ final class EmbeddedAnim implements PreparedSheet {
 
         if (current != null && current.isDone()) {
             this.parsing = null;
+            this.sheet   = current.state() == Future.State.SUCCESS ? current.resultNow() : null;
 
-            try {
-                this.sheet = current.get();
-                this.cache.use(this, this.parsedSize);
-            } catch (ExecutionException | CancellationException exception) {
-                this.sheet = null;
+            if (this.sheet == null) {
                 this.cache.remove(this);
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
             }
-        } else if (this.sheet != null) {
+        }
+
+        if (this.sheet != null) {
             this.cache.use(this, this.parsedSize);
         }
 
@@ -248,6 +247,7 @@ final class EmbeddedAnim implements PreparedSheet {
             if (data == null) {
                 this.changed = false;
                 this.sheet   = null;
+
                 this.cache.remove(this);
             } else {
                 this.parsing    = this.cache.submit(() -> parse(data));
@@ -324,7 +324,7 @@ final class EmbeddedAnim implements PreparedSheet {
     }
 
     /**
-     * Hears a write to the anim's bytes: the next use reads them again.
+     * Called for each write to the anim's bytes: the next use reads them again.
      *
      * @param address the aligned classic address
      * @param value   the written DWORD

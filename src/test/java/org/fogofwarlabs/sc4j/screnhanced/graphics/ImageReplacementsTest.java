@@ -7,9 +7,9 @@ import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImagePool;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpritePool;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -22,25 +22,24 @@ import java.util.Arrays;
  * its unit or image type.
  */
 final class ImageReplacementsTest {
-    private static final int MAP_TILE_SIZE = 4;
     private static final int UNIT_POOL_CAPACITY = 8;
     private static final int IMAGE_POOL_CAPACITY = 8;
+
     private static final int UNIT_INDEX = 3;
     private static final int OTHER_UNIT_INDEX = 4;
     private static final int SUBUNIT_INDEX = 5;
     private static final int GENERATION = 7;
+
     private static final int IMAGE_TYPE = 239;
     private static final int OTHER_IMAGE_TYPE = 240;
+    private static final int IMAGE_TYPE_COUNT = 1000;
+
     /**
      * The bytes before the GRP in the byte range test.
      */
     private static final int PREFIX_SIZE = 5;
-    /**
-     * The offset of the frame data address of frame {@code 1} in {@link ImageFileScenario#createGrp(int)}.
-     */
-    private static final int SECOND_FRAME_DATA_OFFSET = 18;
     private static final int OUTSIDE_ADDRESS = 1000;
-    private static final int IMAGE_TYPE_COUNT = 1000;
+
     private static final int PLAY_START = 10;
     private static final int FRAME_TIME = 3;
     private static final int DIRECTION = 3;
@@ -51,7 +50,7 @@ final class ImageReplacementsTest {
      * each: the units link the sprites of the game.
      */
     private static @NotNull Game createGame() {
-        Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
+        Game game = TestGameUtils.createGame();
 
         game.getUnitSystem().initializeUnitPool(UNIT_POOL_CAPACITY);
         game.getSpriteSystem().initializeSpritePool(UNIT_POOL_CAPACITY);
@@ -370,8 +369,8 @@ final class ImageReplacementsTest {
         byte[] zeros = new byte[ImageFileScenario.createGrp(0).length];
         byte[] outside = ImageFileScenario.createGrp(0);
 
-        outside[SECOND_FRAME_DATA_OFFSET]     = (byte) OUTSIDE_ADDRESS;
-        outside[SECOND_FRAME_DATA_OFFSET + 1] = (byte) (OUTSIDE_ADDRESS >>> Byte.SIZE);
+        outside[ImageFileScenario.GRP_SECOND_FRAME_DATA_OFFSET]     = (byte) OUTSIDE_ADDRESS;
+        outside[ImageFileScenario.GRP_SECOND_FRAME_DATA_OFFSET + 1] = (byte) (OUTSIDE_ADDRESS >>> Byte.SIZE);
 
         Assertions.assertThrows(IOException.class, () -> replacements.readGrp(zeros, 0, zeros.length, "zeros.grp"));
         Assertions.assertThrows(IOException.class, () -> replacements.readGrp(outside, 0, outside.length, "outside.grp"));
@@ -445,7 +444,7 @@ final class ImageReplacementsTest {
 
         SpriteImage recreated = addImage(images, unit, IMAGE_TYPE);
 
-        Assertions.assertSame(unitGraphics, replacements.findGraphics(recreated), "a new image of the unit takes the unit's graphics");
+        Assertions.assertSame(unitGraphics, replacements.findGraphics(recreated), "a new image of the unit has the unit's graphics");
 
         replacements.restoreUnitImage(unit, IMAGE_TYPE);
 

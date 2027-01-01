@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import java.io.IOException;
 
 /**
- * Writable plain memory of a classic structure: bytes that EUD reads and writes see as they are, with a count of the writes that changed them.
+ * Writable plain memory of a classic structure: EUD reads and writes access its bytes as they are, with a count of the writes that changed them.
  * <p>
  * The bytes are the block's part of the state snapshot of its address space ({@link ClassicStorageChanges}); the address space hashes them as the
  * bytes of a provided region, so the block adds nothing to the hash itself. A block that follows the machine ({@link #isMachineState()}) enters
@@ -200,6 +200,7 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     @Override
     public void readSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
         this.changes.readSnapshot(reader);
+
         this.changeCount++;
     }
 }

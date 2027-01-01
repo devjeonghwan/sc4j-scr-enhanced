@@ -46,14 +46,14 @@ import java.util.Map;
  * is known.
  * <p>
  * The camera lock: {@code setCameraInputEnabled(input, enabled)} lets a kind of the local player's camera input move the camera or blocks it,
- * and {@code isCameraInputEnabled(input)} tells which, by the ids of {@link ScrCameraInput} ({@code 0} the edge scroll, {@code 1} the key
+ * and {@code isCameraInputEnabled(input)} returns whether it may, by the ids of {@link ScrCameraInput} ({@code 0} the edge scroll, {@code 1} the key
  * scroll, {@code 2} the minimap, {@code 3} the camera hotkeys, {@code 4} the zoom). Every input starts enabled, and a blocked input stays
  * blocked after the script stops ({@link ScriptGame#isCameraInputBlocked}).
  * <p>
  * The pause switches: {@code setKeyInputWhilePaused(enabled)} lets key presses reach the local input hooks while the triggers pause the game
  * (the Pause Game action), {@code false} at the start ({@link ScriptGame#isKeyInputWhilePaused}); {@code setPointerRecentredAtResume(enabled)}
  * lets the pointer move to the middle of the game screen when the triggers resume the game or keeps it where it is, {@code true} at the start
- * ({@link ScriptGame#isPointerRecentredAtResume}). {@code isKeyInputWhilePaused()} and {@code isPointerRecentredAtResume()} tell which; both stay
+ * ({@link ScriptGame#isPointerRecentredAtResume}). {@code isKeyInputWhilePaused()} and {@code isPointerRecentredAtResume()} read them; both stay
  * as last set after the script stops.
  * <p>
  * {@code getInputEvents()} returns a new array of the records of the local inputs that reached the {@code localInput} entry point before the
@@ -128,6 +128,13 @@ final class ScriptLocalCore {
         return record;
     }
 
+    /**
+     * Reads the kind of camera input whose id the first argument holds.
+     */
+    private static @NotNull ScrCameraInput readCameraInput(@NotNull ScriptCall call) throws ScriptException {
+        return CAMERA_INPUTS[ScriptCoreUtils.requireId("camera input", call.getInt(0), CAMERA_INPUTS.length)];
+    }
+
 
     private final @NotNull ScriptGame scriptGame;
 
@@ -173,7 +180,7 @@ final class ScriptLocalCore {
     }
 
     /**
-     * Forgets every input.
+     * Removes every input.
      */
     void clear() {
         this.waitingInputs.clear();
@@ -492,13 +499,6 @@ final class ScriptLocalCore {
 
             return null;
         });
-    }
-
-    /**
-     * Reads the kind of camera input whose id the first argument holds.
-     */
-    private static @NotNull ScrCameraInput readCameraInput(@NotNull ScriptCall call) throws ScriptException {
-        return CAMERA_INPUTS[ScriptCoreUtils.requireId("camera input", call.getInt(0), CAMERA_INPUTS.length)];
     }
 
     private @NotNull ScrLocalClient getLocalClient() {

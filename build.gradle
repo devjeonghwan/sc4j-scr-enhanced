@@ -10,6 +10,7 @@ plugins {
 
 def modResources = file('src/mod/resources')
 def overlay = file('overlay')
+
 // The script runtime runs on the engine's script host, whose natives of this platform (the wasmtime library and the precompiled QuickJS build)
 // the mod plugin stages for run and the tests (prepareScriptNatives). An engine checkout builds them from the extracted wasmtime C API release
 // named by the Gradle property sc4j.wasmtime.dir or the environment variable SC4J_WASMTIME_DIR. The tests and the tools of the mod fail without

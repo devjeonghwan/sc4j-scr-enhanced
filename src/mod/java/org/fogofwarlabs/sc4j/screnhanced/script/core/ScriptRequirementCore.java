@@ -3,7 +3,6 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
-import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.production.ScrRequirementSystem;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
 import org.jetbrains.annotations.NotNull;
@@ -28,10 +27,6 @@ final class ScriptRequirementCore {
      * The number of requirement scripts.
      */
     private static final int SCRIPT_COUNT = ScrRequirementSystem.BUILD + 1;
-    /**
-     * The largest WORD value.
-     */
-    private static final int WORD_MAXIMUM = 0xFFFF;
 
     /**
      * Runs one native requirement test.
@@ -40,6 +35,7 @@ final class ScriptRequirementCore {
     private interface RequirementTest {
         int check(@NotNull ScrRequirementSystem requirements, @NotNull Unit unit, int id, int player);
     }
+
 
     private final @NotNull ScriptGame scriptGame;
     private final @NotNull ScriptUnitCore unitCore;
@@ -72,7 +68,7 @@ final class ScriptRequirementCore {
 
             int[] script = this.readScript(call);
             int position = ScriptCoreUtils.requireId("script position", call.getInt(1), script.length);
-            int word = ScriptCoreUtils.requireId("script word", call.getInt(2), WORD_MAXIMUM + 1);
+            int word = ScriptCoreUtils.requireId("script word", call.getInt(2), ScriptCoreUtils.WORD_MAXIMUM + 1);
 
             script[position] = word;
 
@@ -93,7 +89,7 @@ final class ScriptRequirementCore {
         namespace.defineFunction(name, 3, call -> {
             Unit unit = this.unitCore.readUnit(call, 0);
             int id = call.getInt(1);
-            int player = ScriptCoreUtils.requireId("player", call.getInt(2), PlayerTable.PLAYER_SLOTS);
+            int player = ScriptCoreUtils.readPlayerId(call, 2);
 
             return (double) test.check(this.scriptGame.getGame().getRequirements(), unit, id, player);
         });

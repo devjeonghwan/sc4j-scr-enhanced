@@ -36,8 +36,7 @@ import java.util.stream.IntStream;
  * {@code Flingy<entry>}.
  * <p>
  * {@code unitType} also has {@code isSightless(id)} and {@code setSightless(id, sightless)}, in shared code: whether units of the type reveal
- * no tile, also not to their owner, whatever their sight range; a sight range of {@code 0} still reveals the
- * tiles around a unit.
+ * no tile, also not to their owner, whatever their sight range; a sight range of {@code 0} still reveals the tiles around a unit.
  * <p>
  * {@code imageType} also has {@code getAnimImageType(id)}: the image type whose HD anim the image type draws, after the installed
  * {@code images.rel} ({@code UnitTerranControl} for {@code UnitTerranControl_2}); the image type itself for one with its own anim, for every
@@ -50,17 +49,8 @@ import java.util.stream.IntStream;
  * its damage overlay byte is read only.
  */
 final class ScriptTypeCore {
-    /**
-     * The largest value of a BYTE.
-     */
-    private static final int BYTE_MAXIMUM = 0xFF;
-
     private static final @NotNull String GRP_EXTENSION = ".grp";
     private static final @NotNull String GRP_PATH_SEPARATORS = "[/\\\\]";
-
-    private static final @NotNull String IMAGE_NAME_PREFIX = "Image";
-    private static final @NotNull String SPRITE_NAME_PREFIX = "Sprite";
-    private static final @NotNull String FLINGY_NAME_PREFIX = "Flingy";
 
     /**
      * The installed file of the image relations, which shares one HD anim among several image types.
@@ -111,13 +101,15 @@ final class ScriptTypeCore {
         List<String> spriteNames = new ArrayList<>(createSpriteNames(gameData, imageNames));
         List<String> flingyNames = new ArrayList<>(createFlingyNames(gameData, spriteNames));
         ScriptContentCore contentCore = new ScriptContentCore(scriptGame, graphicsCore, imageNames, spriteNames, flingyNames);
-
         ScriptNamespace unitTypes = defineNames(core.createNamespace("unitType"), "unit type",
                                                 createNames(ScrUnits.COUNT, ScrUnits::getIdentityName));
+
         defineNames(core.createNamespace("weaponType"), "weapon type", createNames(ScrWeapons.COUNT, ScrWeapons::getIdentityName));
+
         ScriptNamespace flingyTypes = defineNames(core.createNamespace("flingyType"), "flingy type", flingyNames);
         ScriptNamespace spriteTypes = defineNames(core.createNamespace("spriteType"), "sprite type", spriteNames);
         ScriptNamespace imageTypes = defineNames(core.createNamespace("imageType"), "image type", imageNames);
+
         defineNames(core.createNamespace("upgradeType"), "upgrade type", createNames(ScrUpgrades.COUNT, ScrUpgrades::getIdentityName));
         defineNames(core.createNamespace("techType"), "tech type", createNames(ScrTechs.COUNT, ScrTechs::getIdentityName));
         defineNames(core.createNamespace("orderType"), "order type", createNames(ScrOrders.COUNT, ScrOrders::getIdentityName));
@@ -181,7 +173,7 @@ final class ScriptTypeCore {
 
         for (int id = 0; id < ScrImages.COUNT; id++) {
             String path = paths[id];
-            String name = path == null ? IMAGE_NAME_PREFIX + id : toImageName(path);
+            String name = path == null ? ScriptContentCore.IMAGE_NAME_PREFIX + id : toImageName(path);
 
             if (gameData != null && path != null && pathCounts.get(path.toLowerCase(Locale.ROOT)) > 1) {
                 name += DRAW_FUNCTION_SUFFIXES.getOrDefault(gameData.getImageTypes().getDrawFunction(id), "");
@@ -204,9 +196,9 @@ final class ScriptTypeCore {
         String[] baseNames = new String[SpritesDat.SPRITE_COUNT];
 
         for (int id = 0; id < baseNames.length; id++) {
-            int image = gameData == null ? -1 : gameData.getSprites().get(SpritesDat.IMAGE, id);
+            int image = gameData == null ? ScriptCoreUtils.NO_ID : gameData.getSprites().get(SpritesDat.IMAGE, id);
 
-            baseNames[id] = image >= 0 && image < imageNames.size() ? imageNames.get(image) : SPRITE_NAME_PREFIX + id;
+            baseNames[id] = image >= 0 && image < imageNames.size() ? imageNames.get(image) : ScriptContentCore.SPRITE_NAME_PREFIX + id;
         }
 
         return toUniqueNames(baseNames);
@@ -223,9 +215,9 @@ final class ScriptTypeCore {
         String[] baseNames = new String[FlingyDat.FLINGY_COUNT];
 
         for (int id = 0; id < baseNames.length; id++) {
-            int sprite = gameData == null ? -1 : gameData.getFlingy().get(FlingyDat.SPRITE, id);
+            int sprite = gameData == null ? ScriptCoreUtils.NO_ID : gameData.getFlingy().get(FlingyDat.SPRITE, id);
 
-            baseNames[id] = sprite >= 0 && sprite < spriteNames.size() ? spriteNames.get(sprite) : FLINGY_NAME_PREFIX + id;
+            baseNames[id] = sprite >= 0 && sprite < spriteNames.size() ? spriteNames.get(sprite) : ScriptContentCore.FLINGY_NAME_PREFIX + id;
         }
 
         return toUniqueNames(baseNames);
@@ -274,14 +266,14 @@ final class ScriptTypeCore {
      */
     private static void defineSightless(@NotNull ScriptNamespace namespace, @NotNull ScriptGame scriptGame) {
         namespace.defineFunction("isSightless", 1, call -> {
-            int id = ScriptCoreUtils.requireId("unit type", call.getInt(0), ScrUnitIds.NONE);
+            int id = ScriptCoreUtils.readUnitType(call, 0);
 
             return scriptGame.getGame().requireGameData().getUnitTypes().isSightless(id);
         });
         namespace.defineFunction("setSightless", 2, call -> {
             scriptGame.checkWritable();
 
-            int id = ScriptCoreUtils.requireId("unit type", call.getInt(0), ScrUnitIds.NONE);
+            int id = ScriptCoreUtils.readUnitType(call, 0);
             boolean sightless = call.getBoolean(1);
 
             scriptGame.getGame().requireGameData().getUnitTypes().setSightless(id, sightless);
@@ -324,11 +316,7 @@ final class ScriptTypeCore {
             scriptGame.checkWritable();
 
             int id = ScriptCoreUtils.requireId("image type", call.getInt(0), ScrImages.COUNT);
-            int count = call.getInt(1);
-
-            if (count < 0 || count > BYTE_MAXIMUM) {
-                throw ScriptRefusalException.newRangeError("The damage overlay count {0} is not from 0 to {1}.", count, BYTE_MAXIMUM);
-            }
+            int count = ScriptCoreUtils.requireId("damage overlay count", call.getInt(1), ScriptCoreUtils.BYTE_MAXIMUM + 1);
 
             scriptGame.getGame().requireGameData().setImageDamageOverlayCount(id, count);
 
@@ -402,7 +390,7 @@ final class ScriptTypeCore {
         }
 
         if (name.isEmpty() || !Character.isLetter(name.charAt(0))) {
-            name.insert(0, IMAGE_NAME_PREFIX);
+            name.insert(0, ScriptContentCore.IMAGE_NAME_PREFIX);
         }
 
         return name.toString();

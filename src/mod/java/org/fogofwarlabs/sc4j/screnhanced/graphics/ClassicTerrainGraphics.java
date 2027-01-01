@@ -11,6 +11,7 @@ import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrTerrainPlugin;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
+import org.fogofwarlabs.sc4j.screnhanced.memory.ClassicMemory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -115,12 +116,6 @@ public final class ClassicTerrainGraphics implements ScrTerrainPlugin, SnapshotC
         }
     }
 
-    private static int readPointer(@NotNull ClassicMemoryView memory, int address) {
-        byte[] pointer = new byte[Integer.BYTES];
-
-        return memory.read(address, pointer, 0, pointer.length) == pointer.length ? LittleEndianUtils.readInt32(pointer, 0) : 0;
-    }
-
 
     private final @NotNull InstalledTileset installed;
     private final @NotNull Supplier<@Nullable TerrainReplacements> replacementSource;
@@ -194,8 +189,8 @@ public final class ClassicTerrainGraphics implements ScrTerrainPlugin, SnapshotC
      */
     @Override
     public void onAddressSpaceCreated(@NotNull ClassicMemoryView memory) {
-        this.minitileBase = readPointer(memory, MINITILE_POINTER);
-        this.megatileBase = readPointer(memory, MEGATILE_POINTER);
+        this.minitileBase = ClassicMemory.readPointer(memory, MINITILE_POINTER);
+        this.megatileBase = ClassicMemory.readPointer(memory, MEGATILE_POINTER);
 
         if (this.minitileBase != 0) {
             memory.observeWrites(this.minitileBase, MINITILE_BUFFER_SIZE, this::onMinitileWrite);
@@ -208,11 +203,11 @@ public final class ClassicTerrainGraphics implements ScrTerrainPlugin, SnapshotC
 
     /**
      * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}
-     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or changes
-     * only state that no other part's {@link #writeSnapshot}, {@link StateHashContributor#contributeStateHash} or
-     * getter reads, and writes the same values on any thread. It never runs while the game runs a tick or while the same part writes its state for
-     * another capture. A part made of other contributors answers for them too ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that
-     * answers {@code false} is written alone, after every part before it and before every part after it, as a single writer writes it.
+     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or changes only state that no other part's
+     * {@link #writeSnapshot}, {@link StateHashContributor#contributeStateHash} or getter reads, and writes the same values on any thread. It
+     * never runs while the game runs a tick or while the same part writes its state for another capture. A part made of other contributors
+     * answers for them too ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that answers {@code false} is written alone, after
+     * every part before it and before every part after it, as a single writer writes it.
      * <p>
      * Writing reads only this part's own state.
      *

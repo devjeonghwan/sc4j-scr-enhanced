@@ -12,6 +12,12 @@ import org.fogofwarlabs.sc4j.scr.net.lan.LanLobby;
  */
 public final class HumanSlotComputerExtension implements ScrSimulationExtension {
     /**
+     * Creates a {@link HumanSlotComputerExtension} instance.
+     */
+    public HumanSlotComputerExtension() {
+    }
+
+    /**
      * Returns whether a computer may take the player slots a Use Map Settings map leaves to humans: the single-player create screen offers
      * computers for the other slots of humans, and the host of a network lobby may give a computer such a slot. A computer there takes the slot's
      * map race, or the chosen race where the player chooses the race. The answer is the same each time. If no extension allows them, those slots

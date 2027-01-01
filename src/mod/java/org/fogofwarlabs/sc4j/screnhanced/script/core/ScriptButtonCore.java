@@ -50,14 +50,6 @@ import java.util.function.UnaryOperator;
  */
 final class ScriptButtonCore {
     /**
-     * The largest WORD value.
-     */
-    private static final int WORD_MAXIMUM = 0xFFFF;
-    /**
-     * The largest BYTE value.
-     */
-    private static final int BYTE_MAXIMUM = 0xFF;
-    /**
      * The first and last command card positions.
      */
     private static final int FIRST_POSITION = 1;
@@ -390,7 +382,7 @@ final class ScriptButtonCore {
         namespace.defineFunction("getConnectedSet", 1, call -> (double) this.getConnectedSet(readSet(call, 0)));
         namespace.defineFunction("setConnectedSet", 2, call -> {
             int set = readSet(call, 0);
-            int connected = readValue(call, 1, WORD_MAXIMUM);
+            int connected = readValue(call, 1, ScriptCoreUtils.WORD_MAXIMUM);
             HostButtonSets host = this.requireChangedTable();
 
             host.replace(set, host.getCount(set), host.getButtons(set), connected);
@@ -457,7 +449,7 @@ final class ScriptButtonCore {
                         button.getActionValue(), button.getEnabledString(), button.getDisabledString());
         });
         this.defineField(namespace, "Icon", HostButtonSets.Button::getIcon, (button, value) -> {
-            requireRange("icon", value, 0, WORD_MAXIMUM);
+            requireRange("icon", value, 0, ScriptCoreUtils.WORD_MAXIMUM);
 
             return copy(button, button.getPosition(), value, button.getCondition(), button.getConditionValue(), button.getAction(),
                         button.getActionValue(), button.getEnabledString(), button.getDisabledString());
@@ -469,7 +461,7 @@ final class ScriptButtonCore {
                         button.getActionValue(), button.getEnabledString(), button.getDisabledString());
         });
         this.defineField(namespace, "ConditionValue", HostButtonSets.Button::getConditionValue, (button, value) -> {
-            requireRange("condition value", value, 0, BYTE_MAXIMUM);
+            requireRange("condition value", value, 0, ScriptCoreUtils.BYTE_MAXIMUM);
 
             return copy(button, button.getPosition(), button.getIcon(), button.getCondition(), value, button.getAction(),
                         button.getActionValue(), button.getEnabledString(), button.getDisabledString());
@@ -481,19 +473,19 @@ final class ScriptButtonCore {
                         button.getActionValue(), button.getEnabledString(), button.getDisabledString());
         });
         this.defineField(namespace, "ActionValue", HostButtonSets.Button::getActionValue, (button, value) -> {
-            requireRange("action value", value, 0, WORD_MAXIMUM);
+            requireRange("action value", value, 0, ScriptCoreUtils.WORD_MAXIMUM);
 
             return copy(button, button.getPosition(), button.getIcon(), button.getCondition(), button.getConditionValue(), button.getAction(),
                         value, button.getEnabledString(), button.getDisabledString());
         });
         this.defineField(namespace, "EnabledString", HostButtonSets.Button::getEnabledString, (button, value) -> {
-            requireRange("string", value, 0, WORD_MAXIMUM);
+            requireRange("string", value, 0, ScriptCoreUtils.WORD_MAXIMUM);
 
             return copy(button, button.getPosition(), button.getIcon(), button.getCondition(), button.getConditionValue(), button.getAction(),
                         button.getActionValue(), value, button.getDisabledString());
         });
         this.defineField(namespace, "DisabledString", HostButtonSets.Button::getDisabledString, (button, value) -> {
-            requireRange("string", value, 0, WORD_MAXIMUM);
+            requireRange("string", value, 0, ScriptCoreUtils.WORD_MAXIMUM);
 
             return copy(button, button.getPosition(), button.getIcon(), button.getCondition(), button.getConditionValue(), button.getAction(),
                         button.getActionValue(), button.getEnabledString(), value);
@@ -518,17 +510,18 @@ final class ScriptButtonCore {
             HostButtonSets.Button[] array = this.getArray(set);
             int index = ScriptCoreUtils.requireId("button index", call.getInt(1), array.length + 1);
             HostButtonSets.Button button = new HostButtonSets.Button(
-                    readRange(call, 2, "position", FIRST_POSITION, LAST_POSITION), readValue(call, 3, WORD_MAXIMUM),
+                    readRange(call, 2, "position", FIRST_POSITION, LAST_POSITION), readValue(call, 3, ScriptCoreUtils.WORD_MAXIMUM),
                     CONDITIONS[ScriptCoreUtils.requireId("condition", call.getInt(4), CONDITIONS.length)].getFunction().getNativeAddress(),
-                    readValue(call, 5, BYTE_MAXIMUM),
+                    readValue(call, 5, ScriptCoreUtils.BYTE_MAXIMUM),
                     ACTIONS[ScriptCoreUtils.requireId("action", call.getInt(6), ACTIONS.length)].getFunction().getNativeAddress(),
-                    readValue(call, 7, WORD_MAXIMUM),
-                    readValue(call, 8, WORD_MAXIMUM), readValue(call, 9, WORD_MAXIMUM)
+                    readValue(call, 7, ScriptCoreUtils.WORD_MAXIMUM),
+                    readValue(call, 8, ScriptCoreUtils.WORD_MAXIMUM), readValue(call, 9, ScriptCoreUtils.WORD_MAXIMUM)
             );
             HostButtonSets.Button[] changed = new HostButtonSets.Button[array.length + 1];
 
-            System.arraycopy(array, 0, changed, 0, index);
             changed[index] = button;
+
+            System.arraycopy(array, 0, changed, 0, index);
             System.arraycopy(array, index, changed, index + 1, array.length - index);
             this.replaceArray(array, changed);
 
@@ -581,6 +574,7 @@ final class ScriptButtonCore {
         HostButtonSets.Button[] changed = array.clone();
 
         changed[index] = changedButton;
+
         this.replaceArray(array, changed);
     }
 

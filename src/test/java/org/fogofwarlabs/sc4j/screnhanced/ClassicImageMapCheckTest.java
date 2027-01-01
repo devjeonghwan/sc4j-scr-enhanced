@@ -7,7 +7,6 @@ import org.fogofwarlabs.sc4j.scr.core.test.ExternalInput;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrImageAnimation;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugins;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrImagePlugin;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
@@ -48,10 +47,10 @@ final class ClassicImageMapCheckTest {
 
     private static final @NotNull String MAP_EXTENSION = ".chk";
     private static final @NotNull String PLAYER_NAME = "tester";
+
     private static final int SEED = 0x1234;
     private static final int FRAMES = 240;
-    private static final int HD_SCALE = 4;
-    private static final int HD2_SCALE = 2;
+
     /**
      * The time the check waits for the anims to be parsed after the run.
      */
@@ -77,7 +76,7 @@ final class ClassicImageMapCheckTest {
      *
      * @param gameData the installed game data
      * @param mapPath  the raw map
-     * @param asked    {@code true} to ask the plugins for every image's graphics every frame, {@code false} to replace them by plugins that give nothing
+     * @param asked    {@code true} to ask the plugins for every image's graphics every frame, {@code false} to replace them by plugins that return nothing
      * @return the run
      * @throws IOException if the map cannot be read
      */
@@ -91,8 +90,11 @@ final class ClassicImageMapCheckTest {
         List<Long> hashes = new ArrayList<>();
 
         if (!asked) {
-            Arrays.fill(plugins.getPlugins(), new ScrGamePlugin() {
-            });
+            ScrImagePlugin idlePlugin = new ScrImagePlugin() {
+            };
+
+            Arrays.fill(plugins.getPlugins(), idlePlugin);
+            Arrays.fill(imagePlugins, idlePlugin);
         }
 
         while (runtime.getGame().getCurrentFrame() < FRAMES) {
@@ -127,8 +129,8 @@ final class ClassicImageMapCheckTest {
                 ScrImageAnimation animation = plugin.findImageAnimation(image);
 
                 if (animation != null) {
-                    animation.findSheet(HD_SCALE);
-                    animation.findSheet(HD2_SCALE);
+                    animation.findSheet(ImageFileScenario.HD_SCALE);
+                    animation.findSheet(ImageFileScenario.HD2_SCALE);
                 }
             }
         }
@@ -162,7 +164,7 @@ final class ClassicImageMapCheckTest {
                 }
 
                 if (animation != null) {
-                    for (int scale : new int[]{HD_SCALE, HD2_SCALE}) {
+                    for (int scale : new int[]{ImageFileScenario.HD_SCALE, ImageFileScenario.HD2_SCALE}) {
                         SpriteSheet sheet = animation.findSheet(scale);
 
                         while (sheet == null && System.nanoTime() < deadline) {
@@ -181,6 +183,7 @@ final class ClassicImageMapCheckTest {
 
         return String.join("; ", found);
     }
+
 
     @Test
     void every_map_keeps_its_state_hash_while_its_images_draw_graphics_from_game_memory() throws IOException {

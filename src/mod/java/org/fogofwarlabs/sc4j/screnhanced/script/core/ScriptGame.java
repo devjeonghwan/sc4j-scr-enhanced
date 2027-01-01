@@ -23,6 +23,8 @@ import org.fogofwarlabs.sc4j.scr.game.map.ScrTerrainChanges;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
+import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
+import org.fogofwarlabs.sc4j.scr.game.terrain.TerrainContours;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
 import org.fogofwarlabs.sc4j.scr.game.trigger.TriggerModifiers;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
@@ -43,6 +45,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.IntPredicate;
 
 /**
  * Binds a map script to one SC:R {@link Game}: the {@code core} global, the lower API of the game, and the shared, local and
@@ -151,6 +154,7 @@ public final class ScriptGame {
         textCore.defineMessages(core.createNamespace("messages"));
         scriptGame.soundCore.define(core.createNamespace("sound"), graphicsCore);
         new ScriptButtonCore(scriptGame).define(core.createNamespace("buttons"));
+
         scriptGame.screenCore   = screenCore;
         scriptGame.graphicsCore = graphicsCore;
 
@@ -217,28 +221,30 @@ public final class ScriptGame {
     private boolean typeRegistration;
 
     /**
-     * Creates a {@link ScriptGame} instance without image replacements, screen pixels, unit stats, events, commands, registered texts and
-     * blocked camera input, without key input while the triggers pause the game, with the pointer recentered at their resume and the native fog
+     * Creates a {@link ScriptGame} instance without image replacements, screen pixels, events, commands, registered texts and blocked
+     * camera input, without key input while the triggers pause the game, with the pointer recentred at their resume and the native fog
      * level of explored tiles, neither read-only nor local.
      *
      * @param work the work scope that the image replacements prepare their sprite sheets in
      * @param game the game
      */
     private ScriptGame(@NotNull WorkScope work, @NotNull Game game) {
+        IntPredicate turning = imageTypeId -> {
+            GameData gameData = game.getGameData();
+
+            return gameData != null && gameData.getImageTypes().getGraphicTurns(imageTypeId) != 0;
+        };
+
         this.game = game;
 
         this.imageReplacements   = new ImageReplacements(work,
                                                          () -> game.getUnitSystem().getUnitPool(), () -> game.getSpriteSystem().getSpritePool(),
-                                                         game::getCurrentFrame, countImageTypes(game), imageTypeId -> {
-            GameData gameData = game.getGameData();
-
-            return gameData != null && gameData.getImageTypes().getGraphicTurns(imageTypeId) != 0;
-        });
+                                                         game::getCurrentFrame, countImageTypes(game), turning);
         this.terrainReplacements = new TerrainReplacements();
         this.consoleSettings     = new ConsoleSettings();
         this.screenPixels        = new ScreenPixels(ClassicMemory.SCREEN_WIDTH, ClassicMemory.SCREEN_HEIGHT);
         this.unitStats           = game.getEngineGame().getSystem(ScriptUnitStats.KEY);
-        this.unitGenerations     = new ScriptUnitGenerations(game);
+        this.unitGenerations     = game.getEngineGame().getSystem(ScriptUnitGenerations.KEY);
         this.terrainChanges      = new ScrTerrainChanges(game);
 
         this.eventCore    = new ScriptEventCore(this);
@@ -375,7 +381,7 @@ public final class ScriptGame {
      * @return the registration of the image, sprite and flingy types
      * @throws IllegalStateException if the type functions are not defined yet
      */
-    @NotNull ScriptContentCore getContentCore() {
+    @NotNull ScriptContentCore requireContentCore() {
         ScriptContentCore content = this.contentCore;
 
         if (content == null) {
@@ -514,7 +520,7 @@ public final class ScriptGame {
     }
 
     /**
-     * Tells whether local code runs again after a restore of the game: the game's local action journal replays the local input or local frame
+     * Checks whether local code runs again after a restore of the game: the game's local action journal replays the local input or local frame
      * that ran it ({@link LocalActionJournal#isReplaying()}). Local code then rebuilds its own state as on the first run, but its effects outside
      * the script are held back: it submits no script command, moves no screen, sends no pause request and changes no button set.
      *
@@ -545,6 +551,34 @@ public final class ScriptGame {
      */
     @NotNull UnitPool getUnitPool() {
         return this.game.getUnitSystem().requireUnitPool();
+    }
+
+    /**
+     * @return the map of the game
+     * @throws ScriptRefusalException if the map has no tile flags
+     */
+    @NotNull GameMap requireTileFlags() {
+        GameMap map = this.game.getMap();
+
+        if (!map.hasTileFlags()) {
+            throw ScriptRefusalException.newTypeError("The map has no tile flags.");
+        }
+
+        return map;
+    }
+
+    /**
+     * @return the terrain contours the game has now
+     * @throws ScriptRefusalException if the game has no pathing regions
+     */
+    @NotNull TerrainContours requireTerrainContours() {
+        TerrainContours contours = this.game.getPathSystem().getTerrainContours();
+
+        if (contours == null) {
+            throw ScriptRefusalException.newTypeError("The game has no pathing regions.");
+        }
+
+        return contours;
     }
 
     /**
@@ -1120,7 +1154,7 @@ public final class ScriptGame {
     }
 
     /**
-     * Forgets the waiting events, script commands and local inputs.
+     * Removes the waiting events, script commands and local inputs.
      */
     public void clear() {
         this.eventCore.clear();

@@ -42,11 +42,6 @@ final class LiveScriptGameScenario implements AutoCloseable {
      */
     private static final int START_FRAMES = 8;
 
-    private final @NotNull LiveGame live;
-    private final @NotNull ReplayRuntime gameRuntime;
-
-    private final @NotNull ScriptGameScenario script;
-
     /**
      * Starts a melee game and the script on it.
      *
@@ -88,10 +83,31 @@ final class LiveScriptGameScenario implements AutoCloseable {
         return new LiveScriptGameScenario(gameData, map, setup, mainSource, ScriptResources.EMPTY);
     }
 
+    /**
+     * Runs a script in a melee game for a number of frames after its start.
+     *
+     * @param gameData   the installed game data
+     * @param mainSource the text of the main script
+     * @param frameCount the number of frames
+     * @return the state hash of the game at the end
+     */
+    static long computeStateHash(@NotNull GameData gameData, @NotNull String mainSource, int frameCount) throws IOException {
+        try (LiveScriptGameScenario scenario = startMelee(gameData, mainSource)) {
+            scenario.stepFrames(frameCount);
+
+            return scenario.getGame().getEngineGame().computeStateHash();
+        }
+    }
+
     private static @NotNull Path getMap() {
         return ExternalInput.INSTALLATION.getPath().resolve(MAP_PATH);
     }
 
+
+    private final @NotNull LiveGame live;
+    private final @NotNull ReplayRuntime gameRuntime;
+
+    private final @NotNull ScriptGameScenario script;
 
     /**
      * Creates a {@link LiveScriptGameScenario} instance that starts the game, runs its first frames, starts the script and runs its first frame.
@@ -157,6 +173,17 @@ final class LiveScriptGameScenario implements AutoCloseable {
             this.script.getScript().runFrame(frame);
             this.script.getScript().applyTerrainChanges();
         });
+    }
+
+    /**
+     * Runs a number of game frames, each with the script's frame.
+     *
+     * @param count the number of frames
+     */
+    void stepFrames(int count) {
+        for (int frame = 0; frame < count; frame++) {
+            this.stepFrame();
+        }
     }
 
     /**

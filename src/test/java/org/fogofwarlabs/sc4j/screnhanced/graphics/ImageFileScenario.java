@@ -11,7 +11,6 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -52,6 +51,12 @@ public final class ImageFileScenario {
      * The name of the anim layer {@link #createAnim(int)} has.
      */
     static final @NotNull String DIFFUSE_LAYER_NAME = "diffuse";
+
+    /**
+     * The offsets of the frame data addresses in {@link #createGrp(int)}.
+     */
+    static final int GRP_FIRST_FRAME_DATA_OFFSET = 10;
+    static final int GRP_SECOND_FRAME_DATA_OFFSET = 18;
 
     private static final int GRP_SIZE = 44;
     /**
@@ -99,13 +104,7 @@ public final class ImageFileScenario {
         anim.putInt(ANIM_TEXTURE).putInt(DDS_SIZE).putShort((short) ANIM_FRAME_SIZE).putShort((short) ANIM_FRAME_SIZE);
         anim.putShort((short) 0).putShort((short) 0).putShort((short) 6).putShort((short) 6);
         anim.putShort((short) ANIM_FRAME_SIZE).putShort((short) ANIM_FRAME_SIZE).putInt(1);
-        anim.putInt(0x20534444).putInt(124).putInt(0).putInt(ANIM_FRAME_SIZE).putInt(ANIM_FRAME_SIZE);
-        anim.position(ANIM_TEXTURE + 28);
-        anim.putInt(1);
-        anim.position(ANIM_TEXTURE + 80);
-        anim.putInt(4).putInt(0x31545844);
-        anim.position(ANIM_TEXTURE + 128);
-        anim.putShort((short) 0xF800).putShort((short) 0x001F).putInt(0);
+        anim.put(createDds());
 
         return anim.array();
     }
@@ -148,18 +147,11 @@ public final class ImageFileScenario {
      */
     public static byte @NotNull [] createPng() {
         BufferedImage image = new BufferedImage(2, 1, BufferedImage.TYPE_INT_ARGB);
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         image.setRGB(0, 0, PNG_FIRST_COLOR);
         image.setRGB(1, 0, PNG_SECOND_COLOR);
 
-        try {
-            ImageIO.write(image, "png", output);
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
-
-        return output.toByteArray();
+        return writePng(image);
     }
 
     /**
@@ -172,13 +164,24 @@ public final class ImageFileScenario {
      */
     public static byte @NotNull [] createPng(int width, int height, int color) {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 image.setRGB(x, y, color);
             }
         }
+
+        return writePng(image);
+    }
+
+    /**
+     * Writes an image as a PNG.
+     *
+     * @param image the image
+     * @return the PNG bytes
+     */
+    public static byte @NotNull [] writePng(@NotNull BufferedImage image) {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         try {
             ImageIO.write(image, "png", output);

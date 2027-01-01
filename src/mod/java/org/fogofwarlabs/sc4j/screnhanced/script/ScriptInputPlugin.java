@@ -178,9 +178,9 @@ public final class ScriptInputPlugin implements ScrInputPlugin, ScrTerrainPlugin
 
     /**
      * Finds the fog level the world view draws explored tiles that are not visible at, in place of the native level, half of the visible level
-     * ({@link GameContext#getVisibleFogLevel()}): {@code 0} draws them black as unexplored tiles, and the
-     * visible level draws them as visible tiles. Only the world view changes: the tile flags, the vision, the minimap and the game state stay the
-     * same. The client reads the level each drawn frame.
+     * ({@link GameContext#getVisibleFogLevel()}): {@code 0} draws them black as unexplored tiles, and the visible level draws them as
+     * visible tiles. Only the world view changes: the tile flags, the vision, the minimap and the game state stay the same. The client reads the
+     * level each drawn frame.
      * <p>
      * The level is the explored brightness of {@code game.vision.setExploredBrightness}.
      *
@@ -246,10 +246,10 @@ public final class ScriptInputPlugin implements ScrInputPlugin, ScrTerrainPlugin
     }
 
     /**
-     * Finds the sound file a played game sound plays instead of its sound table entry
-     * ({@link UnitSounds}): a WAVE or Ogg Vorbis file on the map sound channels, at the volume of
-     * its position. The sound ids from {@value org.fogofwarlabs.sc4j.scr.data.format.dat.SfxdataDat#SOUND_COUNT} up have no table entry and are
-     * free for plugins; they fade to silence outside the screen. The same array is returned while the sound is unchanged.
+     * Finds the sound file a played game sound plays instead of its sound table entry ({@link UnitSounds}): a WAVE or Ogg Vorbis file on the map
+     * sound channels, at the volume of its position. The sound ids from
+     * {@value org.fogofwarlabs.sc4j.scr.data.format.dat.SfxdataDat#SOUND_COUNT} up have no table entry and are free for plugins; they fade to
+     * silence outside the screen. The same array is returned while the sound is unchanged.
      * <p>
      * The file is the sound file of {@code core.sound.playResourceAt} whose sound id the game sound plays.
      *

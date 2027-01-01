@@ -25,6 +25,12 @@ public final class ClassicConsoleExtension implements ScrGameExtension {
 
 
     /**
+     * Creates a {@link ClassicConsoleExtension} instance.
+     */
+    public ClassicConsoleExtension() {
+    }
+
+    /**
      * Creates the extension's plugin of a game, once, when the game is created; the plugin lives as long as the game, so every new game, live,
      * replay or loaded saved game, starts with a new plugin. The simulation plugins of the game exist ({@link Game#findSimulationPlugin}).
      *

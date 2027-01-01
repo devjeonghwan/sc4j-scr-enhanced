@@ -142,7 +142,7 @@ final class ScriptSimulationPluginTest {
     private static final int TERRAIN_SWITCH = 3;
 
     /**
-     * The switch the save hook test script sets when it hears a save.
+     * The switch the save hook test script sets when it receives the save event.
      */
     private static final int SAVE_SWITCH = 4;
 
@@ -212,7 +212,7 @@ final class ScriptSimulationPluginTest {
 
     /**
      * The script of the replay test of a loaded game: it sums drawn numbers every frame, sets a switch from the sum, and prints the sum and the
-     * frame of each save it hears. After a save it adds larger steps and sets a switch ({@link #SAVE_SWITCH}).
+     * frame of each save event it receives. After a save it adds larger steps and sets a switch ({@link #SAVE_SWITCH}).
      */
     private static final @NotNull String SAVE_HOOK_SCRIPT = """
                                                             var total = 0;
@@ -406,6 +406,7 @@ final class ScriptSimulationPluginTest {
 
         return switches.toString();
     }
+
 
     private final @NotNull List<Game> openGames;
 
@@ -637,8 +638,8 @@ final class ScriptSimulationPluginTest {
     }
 
     @Test
-    void replace_unit_takes_frame_sets_and_hides_the_shadow_and_the_remains(@NotNull InstallationTestResources resources,
-                                                                            @TempDir @NotNull Path folder) throws IOException {
+    void replace_unit_uses_frame_sets_and_hides_the_shadow_and_the_remains(@NotNull InstallationTestResources resources,
+                                                                           @TempDir @NotNull Path folder) throws IOException {
         try (ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, SPAWN_SCRIPT + """
                                                                                                                                withoutZergling = true;
                                                                                                                                var sheet = game.map.resources.getSheet('art/pixels.png', {frameWidth: 1, frameHeight: 1});
@@ -714,7 +715,7 @@ final class ScriptSimulationPluginTest {
 
         Assertions.assertEquals(expected, prints.get(0), "the shared handler of the first peer");
         Assertions.assertEquals(expected, prints.get(1), "the shared handler of the second peer");
-        Assertions.assertEquals(0, scenario.getSyncMismatches());
+        Assertions.assertEquals(0, scenario.getDesyncCount());
     }
 
     @Test
@@ -1064,6 +1065,7 @@ final class ScriptSimulationPluginTest {
             ScriptInputPlugin plugin = findInputPlugin(scenario.getGame());
 
             scenario.getGame().getInterfaceLink().getLocalView().setView(640, 320, 100, 50);
+
             Assertions.assertTrue(plugin.onKeyInput(new ScrKeyInput(KEY_Q, true, ScrInputModifiers.SHIFT)));
             Assertions.assertFalse(plugin.onKeyInput(new ScrKeyInput(KEY_W, true, 0)));
             Assertions.assertTrue(plugin.onChatInput("!go"));
@@ -1297,7 +1299,10 @@ final class ScriptSimulationPluginTest {
     void a_single_player_game_runs_the_debug_build_while_the_devtools_console_runs(@NotNull InstallationTestResources resources,
                                                                                    @TempDir @NotNull Path folder) throws IOException {
         try (ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, "var frames = 0;")) {
-            ScriptSimulationPlugin plugin = Objects.requireNonNull(ScriptMapGameScenario.findPlugin(scenario.getGame()));
+            ScriptSimulationPlugin plugin = ScriptMapGameScenario.findPlugin(scenario.getGame());
+
+            Assertions.assertNotNull(plugin);
+
             ScriptGameInspector gameInspector = plugin.getScript().getHost().getInspector();
             ScriptInspector inspector = new ScriptInspector(ScriptRunner.MOD_ID, TestWorkUtils.getScope());
 
@@ -1320,7 +1325,10 @@ final class ScriptSimulationPluginTest {
                                                                                    @TempDir @NotNull Path folder) throws IOException {
         try (ScriptMapGameScenario scenario = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, "var frames = 0;")) {
             Game game = scenario.getGame();
-            ScriptSimulationPlugin plugin = Objects.requireNonNull(ScriptMapGameScenario.findPlugin(game));
+            ScriptSimulationPlugin plugin = ScriptMapGameScenario.findPlugin(game);
+
+            Assertions.assertNotNull(plugin);
+
             ScriptGameInspector gameInspector = plugin.getScript().getHost().getInspector();
             ScriptInspector inspector = new ScriptInspector(ScriptRunner.MOD_ID, TestWorkUtils.getScope());
 
@@ -1328,14 +1336,17 @@ final class ScriptSimulationPluginTest {
             gameInspector.setInspector(inspector);
 
             try {
-                ScrTriggerContext triggers = Objects.requireNonNull(game.getTriggerContext());
+                ScrTriggerContext triggers = game.getTriggerContext();
+                PlayerTable players = game.getPlayerTable();
                 int[] controls = new int[ScrTriggerContext.CONTROL_COUNT];
+
+                Assertions.assertNotNull(triggers);
 
                 // Marks the trigger context as a multiplayer game from the start.
                 controls[ScrTriggerContext.CONTROL_MULTIPLAYER_SESSION] = 1;
                 controls[ScrTriggerContext.CONTROL_LOCAL_PLAYER]        = triggers.getLocalPlayer();
 
-                triggers.initializeEvaluation(game.getPlayerTable().requireUnitAccounting(), game.getPlayerTable().requirePlayerRelations(), controls);
+                triggers.initializeEvaluation(players.requireUnitAccounting(), players.requirePlayerRelations(), controls);
                 scenario.stepFrames(2);
 
                 Assertions.assertFalse(ScriptGameInspector.isInspectable(game));
@@ -1423,11 +1434,11 @@ final class ScriptSimulationPluginTest {
                 saved.stepFrames(1);
 
                 Assertions.assertTrue(saved.getPrints().contains("saved " + startFrame),
-                                      () -> "the saved game hears its save: " + saved.getPrints());
+                                      () -> "the saved game receives the event of its save: " + saved.getPrints());
                 Assertions.assertFalse(loaded.getPrints().contains("saved " + startFrame),
-                                       "the loaded game does not hear the save it came from");
+                                       "the loaded game does not receive the event of the save it came from");
                 Assertions.assertTrue(loaded.getPrints().contains("saved " + (startFrame + RESAVE_FRAME)),
-                                      () -> "a loaded game hears its save: " + loaded.getPrints());
+                                      () -> "a loaded game receives the event of its save: " + loaded.getPrints());
 
                 ReplayFile replay = ReplayFile.parse(loaded.writeReplay());
                 ReplayRuntime playback = RunningGameScenario.createRuntime(replay, resources.getGameData());
@@ -1448,7 +1459,7 @@ final class ScriptSimulationPluginTest {
                 ScrTriggerContext triggers = game.getTriggerContext();
 
                 Assertions.assertNotNull(triggers);
-                Assertions.assertTrue(triggers.isSwitchSet(SAVE_SWITCH), "the script of the replay hears the save");
+                Assertions.assertTrue(triggers.isSwitchSet(SAVE_SWITCH), "the script of the replay receives the save event");
             }
         }
     }
@@ -1478,7 +1489,7 @@ final class ScriptSimulationPluginTest {
 
                 Assertions.assertEquals(live.getGame().getCurrentFrame(), loaded.getGame().getCurrentFrame());
                 Assertions.assertEquals(live.getPrints().getLast(), loaded.getPrints().getLast(), "the loaded script continues the replayed script");
-                Assertions.assertTrue(live.getPrints().containsAll(loaded.getPrints()), "the script does not hear a save of its replay");
+                Assertions.assertTrue(live.getPrints().containsAll(loaded.getPrints()), "the script receives no event of a save of its replay");
             }
         }
     }
@@ -1486,7 +1497,8 @@ final class ScriptSimulationPluginTest {
     @Test
     void a_saved_script_game_restores_its_types_tables_graphics_and_generations(@NotNull InstallationTestResources resources,
                                                                                 @TempDir @NotNull Path folder) throws IOException {
-        Map<String, byte[]> files = Map.of("art/tree.png", ImageFileScenario.createPng(TREE_FRAME_WIDTH * TREE_FRAMES, TREE_FRAME_HEIGHT, OPAQUE_GREEN),
+        int treeWidth = TREE_FRAME_WIDTH * TREE_FRAMES;
+        Map<String, byte[]> files = Map.of("art/tree.png", ImageFileScenario.createPng(treeWidth, TREE_FRAME_HEIGHT, OPAQUE_GREEN),
                                            "art/bolt.png", ImageFileScenario.createPng(BOLT_SIZE, BOLT_SIZE, OPAQUE_GREEN),
                                            "tiles/wall.png", ImageFileScenario.createPng(TILE_PICTURE_SIDE, TILE_PICTURE_SIDE, OPAQUE_GREEN),
                                            "ui/console.png", ImageFileScenario.createPng());
@@ -1553,8 +1565,7 @@ final class ScriptSimulationPluginTest {
     }
 
     @Test
-    void a_loaded_script_game_shows_the_screen_pixels_of_the_saved_one(@NotNull InstallationTestResources resources,
-                                                                       @TempDir @NotNull Path folder) throws IOException {
+    void a_loaded_script_game_shows_the_screen_pixels_of_the_saved_one(@NotNull InstallationTestResources resources, @TempDir @NotNull Path folder) throws IOException {
         try (ScriptMapGameScenario saved = ScriptMapGameScenario.startMelee(resources.getGameData(), folder, SCREEN_PIXEL_SCRIPT)) {
             saved.stepFrames(SAVE_FRAMES);
             findInputPlugin(saved.getGame()).onFramePlayed(saved.getGame().getCurrentFrame());

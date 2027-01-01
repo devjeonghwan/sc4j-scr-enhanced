@@ -48,8 +48,7 @@ final class ControlledClientScenario implements AutoCloseable {
      */
     private static final int FRAME_LIMIT = 1500;
 
-    private static @NotNull ModHost openHost(@NotNull JarModSource source, @NotNull Path directory,
-                                             @NotNull List<@NotNull String> arguments) throws IOException, SettingValuesException, ModException {
+    private static @NotNull ModHost openHost(@NotNull JarModSource source, @NotNull Path directory, @NotNull List<@NotNull String> arguments) throws IOException, SettingValuesException, ModException {
         ModManifest manifest = source.getManifest();
         InstallLayout install = InstallLayout.of(directory.toAbsolutePath().normalize());
         PermissionStore permissions = new PermissionStore(install.getModLayout(manifest.getId()).getStorageDirectory(),

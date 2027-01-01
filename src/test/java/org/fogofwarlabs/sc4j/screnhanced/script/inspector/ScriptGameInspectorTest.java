@@ -5,9 +5,9 @@ import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerRelations;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.scr.game.test.PlayerProgressTestUtils;
 import org.fogofwarlabs.sc4j.scr.game.trigger.ScrTriggerContext;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -37,6 +37,7 @@ final class ScriptGameInspectorTest {
                                                            }
                                                        }
                                                        """;
+
     private static final @NotNull String UTIL_NAME = "util.js";
     private static final @NotNull String UTIL_SCRIPT = """
                                                        var secret = 42;
@@ -46,7 +47,6 @@ final class ScriptGameInspectorTest {
                                                        """;
 
     private static final long SMALL_STEP_LIMIT = 200_000L;
-    private static final int MAP_TILE_SIZE = 4;
 
     /**
      * The longest wait for the game thread of a held frame to end, in milliseconds.
@@ -74,7 +74,7 @@ final class ScriptGameInspectorTest {
      * Creates a game without game data, with a trigger context of a single-player or a multiplayer game, or without one.
      */
     private static @NotNull Game createGame(@NotNull String type) {
-        Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, 0, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
+        Game game = TestGameUtils.createGame();
 
         if (type.equals("unknown")) {
             return game;

@@ -1,9 +1,11 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
+import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.file.LocalFolder;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.engine.script.ScriptBudget;
 import org.fogofwarlabs.sc4j.engine.script.ScriptDebugger;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.*;
 import org.fogofwarlabs.sc4j.screnhanced.script.input.ScriptLocalInput;
 import org.jetbrains.annotations.NotNull;
@@ -26,6 +28,7 @@ import java.util.regex.Pattern;
  */
 final class MapScriptTest {
     private static final @NotNull String BLOCKED = "blocked";
+
     private static final int KEY_Q = 0x51;
     /**
      * The frames of the protected package test; the first package fails at frame 2.
@@ -102,7 +105,6 @@ final class MapScriptTest {
             return "function add(first, second) { return first + second; }\nfunction onFrame(size) { " + this.body + " }\n";
         }
     }
-
 
     /**
      * Replaces the share of each heavy call warning with {@value #SHARE_MASK} after checking that the share is above half of the limit and
@@ -429,10 +431,7 @@ final class MapScriptTest {
 
         try (MapScriptScenario scenario = new MapScriptScenario(scriptPackage, MapScriptScenario.SEED, 100_000)) {
             scenario.getScript().start();
-
-            for (int frame = 0; frame < 3; frame++) {
-                scenario.getScript().runFrame(frame);
-            }
+            scenario.runFrames(3);
 
             Assertions.assertEquals(List.of("ERROR main.js: onStart failed: TypeError: cannot read property 'x' of null (main.js:3)",
                                             "INFO main.js: frame 0", "INFO main.js: frame 1",
@@ -506,10 +505,7 @@ final class MapScriptTest {
 
         try (MapScriptScenario scenario = new MapScriptScenario(scriptPackage, MapScriptScenario.SEED, 100_000)) {
             scenario.getScript().start();
-
-            for (int frame = 0; frame < 5; frame++) {
-                scenario.getScript().runFrame(frame);
-            }
+            scenario.runFrames(5);
 
             Assertions.assertEquals(List.of("INFO main.js: main 0", "INFO other.js: other 0", "INFO main.js: main 1", "INFO other.js: other 1",
                                             "INFO main.js: main 2",
@@ -530,10 +526,7 @@ final class MapScriptTest {
 
         try (MapScriptScenario scenario = new MapScriptScenario(scriptPackage, MapScriptScenario.SEED, 100_000)) {
             scenario.getScript().start();
-
-            for (int frame = 0; frame < 200; frame++) {
-                scenario.getScript().runFrame(frame);
-            }
+            scenario.runFrames(200);
 
             Assertions.assertFalse(scenario.getScript().isStopped());
             Assertions.assertEquals(List.of(), scenario.getLines());
@@ -579,8 +572,7 @@ final class MapScriptTest {
             scenario.getScript().start();
 
             Assertions.assertTrue(scenario.getScript().isStopped());
-            Assertions.assertEquals(List.of("ERROR main.js: Loading reached the step limit; the script stopped."),
-                                    scenario.getLines());
+            Assertions.assertEquals(List.of("ERROR main.js: Loading reached the step limit; the script stopped."), scenario.getLines());
         }
     }
 
@@ -633,10 +625,7 @@ final class MapScriptTest {
 
         try (MapScriptScenario scenario = new MapScriptScenario(scriptPackage, MapScriptScenario.SEED, HEAVY_TEST_STEP_LIMIT)) {
             scenario.getScript().start();
-
-            for (int frame = 0; frame < 3; frame++) {
-                scenario.getScript().runFrame(frame);
-            }
+            scenario.runFrames(3);
 
             Assertions.assertEquals(List.of(), scenario.getLines());
         }
@@ -726,10 +715,7 @@ final class MapScriptTest {
 
         try (MapScriptScenario scenario = new MapScriptScenario(scriptPackage, MapScriptScenario.SEED, HEAVY_TEST_STEP_LIMIT)) {
             scenario.getScript().start();
-
-            for (int frame = 0; frame < 4; frame++) {
-                scenario.getScript().runFrame(frame);
-            }
+            scenario.runFrames(4);
 
             Assertions.assertEquals(List.of("WARN main.js: timer spawnWave used N% of the step limit.",
                                             "WARN main.js: timer scoreRound used N% of the step limit.",
@@ -809,13 +795,13 @@ final class MapScriptTest {
         List<String> lines = new ArrayList<>();
         ScriptLogOutput output = (level, moduleName, message) -> {
             if (level == LogLevel.INFO) {
-                throw new IllegalStateException("The log is closed.");
+                throw Exceptions.newIllegalStateException("The log is closed.");
             }
 
             lines.add(message);
         };
 
-        try (MapScript script = MapScript.create(TestScriptHostUtils.getHost(), scriptPackage, MapScriptScenario.createGame(), ScriptResources.EMPTY,
+        try (MapScript script = MapScript.create(TestScriptHostUtils.getHost(), scriptPackage, TestGameUtils.createGame(), ScriptResources.EMPTY,
                                                  MapScriptScenario.SEED, MapScript.STEP_LIMIT, output)) {
             script.start();
             script.runFrame(0);
@@ -1029,8 +1015,8 @@ final class MapScriptTest {
             scenario.getScript().runFrame(0);
 
             Assertions.assertFalse(scenario.getScript().isStopped());
-            Assertions.assertEquals(List.of("ERROR main.js: onStart failed: RangeError: Maximum call stack size exceeded (main.js:1)", "INFO main.js: frame 0"),
-                                    scenario.getLines());
+            Assertions.assertEquals(List.of("ERROR main.js: onStart failed: RangeError: Maximum call stack size exceeded (main.js:1)",
+                                            "INFO main.js: frame 0"), scenario.getLines());
         }
     }
 
@@ -1040,7 +1026,8 @@ final class MapScriptTest {
                                      "__sc4jLocalInput({}, 1)", "__sc4jResetCalls()");
 
         try (MapScriptScenario scenario = MapScriptScenario.start(createAttemptScript(calls))) {
-            Assertions.assertEquals(Collections.nCopies(calls.size(), BLOCKED + " TypeError"), scenario.getInfoMessages(), scenario.getLines()::toString);
+            Assertions.assertEquals(Collections.nCopies(calls.size(), BLOCKED + " TypeError"), scenario.getInfoMessages(),
+                                    scenario.getLines()::toString);
             Assertions.assertFalse(scenario.getScript().isStopped());
         }
     }
@@ -1157,10 +1144,7 @@ final class MapScriptTest {
 
         try (MapScriptScenario scenario = new MapScriptScenario(scriptPackage, MapScriptScenario.SEED, 100_000)) {
             scenario.getScript().start();
-
-            for (int frame = 0; frame < 4; frame++) {
-                scenario.getScript().runFrame(frame);
-            }
+            scenario.runFrames(4);
 
             Assertions.assertEquals(List.of("ERROR other.js: Timer failed: Error: deep (helper.js:2)",
                                             "ERROR other.js: Timer reached the step limit; the script stopped."), scenario.getLines());
@@ -1187,7 +1171,7 @@ final class MapScriptTest {
             Assertions.assertTrue(script.isStopped());
             Assertions.assertThrows(IllegalArgumentException.class,
                                     () -> MapScript.create(TestScriptHostUtils.getHost(),
-                                                           scriptPackage, MapScriptScenario.createGame(), ScriptResources.EMPTY,
+                                                           scriptPackage, TestGameUtils.createGame(), ScriptResources.EMPTY,
                                                            MapScriptScenario.SEED, 0, scenario));
         }
     }

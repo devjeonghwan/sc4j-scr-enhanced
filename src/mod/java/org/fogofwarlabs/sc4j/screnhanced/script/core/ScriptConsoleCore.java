@@ -18,14 +18,13 @@ import java.util.List;
  * {@code setVisible(visible)} (shows or hides every console part) and {@code isVisible()} (any part shown);
  * {@code setDialogVisible(part, visible)} and {@code isDialogVisible(part)} for the console parts: the dialogs of
  * {@link ScrConsolePlacement.Dialog} in order, then the readouts of {@link ScrConsolePlacement.Readout} in order, then the console art
- * ({@value #ART_PART});
- * {@code setDialogPosition(dialog, x, y)} (the top left in the classic {@code 640} by {@code 480} screen) and
+ * ({@value #ART_PART}); {@code setDialogPosition(dialog, x, y)} (the top left in the classic {@code 640} by {@code 480} screen) and
  * {@code setDialogAnchor(dialog, anchor)} (the interface edge the classic screen of the dialog's positions stands at, the order of
  * {@link ScrConsolePlacement.Anchor}: {@code 0} left, {@code 1} centered, {@code 2} right) for the dialogs of {@link ScrConsolePlacement.Dialog}
  * in order; {@code setMinimapSize(size)} and {@code getMinimapSize()} (the side of the drawn minimap area, {@code 1} to
  * {@value #MAXIMUM_MINIMAP_SIZE} interface units, {@value ScrConsolePlacement#MINIMAP_SIZE} installed);
  * {@code setControlVisible(dialog, control, visible)}, {@code setControlPosition(dialog, control, x, y)} (the top left in the classic screen)
- * and {@code restoreControl(dialog, control)} (forgets both; EUD memory drives the control again) for a control of a dialog by its
+ * and {@code restoreControl(dialog, control)} (removes both; EUD memory drives the control again) for a control of a dialog by its
  * ID in the dialog's definition, a signed WORD; {@code replaceImage(image, imageId)} (the console art files of
  * {@link ScrConsoleArt} in order; {@code -1} for the installed file) and {@code setResourceIcon(icon, imageId)} (the resource icon frames,
  * {@code 0} minerals, {@code 1} to {@code 3} gas and {@code 4} to {@code 6} supply of the Zerg, Terran and Protoss; {@code -1} for the icon of
@@ -51,6 +50,49 @@ final class ScriptConsoleCore {
      * The console part ID of the console art, after the dialogs and the readouts.
      */
     private static final int ART_PART = 10;
+
+    private static @NotNull List<Double> createRectangle(float @NotNull [] rectangle) {
+        List<Double> values = new ArrayList<>(rectangle.length);
+
+        for (float value : rectangle) {
+            values.add((double) value);
+        }
+
+        return values;
+    }
+
+    private static ScrConsolePlacement.@NotNull Dialog readDialog(@NotNull ScriptCall call) throws ScriptException {
+        return DIALOGS[ScriptCoreUtils.requireId("console dialog", call.getInt(0), DIALOGS.length)];
+    }
+
+    /**
+     * Reads the console part of the first argument: a dialog of {@link ScrConsolePlacement.Dialog} by its ordinal, a readout of
+     * {@link ScrConsolePlacement.Readout} by its ordinal after the dialogs, or the console art ({@value #ART_PART}).
+     *
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument names no console part
+     */
+    private static int readPart(@NotNull ScriptCall call) throws ScriptException {
+        return ScriptCoreUtils.requireId("console control", call.getInt(0), ART_PART + 1);
+    }
+
+    /**
+     * Reads the control ID of the second argument.
+     *
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is outside the signed WORD of a control ID
+     */
+    private static int readControl(@NotNull ScriptCall call) throws ScriptException {
+        int control = call.getInt(1);
+
+        if (control < Short.MIN_VALUE || control > Short.MAX_VALUE) {
+            throw ScriptRefusalException.newRangeError("The control ID {0} is not from {1} to {2}.",
+                                                       control, Short.MIN_VALUE, Short.MAX_VALUE);
+        }
+
+        return control;
+    }
+
 
     private final @NotNull ScriptGame scriptGame;
     private final @NotNull ConsoleSettings settings;
@@ -193,49 +235,7 @@ final class ScriptConsoleCore {
         });
     }
 
-    private static @NotNull List<Double> createRectangle(float @NotNull [] rectangle) {
-        List<Double> values = new ArrayList<>(rectangle.length);
-
-        for (float value : rectangle) {
-            values.add((double) value);
-        }
-
-        return values;
-    }
-
     private @NotNull LocalDisplay getLocalDisplay() {
         return this.scriptGame.getGame().getLocalClient().getLocalDisplay();
-    }
-
-    private static ScrConsolePlacement.@NotNull Dialog readDialog(@NotNull ScriptCall call) throws ScriptException {
-        return DIALOGS[ScriptCoreUtils.requireId("console dialog", call.getInt(0), DIALOGS.length)];
-    }
-
-    /**
-     * Reads the console part of the first argument: a dialog of {@link ScrConsolePlacement.Dialog} by its ordinal, a readout of
-     * {@link ScrConsolePlacement.Readout} by its ordinal after the dialogs, or the console art ({@value #ART_PART}).
-     *
-     * @throws ScriptException        if the argument is not an integer
-     * @throws ScriptRefusalException if the argument names no console part
-     */
-    private static int readPart(@NotNull ScriptCall call) throws ScriptException {
-        return ScriptCoreUtils.requireId("console control", call.getInt(0), ART_PART + 1);
-    }
-
-    /**
-     * Reads the control ID of the second argument.
-     *
-     * @throws ScriptException        if the argument is not an integer
-     * @throws ScriptRefusalException if the argument is outside the signed WORD of a control ID
-     */
-    private static int readControl(@NotNull ScriptCall call) throws ScriptException {
-        int control = call.getInt(1);
-
-        if (control < Short.MIN_VALUE || control > Short.MAX_VALUE) {
-            throw ScriptRefusalException.newRangeError("The control identifier {0} is not from {1} to {2}.",
-                                                       control, Short.MIN_VALUE, Short.MAX_VALUE);
-        }
-
-        return control;
     }
 }

@@ -30,7 +30,7 @@ final class ScriptUnitCoreTest {
     private static final int STATUS_FRAMES = 16;
 
     /**
-     * The units of a unit slot after which its five-bit generation has the same value again.
+     * The allocations of a unit slot after which its five-bit generation has the same value again.
      */
     private static final int GENERATION_COUNT = 32;
     /**
@@ -41,24 +41,6 @@ final class ScriptUnitCoreTest {
      * The maximum number of frames after which the slot of a killed unit is retired.
      */
     private static final int DEATH_FRAME_LIMIT = 8;
-
-    /**
-     * Runs a melee game with the given script for {@link #STATUS_FRAMES} frames.
-     *
-     * @param resources the installation resources
-     * @param source    the main script
-     * @return the state hash of the game at the end
-     */
-    private static long runUnitChanges(@NotNull InstallationTestResources resources, @NotNull String source) throws IOException {
-        try (LiveScriptGameScenario scenario = LiveScriptGameScenario.startMelee(resources.getGameData(), source)) {
-            for (int frame = 0; frame < STATUS_FRAMES; frame++) {
-                scenario.stepFrame();
-            }
-
-            return scenario.getGame().getEngineGame().computeStateHash();
-        }
-    }
-
 
     @Test
     void units_read_the_start_units_in_slot_order(@NotNull InstallationTestResources resources) throws IOException {
@@ -84,7 +66,7 @@ final class ScriptUnitCoreTest {
     }
 
     @Test
-    void units_show_hit_points_and_take_writes_through_the_trigger_routines(@NotNull InstallationTestResources resources) throws IOException {
+    void units_show_hit_points_and_write_them_through_the_trigger_routines(@NotNull InstallationTestResources resources) throws IOException {
         try (LiveScriptGameScenario scenario = LiveScriptGameScenario.startMelee(resources.getGameData(), """
                                                                                                           function onStart() {
                                                                                                               var human = game.players.getHumans()[0];
@@ -145,7 +127,8 @@ final class ScriptUnitCoreTest {
                                                                                                           }
                                                                                                           """)) {
             Assertions.assertEquals(List.of("true true true", "null null null"), scenario.getInfoMessages(), scenario.getLines()::toString);
-            Assertions.assertEquals(0, scenario.getGame().getInterfaceLink().getCommandErrorEvents().getCount(), "a failed creation shows no message");
+            Assertions.assertEquals(0, scenario.getGame().getInterfaceLink().getCommandErrorEvents().getCount(),
+                                    "a failed creation shows no message");
         }
     }
 
@@ -310,7 +293,7 @@ final class ScriptUnitCoreTest {
     }
 
     @Test
-    void apply_damage_takes_shields_armor_and_the_damage_type_as_a_weapon_hit(@NotNull InstallationTestResources resources) throws IOException {
+    void apply_damage_uses_shields_armor_and_the_damage_type_as_a_weapon_hit(@NotNull InstallationTestResources resources) throws IOException {
         try (LiveScriptGameScenario scenario = LiveScriptGameScenario.startMelee(resources.getGameData(), """
                                                                                                           var marine;
                                                                                                           function attempt(call) {
@@ -358,7 +341,7 @@ final class ScriptUnitCoreTest {
     }
 
     @Test
-    void status_timers_take_the_apply_and_end_routines_of_their_effects(@NotNull InstallationTestResources resources) throws IOException {
+    void status_timers_use_the_apply_and_end_routines_of_their_effects(@NotNull InstallationTestResources resources) throws IOException {
         try (LiveScriptGameScenario scenario = LiveScriptGameScenario.startMelee(resources.getGameData(), """
                                                                                                           var marine;
                                                                                                           var hp;
@@ -406,9 +389,7 @@ final class ScriptUnitCoreTest {
                                                                                                               }
                                                                                                           }
                                                                                                           """)) {
-            for (int frame = 0; frame < STATUS_FRAMES; frame++) {
-                scenario.stepFrame();
-            }
+            scenario.stepFrames(STATUS_FRAMES);
 
             Assertions.assertEquals(List.of("20 true 20 true",
                                             "0 true true",
@@ -468,9 +449,7 @@ final class ScriptUnitCoreTest {
                                                                                                               }
                                                                                                           }
                                                                                                           """)) {
-            for (int frame = 0; frame < DOODAD_FRAMES; frame++) {
-                scenario.stepFrame();
-            }
+            scenario.stepFrames(DOODAD_FRAMES);
 
             Assertions.assertEquals(List.of("40 0 7 3 true false 2 true 64 100 200",
                                             "false false null null null 0 0",
@@ -482,7 +461,7 @@ final class ScriptUnitCoreTest {
     }
 
     @Test
-    void units_take_the_doodad_resource_and_hangar_routines(@NotNull InstallationTestResources resources) throws IOException {
+    void units_use_the_doodad_resource_and_hangar_routines(@NotNull InstallationTestResources resources) throws IOException {
         try (LiveScriptGameScenario scenario = LiveScriptGameScenario.startMelee(resources.getGameData(), """
                                                                                                           var doodad;
                                                                                                           var frames = 0;
@@ -516,9 +495,7 @@ final class ScriptUnitCoreTest {
                                                                                                               }
                                                                                                           }
                                                                                                           """)) {
-            for (int frame = 0; frame < DOODAD_FRAMES; frame++) {
-                scenario.stepFrame();
-            }
+            scenario.stepFrames(DOODAD_FRAMES);
 
             Assertions.assertEquals(List.of("true true 1234 1234 false",
                                             "0 true 3 true 4 false",
@@ -649,9 +626,9 @@ final class ScriptUnitCoreTest {
                              game.units.findInRadius(commandCenter.getPosition(), 128);
                          }
                          """;
-        long first = runUnitChanges(resources, changes);
-        long second = runUnitChanges(resources, changes);
-        long unchanged = runUnitChanges(resources, "");
+        long first = LiveScriptGameScenario.computeStateHash(resources.getGameData(), changes, STATUS_FRAMES);
+        long second = LiveScriptGameScenario.computeStateHash(resources.getGameData(), changes, STATUS_FRAMES);
+        long unchanged = LiveScriptGameScenario.computeStateHash(resources.getGameData(), "", STATUS_FRAMES);
 
         Assertions.assertEquals(first, second);
         Assertions.assertNotEquals(first, unchanged);

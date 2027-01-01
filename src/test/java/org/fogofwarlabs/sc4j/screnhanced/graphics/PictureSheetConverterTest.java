@@ -92,9 +92,9 @@ final class PictureSheetConverterTest {
         Assertions.assertEquals(3, grp.getFrameCount());
         Assertions.assertEquals(FRAME_SIZE, grp.getWidth());
         Assertions.assertEquals(FRAME_SIZE, grp.getHeight());
-        Assertions.assertEquals(PictureSheetConverter.LAST_COLOR_INDEX, first[0] & BYTE_MASK, "red takes the nearest entry outside the reserved ones");
+        Assertions.assertEquals(PictureSheetConverter.LAST_COLOR_INDEX, first[0] & BYTE_MASK, "red is the nearest entry outside the reserved ones");
         Assertions.assertEquals(0, first[FRAME_SIZE - 1], "a transparent pixel is index 0");
-        Assertions.assertEquals(PictureSheetConverter.FIRST_TEAM_INDEX, second[0], "a bright team color pixel takes the first team index");
+        Assertions.assertEquals(PictureSheetConverter.FIRST_TEAM_INDEX, second[0], "a bright team color pixel is the first team index");
         Assertions.assertEquals(FRAME_SIZE / 2, grp.getFrameWidth(0), "the frame rectangle covers the opaque pixels");
     }
 

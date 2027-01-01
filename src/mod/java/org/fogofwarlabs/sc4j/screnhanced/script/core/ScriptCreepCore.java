@@ -1,11 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
-import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
-import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
-import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
-import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.game.creep.CreepField;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
@@ -48,9 +44,9 @@ final class ScriptCreepCore {
         namespace.defineFunction("fill", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int unitType = readUnitType(call);
-            int x = this.readMapX(call, 1);
-            int y = this.readMapY(call, 2);
+            int unitType = ScriptCoreUtils.readUnitType(call, 0);
+            int x = ScriptCoreUtils.readMapX(call, 1, this.getMap());
+            int y = ScriptCoreUtils.readMapY(call, 2, this.getMap());
 
             try {
                 this.requireCreepField().fillMoved(this.scriptGame.getGame(), unitType, x, y);
@@ -63,9 +59,9 @@ final class ScriptCreepCore {
         namespace.defineFunction("spread", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int unitType = readUnitType(call);
-            int x = this.readMapX(call, 1);
-            int y = this.readMapY(call, 2);
+            int unitType = ScriptCoreUtils.readUnitType(call, 0);
+            int x = ScriptCoreUtils.readMapX(call, 1, this.getMap());
+            int y = ScriptCoreUtils.readMapY(call, 2, this.getMap());
 
             try {
                 return (double) this.requireCreepField().spread(this.scriptGame.getGame(), unitType, x, y);
@@ -102,8 +98,8 @@ final class ScriptCreepCore {
         namespace.defineFunction("removeTile", 2, call -> {
             this.scriptGame.checkWritable();
 
-            int tileX = this.readTileX(call);
-            int tileY = this.readTileY(call);
+            int tileX = ScriptCoreUtils.readTileX(call, 0, this.getMap());
+            int tileY = ScriptCoreUtils.readTileY(call, 1, this.getMap());
 
             this.requireCreepField().removeTile(this.scriptGame.getGame(), tileX, tileY);
 
@@ -112,8 +108,8 @@ final class ScriptCreepCore {
         namespace.defineFunction("recede", 2, call -> {
             this.scriptGame.checkWritable();
 
-            int tileX = this.readTileX(call);
-            int tileY = this.readTileY(call);
+            int tileX = ScriptCoreUtils.readTileX(call, 0, this.getMap());
+            int tileY = ScriptCoreUtils.readTileY(call, 1, this.getMap());
             CreepField creep = this.requireCreepField();
 
             if (this.scriptGame.getGame().getCreepRecession() == null) {
@@ -122,26 +118,6 @@ final class ScriptCreepCore {
 
             return creep.recedeTile(this.scriptGame.getGame(), tileX, tileY);
         });
-    }
-
-    private static int readUnitType(@NotNull ScriptCall call) throws ScriptException {
-        return ScriptCoreUtils.requireId("unit type", call.getInt(0), ScrUnitIds.NONE);
-    }
-
-    private int readMapX(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("x", call.getInt(index), this.getMap().getWidth() * TerrainTileset.TILE_SIZE);
-    }
-
-    private int readMapY(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("y", call.getInt(index), this.getMap().getHeight() * TerrainTileset.TILE_SIZE);
-    }
-
-    private int readTileX(@NotNull ScriptCall call) throws ScriptException {
-        return ScriptCoreUtils.requireId("tile x", call.getInt(0), this.getMap().getWidth());
-    }
-
-    private int readTileY(@NotNull ScriptCall call) throws ScriptException {
-        return ScriptCoreUtils.requireId("tile y", call.getInt(1), this.getMap().getHeight());
     }
 
     private @NotNull GameMap getMap() {

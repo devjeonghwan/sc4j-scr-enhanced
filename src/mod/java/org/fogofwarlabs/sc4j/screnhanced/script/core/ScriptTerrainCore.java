@@ -1,23 +1,18 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
-import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.Picture;
 import org.fogofwarlabs.sc4j.engine.script.ScriptCall;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
-import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
 import org.fogofwarlabs.sc4j.scr.game.map.ScrTerrainChanges;
 import org.fogofwarlabs.sc4j.scr.game.movement.UnitGroupMovement;
-import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.fogofwarlabs.sc4j.scr.game.terrain.MapTileFlags;
-import org.fogofwarlabs.sc4j.scr.game.terrain.TerrainContours;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.TerrainReplacements;
 import org.jetbrains.annotations.NotNull;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -33,7 +28,7 @@ import java.util.Map;
  * {@code copyTiles(sourceLeft, sourceTop, width, height, targetLeft, targetTop)} and {@code setTiles(left, top, width, height, values)} queue the
  * changes of a rectangle of tiles in one call, {@code values} an array of values or of objects with a value {@code id}, row by row; a rectangle
  * that leaves the map throws a {@code RangeError}, and nothing is queued when a value names no tile. {@code getTileGroupCount()} is the
- * number of CV5 groups of the map's tileset and {@code isValidTile(value)} tells whether a value names a tile of it. The terrain a value gives
+ * number of CV5 groups of the map's tileset and {@code isValidTile(value)} returns whether a value names a tile of it. The terrain a value gives
  * a tile: {@code isTileWalkable(value)} (more than twelve of its sixteen mini-tiles are walkable), {@code isTilePartiallyWalkable(value)}
  * (some but not all are), {@code isTileBuildable(value)}, {@code hasTileCreep(value)}, {@code getTileElevation(value)} ({@code 0} low,
  * {@code 1} middle and {@code 2} high ground) and {@code isTileBlockingSight(value)} (a tile that blocks the sight of ground units at every
@@ -41,7 +36,7 @@ import java.util.Map;
  * <p>
  * The ground of the pathing regions, in map pixels: {@code findWalkablePosition(x, y, fromX, fromY, unitType)} is the position a move command
  * to {@code x, y} gives one ground unit of the type at {@code fromX, fromY}, as {@code [x, y]}: the position itself where the type stands, else
- * walkable ground nearby on the unit's side ({@link UnitGroupMovement#calculateUnitPosition}); {@code isReachable(fromX, fromY, x, y)} tells
+ * walkable ground nearby on the unit's side ({@link UnitGroupMovement#calculateUnitPosition}); {@code isReachable(fromX, fromY, x, y)} returns
  * whether both positions lie in one connected area of the ground, as the routines test it (an unwalkable position lies in an area of its own
  * blocked region). Both read the regions the game has now and throw a {@code TypeError} when the game has none; a position outside the map
  * throws a {@code RangeError}.
@@ -71,6 +66,41 @@ final class ScriptTerrainCore {
      */
     private static final @NotNull String TILE_ID_PROPERTY = "id";
 
+    /**
+     * Reads an array argument of tile values: numbers, or plain objects whose {@code id} is the value.
+     *
+     * @throws ScriptException        if the argument is no plain value
+     * @throws ScriptRefusalException if the argument is not an array or an element is neither an integer nor an object with an integer {@code id}
+     */
+    private static int @NotNull [] readTileValues(@NotNull ScriptCall call, int index) throws ScriptException {
+        Object argument = call.isUndefined(index) ? null : call.findPlainValue(index);
+
+        if (!(argument instanceof List<?> elements)) {
+            throw ScriptRefusalException.newTypeError("Argument {0} is not an array.", index + 1);
+        }
+
+        int[] values = new int[elements.size()];
+
+        for (int element = 0; element < values.length; element++) {
+            Object value = elements.get(element);
+
+            if (value instanceof Map<?, ?> tile) {
+                value = tile.get(TILE_ID_PROPERTY);
+            }
+
+            double number = value instanceof Number numeric ? numeric.doubleValue() : Double.NaN;
+
+            if (!ScriptCoreUtils.isInteger(number)) {
+                throw ScriptRefusalException.newTypeError("Element {0} of argument {1} is not a tile value.", element, index + 1);
+            }
+
+            values[element] = (int) number;
+        }
+
+        return values;
+    }
+
+
     private final @NotNull ScriptGame scriptGame;
     private final @NotNull ScriptGraphicsCore graphicsCore;
 
@@ -96,38 +126,18 @@ final class ScriptTerrainCore {
      */
     void define(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getTile", 2, call -> {
-            int tileX = this.readTileX(call, 0);
-            int tileY = this.readTileY(call, 1);
+            int tileX = ScriptCoreUtils.readTileX(call, 0, this.getMap());
+            int tileY = ScriptCoreUtils.readTileY(call, 1, this.getMap());
 
             return (double) this.scriptGame.getTerrainChanges().getTile(tileX, tileY);
         });
-        namespace.defineFunction("getTileFlags", 2, call -> {
-            int tileX = this.readTileX(call, 0);
-            int tileY = this.readTileY(call, 1);
-            GameMap map = this.scriptGame.getGame().getMap();
-
-            if (!map.hasTileFlags()) {
-                throw ScriptRefusalException.newTypeError("The map has no tile flags.");
-            }
-
-            return (double) Integer.toUnsignedLong(map.getTileFlags(tileX, tileY));
-        });
-        namespace.defineFunction("hasCreep", 2, call -> {
-            int tileX = this.readTileX(call, 0);
-            int tileY = this.readTileY(call, 1);
-            GameMap map = this.scriptGame.getGame().getMap();
-
-            if (!map.hasTileFlags()) {
-                throw ScriptRefusalException.newTypeError("The map has no tile flags.");
-            }
-
-            return (map.getTileFlags(tileX, tileY) & MapTileFlags.HAS_CREEP) != 0;
-        });
+        namespace.defineFunction("getTileFlags", 2, call -> (double) Integer.toUnsignedLong(this.readMapTileFlags(call)));
+        namespace.defineFunction("hasCreep", 2, call -> (this.readMapTileFlags(call) & MapTileFlags.HAS_CREEP) != 0);
         namespace.defineFunction("setTile", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int tileX = this.readTileX(call, 0);
-            int tileY = this.readTileY(call, 1);
+            int tileX = ScriptCoreUtils.readTileX(call, 0, this.getMap());
+            int tileY = ScriptCoreUtils.readTileY(call, 1, this.getMap());
             int value = this.readTile(call, 2);
 
             this.scriptGame.getTerrainChanges().setTile(tileX, tileY, value);
@@ -189,15 +199,15 @@ final class ScriptTerrainCore {
                 throw ScriptRefusalException.newRangeError(exception.getMessage());
             }
 
-            this.scriptGame.getTerrainReplacements().replaceTile(this.requireTileset().getMegatileId(value), picture, pixels, coverage);
+            this.scriptGame.getTerrainReplacements().replaceTile(this.rectangles.requireTileset().getMegatileId(value), picture, pixels, coverage);
 
             return null;
         });
-        namespace.defineFunction("getTileGroupCount", 0, call -> (double) this.requireTileset().getGroupCount());
+        namespace.defineFunction("getTileGroupCount", 0, call -> (double) this.rectangles.requireTileset().getGroupCount());
         namespace.defineFunction("isValidTile", 1, call -> {
             int value = call.getInt(0);
 
-            return this.requireTileset().hasTile(value);
+            return this.rectangles.requireTileset().hasTile(value);
         });
 
         namespace.defineFunction("isTileWalkable", 1, call -> (this.readFlags(call) & MapTileFlags.WALKABLE) != 0);
@@ -216,94 +226,26 @@ final class ScriptTerrainCore {
         namespace.defineFunction("isTileBlockingSight", 1, call -> (this.readFlags(call) & MapTileFlags.VERY_HIGH) != 0);
 
         namespace.defineFunction("findWalkablePosition", 5, call -> {
-            int x = this.readMapX(call, 0);
-            int y = this.readMapY(call, 1);
-            int fromX = this.readMapX(call, 2);
-            int fromY = this.readMapY(call, 3);
-            int unitType = ScriptCoreUtils.requireId("unit type", call.getInt(4), ScrUnitIds.NONE);
+            int x = ScriptCoreUtils.readMapX(call, 0, this.getMap());
+            int y = ScriptCoreUtils.readMapY(call, 1, this.getMap());
+            int fromX = ScriptCoreUtils.readMapX(call, 2, this.getMap());
+            int fromY = ScriptCoreUtils.readMapY(call, 3, this.getMap());
+            int unitType = ScriptCoreUtils.readUnitType(call, 4);
 
-            this.requireContours();
+            this.scriptGame.requireTerrainContours();
 
             int position = UnitGroupMovement.calculateUnitPosition(this.scriptGame.getGame(), unitType, fromX, fromY, x, y);
 
             return List.of(position & WORD_MASK, position >>> VERTICAL_SHIFT);
         });
         namespace.defineFunction("isReachable", 4, call -> {
-            int fromX = this.readMapX(call, 0);
-            int fromY = this.readMapY(call, 1);
-            int x = this.readMapX(call, 2);
-            int y = this.readMapY(call, 3);
+            int fromX = ScriptCoreUtils.readMapX(call, 0, this.getMap());
+            int fromY = ScriptCoreUtils.readMapY(call, 1, this.getMap());
+            int x = ScriptCoreUtils.readMapX(call, 2, this.getMap());
+            int y = ScriptCoreUtils.readMapY(call, 3, this.getMap());
 
-            return this.requireContours().getRegions().sharesComponent(fromX, fromY, x, y);
+            return this.scriptGame.requireTerrainContours().getRegions().sharesComponent(fromX, fromY, x, y);
         });
-    }
-
-    /**
-     * Reads an array argument of tile values: numbers, or plain objects whose {@code id} is the value.
-     *
-     * @throws ScriptException        if the argument is no plain value
-     * @throws ScriptRefusalException if the argument is not an array or an element is neither an integer nor an object with an integer {@code id}
-     */
-    private static int @NotNull [] readTileValues(@NotNull ScriptCall call, int index) throws ScriptException {
-        Object argument = call.isUndefined(index) ? null : call.findPlainValue(index);
-
-        if (!(argument instanceof List<?> elements)) {
-            throw ScriptRefusalException.newTypeError("Argument {0} is not an array.", index + 1);
-        }
-
-        int[] values = new int[elements.size()];
-
-        for (int element = 0; element < values.length; element++) {
-            Object value = elements.get(element);
-
-            if (value instanceof Map<?, ?> tile) {
-                value = tile.get(TILE_ID_PROPERTY);
-            }
-
-            double number = value instanceof Number numeric ? numeric.doubleValue() : Double.NaN;
-
-            if ((int) number != number) {
-                throw ScriptRefusalException.newTypeError("Element {0} of argument {1} is not a tile value.", element, index + 1);
-            }
-
-            values[element] = (int) number;
-        }
-
-        return values;
-    }
-
-    private int readTileX(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("tile x", call.getInt(index), this.scriptGame.getGame().getMap().getWidth());
-    }
-
-    private int readTileY(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("tile y", call.getInt(index), this.scriptGame.getGame().getMap().getHeight());
-    }
-
-    private int readMapX(@NotNull ScriptCall call, int index) throws ScriptException {
-        int width = this.scriptGame.getGame().getMap().getWidth() * TerrainTileset.TILE_SIZE;
-
-        return ScriptCoreUtils.requireId("x", call.getInt(index), width);
-    }
-
-    private int readMapY(@NotNull ScriptCall call, int index) throws ScriptException {
-        int height = this.scriptGame.getGame().getMap().getHeight() * TerrainTileset.TILE_SIZE;
-
-        return ScriptCoreUtils.requireId("y", call.getInt(index), height);
-    }
-
-    /**
-     * @return the terrain contours the game has now
-     * @throws ScriptRefusalException if the game has no pathing regions
-     */
-    private @NotNull TerrainContours requireContours() {
-        TerrainContours contours = this.scriptGame.getGame().getPathSystem().getTerrainContours();
-
-        if (contours == null) {
-            throw ScriptRefusalException.newTypeError("The game has no pathing regions.");
-        }
-
-        return contours;
     }
 
     /**
@@ -315,11 +257,24 @@ final class ScriptTerrainCore {
     private int readTile(@NotNull ScriptCall call, int index) throws ScriptException {
         int value = call.getInt(index);
 
-        if (!this.requireTileset().hasTile(value)) {
+        if (!this.rectangles.requireTileset().hasTile(value)) {
             throw ScriptRefusalException.newRangeError("The tile {0} is not a tile of the tileset of the map.", value);
         }
 
         return value;
+    }
+
+    /**
+     * Reads the flags the map has now at the tile of the first two arguments.
+     *
+     * @throws ScriptException        if an argument is not an integer
+     * @throws ScriptRefusalException if the tile is outside the map or the map has no tile flags
+     */
+    private int readMapTileFlags(@NotNull ScriptCall call) throws ScriptException {
+        int tileX = ScriptCoreUtils.readTileX(call, 0, this.getMap());
+        int tileY = ScriptCoreUtils.readTileY(call, 1, this.getMap());
+
+        return this.scriptGame.requireTileFlags().getTileFlags(tileX, tileY);
     }
 
     /**
@@ -329,18 +284,12 @@ final class ScriptTerrainCore {
      * @throws ScriptRefusalException if the argument names no tile of the map's tileset
      */
     private int readFlags(@NotNull ScriptCall call) throws ScriptException {
-        int[] tile = new int[]{this.readTile(call, 0)};
+        int[] tiles = {this.readTile(call, 0)};
 
-        return this.requireTileset().expandTileFlags(tile)[0];
+        return this.rectangles.requireTileset().expandTileFlags(tiles)[0];
     }
 
-    private @NotNull TerrainTileset requireTileset() {
-        Game game = this.scriptGame.getGame();
-
-        try {
-            return game.requireGameData().getTerrainTileset(game.getMap().getTileset());
-        } catch (IOException exception) {
-            throw Exceptions.newIllegalStateException(exception, "The tileset of the map cannot be loaded.");
-        }
+    private @NotNull GameMap getMap() {
+        return this.scriptGame.getGame().getMap();
     }
 }

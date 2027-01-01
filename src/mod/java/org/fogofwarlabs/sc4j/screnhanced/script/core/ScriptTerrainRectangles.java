@@ -29,7 +29,6 @@ final class ScriptTerrainRectangles {
         this.changes = changes;
     }
 
-
     /**
      * Queues a change of every tile of a rectangle of the map to one tile WORD.
      *
@@ -87,8 +86,7 @@ final class ScriptTerrainRectangles {
      * @param height  the height in tiles
      * @param tileIds the new tile WORDs of the rectangle, row by row from the top left tile
      * @throws IndexOutOfBoundsException if the rectangle leaves the map
-     * @throws IllegalArgumentException  if the number of tile WORDs is not the number of tiles of the rectangle or a tile WORD names no
-     *                                   tile of the tileset
+     * @throws IllegalArgumentException  if the number of tile WORDs does not fit the rectangle or a tile WORD names no tile of the tileset
      * @throws IllegalStateException     if the map has no expanded terrain flags or overlays, or the tileset cannot be loaded
      */
     void setTiles(int left, int top, int width, int height, int @NotNull [] tileIds) {
@@ -125,7 +123,11 @@ final class ScriptTerrainRectangles {
         }
     }
 
-    private @NotNull TerrainTileset requireTileset() {
+    /**
+     * @return the tileset of the map
+     * @throws IllegalStateException if the tileset cannot be loaded
+     */
+    @NotNull TerrainTileset requireTileset() {
         try {
             return this.game.requireGameData().getTerrainTileset(this.game.getMap().getTileset());
         } catch (IOException exception) {

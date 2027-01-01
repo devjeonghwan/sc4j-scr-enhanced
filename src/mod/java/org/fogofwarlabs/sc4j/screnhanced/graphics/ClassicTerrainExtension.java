@@ -33,6 +33,12 @@ public final class ClassicTerrainExtension implements ScrGameExtension {
 
 
     /**
+     * Creates a {@link ClassicTerrainExtension} instance.
+     */
+    public ClassicTerrainExtension() {
+    }
+
+    /**
      * Creates the extension's plugin of a game, once, when the game is created; the plugin lives as long as the game, so every new game, live,
      * replay or loaded saved game, starts with a new plugin. The simulation plugins of the game exist ({@link Game#findSimulationPlugin}).
      *

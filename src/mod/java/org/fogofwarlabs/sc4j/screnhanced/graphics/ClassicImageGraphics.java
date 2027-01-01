@@ -17,6 +17,7 @@ import org.fogofwarlabs.sc4j.scr.game.extension.ScrImagePlugin;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImagePool;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
+import org.fogofwarlabs.sc4j.screnhanced.memory.ClassicGrpTableStructure;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -58,11 +59,11 @@ public final class ClassicImageGraphics implements ScrImagePlugin, SnapshotContr
     /**
      * The classic address of the image GRP table: one GRP pointer per {@code images.dat} entry.
      */
-    public static final int GRP_TABLE = 0x51CED0;
+    public static final int GRP_TABLE = ClassicGrpTableStructure.GRP_TABLE;
     /**
      * The number of entries of the image GRP table, the {@code images.dat} entries.
      */
-    public static final int GRP_TABLE_ENTRIES = 999;
+    public static final int GRP_TABLE_ENTRIES = ClassicGrpTableStructure.GRP_TABLE_ENTRIES;
     /**
      * The classic address of the image array: one entry per image slot.
      */
@@ -406,11 +407,11 @@ public final class ClassicImageGraphics implements ScrImagePlugin, SnapshotContr
 
     /**
      * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}
-     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or changes
-     * only state that no other part's {@link #writeSnapshot}, {@link StateHashContributor#contributeStateHash} or
-     * getter reads, and writes the same values on any thread. It never runs while the game runs a tick or while the same part writes its state for
-     * another capture. A part made of other contributors answers for them too ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that
-     * answers {@code false} is written alone, after every part before it and before every part after it, as a single writer writes it.
+     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or changes only state that no other part's
+     * {@link #writeSnapshot}, {@link StateHashContributor#contributeStateHash} or getter reads, and writes the same values on any thread. It
+     * never runs while the game runs a tick or while the same part writes its state for another capture. A part made of other contributors
+     * answers for them too ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that answers {@code false} is written alone, after
+     * every part before it and before every part after it, as a single writer writes it.
      * <p>
      * Writing reads only this part's own state.
      *

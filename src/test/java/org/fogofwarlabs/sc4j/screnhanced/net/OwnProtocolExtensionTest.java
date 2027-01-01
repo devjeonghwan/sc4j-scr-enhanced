@@ -55,7 +55,7 @@ final class OwnProtocolExtensionTest {
     private static final long MAP_SEED = 11L;
 
     /**
-     * Holds a network without games and without a Beacon.Link session whose game socket's datagrams go nowhere.
+     * A network without games and without a Beacon.Link session, whose game socket discards its datagrams.
      */
     private static final class SilentNetwork implements NetworkProvider {
         @Override
@@ -163,8 +163,7 @@ final class OwnProtocolExtensionTest {
         MapFolders maps = new MapFolders(List.of(LocalFolder.of(folder)), LocalFolder.of(folder));
 
         try (LinkRoomScenario scenario = new LinkRoomScenario()) {
-            EngineRoomClient<?> client = scenario.openClient("link", LinkRoomScenario.openEndpoint(),
-                                                             folder);
+            EngineRoomClient<?> client = scenario.openClient("link", LinkRoomScenario.openEndpoint(), folder);
 
             Assertions.assertInstanceOf(BeaconLinkProvider.class, client.getNetwork());
             Assertions.assertEquals(OwnProtocolExtension.MAXIMUM_MAP_LENGTH, client.getMaps().getMaximumMapLength(), "the room receives large maps");
@@ -173,7 +172,6 @@ final class OwnProtocolExtensionTest {
         try (ScrRoomClient client = ScrRoomClients.open(TestWorkUtils.getScope(), "lan", new SilentNetwork(), maps,
                                                         TestModAccess.createAllowing(folder).getFiles())) {
             LanClient lanClient = Assertions.assertInstanceOf(LanClient.class, client);
-
             ChkFile scenario = ChkFile.parseTolerant(Files.readAllBytes(mapPath));
 
             lanClient.host(ROOM_NAME, ScrRoomClient.HostedMap.read(LocalFile.of(mapPath), scenario, MAP_NAME), RoomGameOptions.MELEE,
@@ -192,10 +190,8 @@ final class OwnProtocolExtensionTest {
         Path mapPath = Files.write(hostFolder.resolve(MAP_FILE_NAME), LinkRoomScenario.createScenarioData(HUMAN_SLOTS, 0, MAP_SEED));
 
         try (LinkRoomScenario scenario = new LinkRoomScenario()) {
-            EngineRoomClient<?> host = scenario.openClient("host", LinkRoomScenario.openEndpoint(),
-                                                           hostFolder);
-            EngineRoomClient<?> searcher = scenario.openClient("searcher",
-                                                               LinkRoomScenario.openEndpoint(),
+            EngineRoomClient<?> host = scenario.openClient("host", LinkRoomScenario.openEndpoint(), hostFolder);
+            EngineRoomClient<?> searcher = scenario.openClient("searcher", LinkRoomScenario.openEndpoint(),
                                                                Files.createDirectories(folder.resolve("searcher")));
 
             host.host(ROOM_NAME, ScrRoomClient.HostedMap.read(LocalFile.of(mapPath), ChkFile.parseTolerant(Files.readAllBytes(mapPath)), MAP_NAME),

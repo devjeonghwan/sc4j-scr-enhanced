@@ -53,7 +53,7 @@ import java.util.Map;
  * {@link ScriptInputPlugin} sends those of the local code at once.
  * <p>
  * The classic image graphics of the game draw the image graphics the script replaces ({@link #getImageReplacements()}), and the classic terrain
- * graphics the terrain pictures it replaces ({@link #getTerrainReplacements()}); every frame start first forgets the image replacements of units
+ * graphics the terrain pictures it replaces ({@link #getTerrainReplacements()}); every frame start first removes the image replacements of units
  * whose slot was freed. The classic console of the game merges the console settings of the script ({@link #getConsoleSettings()}), and
  * the classic screen shows its screen pixels ({@link #getScreenPixels()}).
  * <p>
@@ -119,7 +119,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * @param game          the game
      * @param scriptPackage the script package of the game's scenario
      * @param resources     the resources of the game's map
-     * @param sourceSection the source part of the game's saved games, as a replay stores the script trailer ({@link ScriptStorageUtils#createReplaySection})
+     * @param sourceSection the source part of the game's saved games ({@link ScriptStorageUtils#createReplaySection})
      */
     public ScriptSimulationPlugin(@NotNull ScriptHost host, @NotNull Game game,
                                   @NotNull ScriptPackage scriptPackage, @NotNull ScriptResources resources, byte @NotNull [] sourceSection) {
@@ -182,7 +182,7 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
      * Called once per frame when the frame's trigger step runs, before the triggers, with the random generator enabled as for the triggers; the
      * trigger step also runs while the game is paused, with the number of the last frame that ran.
      * <p>
-     * Forgets the image replacements of units whose slot was freed. The first call moves the map script to the debug build when the DevTools
+     * Removes the image replacements of units whose slot was freed. The first call moves the map script to the debug build when the DevTools
      * console may debug the game ({@link ScriptGameInspector#isDebuggable}) and starts the script. The first call, a call whose frame number
      * advanced and a call while Pause Game holds the game run the script's frame. Every call then runs the code of the client's DevTools console
      * ({@link ScriptGameInspector#onFrameStarted}), passes the waiting script commands to the game's mod command submitter, which drops them in a
@@ -385,11 +385,11 @@ public final class ScriptSimulationPlugin implements ScrSimulationPlugin, Snapsh
 
     /**
      * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}
-     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or
-     * changes only state that no other part's {@link #writeSnapshot}, {@link StateHashContributor#contributeStateHash} or getter reads, and
-     * writes the same values on any thread. It never runs while the game runs a tick or while the same part writes its state for another
-     * capture. A part made of other contributors answers for them too ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that
-     * answers {@code false} is written alone, after every part before it and before every part after it, as a single writer writes it.
+     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or changes only state that no other part's
+     * {@link #writeSnapshot}, {@link StateHashContributor#contributeStateHash} or getter reads, and writes the same values on any thread. It
+     * never runs while the game runs a tick or while the same part writes its state for another capture. A part made of other contributors
+     * answers for them too ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that answers {@code false} is written alone, after
+     * every part before it and before every part after it, as a single writer writes it.
      * <p>
      * Writing reads this part's state, the game binding's state and the units its queued events name, and changes only memos of this part: the
      * records of the queued events and the numbers of the objects the replacements refer to ({@link SnapshotReferences}). The map script must

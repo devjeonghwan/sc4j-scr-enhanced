@@ -48,6 +48,7 @@ final class ScriptReplaySeekTest {
                                                       }
                                                   }
                                                   """;
+
     /**
      * The frames of the live game, and the ticks a seek back goes from and to, with a snapshot between them
      * ({@link ReplayPlayer#DEFAULT_SNAPSHOT_INTERVAL}).

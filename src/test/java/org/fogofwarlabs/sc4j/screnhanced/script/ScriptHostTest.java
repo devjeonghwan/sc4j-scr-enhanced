@@ -22,6 +22,7 @@ final class ScriptHostTest {
         return new ScriptMachineSettings.Builder(MACHINE_SEED).build();
     }
 
+
     @Test
     void create_machine_should_fail_when_the_host_is_closed() {
         ScriptHost host = new ScriptHost(TestWorkUtils.getScope(), MOD_VERSION);

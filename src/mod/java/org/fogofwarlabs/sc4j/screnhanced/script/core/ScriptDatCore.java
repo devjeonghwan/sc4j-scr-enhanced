@@ -23,6 +23,20 @@ import org.jetbrains.annotations.NotNull;
  * The prelude makes the methods of the type objects from {@link ScriptDatTables#createPreludeTables}.
  */
 final class ScriptDatCore {
+    /**
+     * @return the DAT kind of a table that holds registered types
+     * @throws IllegalStateException if the table holds none
+     */
+    private static @NotNull ScrDatKind requireKind(ScriptDatTables.@NotNull Table table) {
+        return switch (table.getType()) {
+            case FLINGY_TYPE -> ScrDatKind.FLINGY;
+            case SPRITE_TYPE -> ScrDatKind.SPRITES;
+            case IMAGE_TYPE -> ScrDatKind.IMAGES;
+            default -> throw Exceptions.newIllegalStateException("The table {0} holds no registered types.", table.getName());
+        };
+    }
+
+
     private final @NotNull ScriptGame scriptGame;
 
     /**
@@ -74,7 +88,7 @@ final class ScriptDatCore {
      */
     private long read(ScriptDatTables.@NotNull Table table, ScriptDatTables.@NotNull Column column, int id) {
         if (id >= table.getCount()) {
-            int registered = this.scriptGame.getContentCore().readValue(requireKind(table), column.getFieldName(), id);
+            int registered = this.scriptGame.requireContentCore().readValue(requireKind(table), column.getFieldName(), id);
 
             return column.getType() == DatType.U32 ? Integer.toUnsignedLong(registered) : registered;
         }
@@ -122,7 +136,7 @@ final class ScriptDatCore {
         }
 
         if (registered) {
-            this.scriptGame.getContentCore().writeValue(requireKind(table), column.getFieldName(), id, (int) value);
+            this.scriptGame.requireContentCore().writeValue(requireKind(table), column.getFieldName(), id, (int) value);
         } else {
             table.getTable(this.scriptGame.getGame().requireGameData()).set(column.getFieldName(), element, (int) value);
         }
@@ -132,7 +146,7 @@ final class ScriptDatCore {
      * @return the number of ids of a table: the native entries and, for the flingy, sprite and image tables, the registered types
      */
     private int getCount(ScriptDatTables.@NotNull Table table) {
-        ScriptContentCore content = this.scriptGame.getContentCore();
+        ScriptContentCore content = this.scriptGame.requireContentCore();
 
         return switch (table.getType()) {
             case FLINGY_TYPE -> content.getFlingyTypeCount();
@@ -151,7 +165,7 @@ final class ScriptDatCore {
      */
     private int getLimit(ScriptDatTables.@NotNull Column column) {
         ScriptDatTables.Reference reference = column.getReference();
-        ScriptContentCore content = this.scriptGame.getContentCore();
+        ScriptContentCore content = this.scriptGame.requireContentCore();
 
         if (reference == ScriptDatTables.Reference.FLINGY_TYPE && column.getLimit() == FlingyDat.FLINGY_COUNT) {
             return content.getFlingyTypeCount();
@@ -166,18 +180,5 @@ final class ScriptDatCore {
         }
 
         return column.getLimit();
-    }
-
-    /**
-     * @return the DAT kind of a table that holds registered types
-     * @throws IllegalStateException if the table holds none
-     */
-    private static @NotNull ScrDatKind requireKind(ScriptDatTables.@NotNull Table table) {
-        return switch (table.getType()) {
-            case FLINGY_TYPE -> ScrDatKind.FLINGY;
-            case SPRITE_TYPE -> ScrDatKind.SPRITES;
-            case IMAGE_TYPE -> ScrDatKind.IMAGES;
-            default -> throw Exceptions.newIllegalStateException("The table {0} holds no registered types.", table.getName());
-        };
     }
 }

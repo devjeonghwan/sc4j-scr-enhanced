@@ -76,7 +76,7 @@ final class ScrEnhancedJarTest {
     /**
      * Lists the jar entries of the overlay files: a resource as its entry, a source as the entry of its class.
      */
-    private static @NotNull List<@NotNull String> getOverlayEntries() throws IOException {
+    private static @NotNull List<@NotNull String> listOverlayEntries() throws IOException {
         List<String> overlaid = new ArrayList<>();
 
         for (String path : listFiles(ScrEnhancedTestResources.getOverlay())) {
@@ -132,7 +132,7 @@ final class ScrEnhancedJarTest {
     void the_enhanced_jar_holds_the_sc_r_mod_entries_and_differs_only_in_the_overlay() throws IOException {
         Map<String, byte[]> enhanced = readEntries(ScrEnhancedTestResources.getModJar());
         Map<String, byte[]> scr = readEntries(ScrEnhancedTestResources.getScrModJar());
-        List<String> overlaid = getOverlayEntries();
+        List<String> overlaid = listOverlayEntries();
         List<String> resources = listFiles(ScrEnhancedTestResources.getModResources());
         List<String> changed = new ArrayList<>();
 

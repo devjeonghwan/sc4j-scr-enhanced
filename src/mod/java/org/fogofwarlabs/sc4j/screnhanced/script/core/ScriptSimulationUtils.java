@@ -288,7 +288,7 @@ final class ScriptSimulationUtils {
 
         double value = number.doubleValue();
 
-        return value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE && value == StrictMath.floor(value) ? (int) value : fallback;
+        return ScriptCoreUtils.isInteger(value) ? (int) value : fallback;
     }
 
     /**

@@ -181,7 +181,7 @@ final class RollbackSessionGameTest {
     }
 
     /**
-     * Records what a peer presents and the sounds it plays, and tells the game plugins of every played frame.
+     * Records what a peer presents and the sounds it plays, and calls the game plugins for every played frame.
      */
     private static final class RecordingSink implements PresentationSink, SoundPlayer {
         private final @NotNull Game game;
@@ -194,14 +194,8 @@ final class RollbackSessionGameTest {
             this.cancelled = new ArrayList<>();
         }
 
-        private @NotNull Handle record(@NotNull String line) {
-            this.played.add(line);
-
-            return () -> this.cancelled.add(line);
-        }
-
         /**
-         * @return what the sink presented and kept, sorted: every presentation it played less those a rollback took back
+         * @return what the sink presented and kept, sorted: every presentation it played less those a rollback cancelled
          */
         private @NotNull List<@NotNull String> getPresented() {
             List<String> presented = new ArrayList<>(this.played);
@@ -213,6 +207,13 @@ final class RollbackSessionGameTest {
             Collections.sort(presented);
 
             return presented;
+        }
+
+
+        private @NotNull Handle record(@NotNull String line) {
+            this.played.add(line);
+
+            return () -> this.cancelled.add(line);
         }
 
         @Override
@@ -303,7 +304,7 @@ final class RollbackSessionGameTest {
     }
 
     /**
-     * A sound the recording player started: a rollback that takes it back stops it.
+     * A sound the recording player started: a rollback that cancels it stops it.
      */
     private static final class RecordedPlayback implements SoundPlayback {
         private final @NotNull RecordingSink sink;
@@ -343,6 +344,15 @@ final class RollbackSessionGameTest {
             this.sinks = new ArrayList<>();
         }
 
+        /**
+         * @param peer the peer's index in execution order
+         * @return what the peer presented and kept, sorted
+         */
+        private @NotNull List<@NotNull String> getPresented(int peer) {
+            return this.sinks.get(peer).getPresented();
+        }
+
+
         @Override
         public void prepare(int peer, @NotNull ReplayRuntime runtime) {
             RecordingSink sink = new RecordingSink(runtime.getGame());
@@ -350,14 +360,6 @@ final class RollbackSessionGameTest {
             runtime.setPresentationSink(sink);
             runtime.getSimulation().addTickListener(new SoundEffectListener(runtime.getSimulation().getEffects(), sink));
             this.sinks.add(sink);
-        }
-
-        /**
-         * @param peer the peer's index in execution order
-         * @return what the peer presented and kept, sorted
-         */
-        private @NotNull List<@NotNull String> getPresented(int peer) {
-            return this.sinks.get(peer).getPresented();
         }
     }
 
@@ -374,7 +376,6 @@ final class RollbackSessionGameTest {
 
         return packedMap;
     }
-
 
     /**
      * @return the transport timing of the Enhanced network games
@@ -527,7 +528,7 @@ final class RollbackSessionGameTest {
     }
 
     /**
-     * Plays and settles both games and checks them as {@link #assertReferenceGame(Path, int[], InputMode[])} tells.
+     * Plays and settles both games and checks them as {@link #assertReferenceGame(Path, int[], InputMode[])} describes.
      */
     private static void assertReferenceGame(@NotNull SessionMapGameScenario game, @NotNull RecordingSetup recording,
                                             @NotNull SessionMapGameScenario reference,
@@ -538,6 +539,7 @@ final class RollbackSessionGameTest {
         game.setStepAction(peer -> deliverChat(game, peer, delivered));
         game.runTicks(TICKS);
         game.settle();
+
         reference.setStepAction(peer -> deliverChat(reference, peer, referenceDelivered));
         reference.runTicks(TICKS);
         reference.settle();
@@ -588,6 +590,7 @@ final class RollbackSessionGameTest {
         game.setStepAction(peer -> resumeOwnPause(game, peer, tracks));
         game.runTicks(PAUSE_GAME_TICKS);
         game.settle();
+
         reference.setStepAction(peer -> resumeOwnPause(reference, peer, referenceTracks));
         reference.runTicks(PAUSE_GAME_TICKS);
         reference.settle();

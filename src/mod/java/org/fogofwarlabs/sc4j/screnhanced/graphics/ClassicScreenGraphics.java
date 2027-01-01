@@ -10,6 +10,7 @@ import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrOverlayPlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrScreenOverlay;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
+import org.fogofwarlabs.sc4j.screnhanced.memory.ClassicMemory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,8 +23,8 @@ import java.util.function.Supplier;
  * The game screen bitmap is the header at {@link #GAME_SCREEN} (WORD width, WORD height, DWORD pixel address) and its pixels, one palette index
  * per pixel, rows from the top; every written pixel is shown over the game screen from then on, under the console.
  * <p>
- * The pixels of the game's map script ({@link ScreenPixels}) are shown over those of EUD memory: a pixel the script set wins over EUD memory, and
- * EUD memory still drives every pixel the script never set.
+ * The pixels of the game's map script ({@link ScreenPixels}) are shown over those of EUD memory: a pixel the script set is shown instead of the one
+ * EUD memory gives, and the pixels it never set follow EUD memory.
  * <p>
  * The plugin observes the writes through the game's memory view and never changes the game. The pixels written to EUD memory are its part of the
  * game snapshot ({@link #writeSnapshot}).
@@ -32,7 +33,7 @@ public final class ClassicScreenGraphics implements ScrOverlayPlugin, SnapshotCo
     /**
      * The classic address of the game screen bitmap header.
      */
-    public static final int GAME_SCREEN = 0x6CEFF0;
+    public static final int GAME_SCREEN = ClassicMemory.GAME_SCREEN;
 
     private static final int HEADER_SIZE = 8;
     private static final int HEIGHT_OFFSET = 2;
@@ -67,8 +68,8 @@ public final class ClassicScreenGraphics implements ScrOverlayPlugin, SnapshotCo
         this.pixelsBase   = 0;
 
         this.merged             = null;
-        this.mergedMemoryChange = 0;
-        this.mergedScriptChange = 0;
+        this.mergedMemoryChange = 0L;
+        this.mergedScriptChange = 0L;
     }
 
     /**
@@ -101,11 +102,11 @@ public final class ClassicScreenGraphics implements ScrOverlayPlugin, SnapshotCo
 
     /**
      * Tests whether this part can write its state concurrently with the other parts of its game that answer {@code true}
-     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or changes
-     * only state that no other part's {@link #writeSnapshot}, {@link StateHashContributor#contributeStateHash} or
-     * getter reads, and writes the same values on any thread. It never runs while the game runs a tick or while the same part writes its state for
-     * another capture. A part made of other contributors answers for them too ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that
-     * answers {@code false} is written alone, after every part before it and before every part after it, as a single writer writes it.
+     * ({@link StateSnapshotBuffer#capture}). Such a part's {@link #writeSnapshot} only reads, or changes only state that no other part's
+     * {@link #writeSnapshot}, {@link StateHashContributor#contributeStateHash} or getter reads, and writes the same values on any thread. It
+     * never runs while the game runs a tick or while the same part writes its state for another capture. A part made of other contributors
+     * answers for them too ({@link SnapshotContributor#isConcurrentCaptureReady}). A part that answers {@code false} is written alone, after
+     * every part before it and before every part after it, as a single writer writes it.
      * <p>
      * Writing reads only this part's own state.
      *
@@ -191,6 +192,8 @@ public final class ClassicScreenGraphics implements ScrOverlayPlugin, SnapshotCo
      * Shows the pixels of the map script over those of EUD memory in an overlay of the size of the EUD memory screen, and updates it when either
      * changed.
      *
+     * @param memory the overlay of the pixels of EUD memory
+     * @param script the overlay of the pixels of the map script
      * @return the merged overlay
      */
     private @NotNull ScrScreenOverlay merge(@NotNull ScrScreenOverlay memory, @NotNull ScrScreenOverlay script) {
@@ -250,6 +253,8 @@ public final class ClassicScreenGraphics implements ScrOverlayPlugin, SnapshotCo
     /**
      * Keeps the pixels of EUD memory of a screen size, or replaces them with a screen of that size without shown pixels.
      *
+     * @param width  the screen width in pixels
+     * @param height the screen height in pixels
      * @return the pixels of the size
      */
     private @NotNull ScreenPixels requireMemoryPixels(int width, int height) {

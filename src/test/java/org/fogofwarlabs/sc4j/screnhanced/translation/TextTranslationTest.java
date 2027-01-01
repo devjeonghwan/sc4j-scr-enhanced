@@ -280,7 +280,6 @@ final class TextTranslationTest {
     void translate_map_text_should_ask_once_per_text_and_answer_once_the_translation_came() {
         RecordingTranslator translator = new RecordingTranslator();
         TextTranslation translation = new TextTranslation(translator, CONTEXTS, new OriginalTextKey(), false, true);
-
         TextTranslation.Answer first = translation.translateMapText("Defend the base", TARGET);
         TextTranslation.Answer second = translation.translateMapText("Defend the base", TARGET);
 
@@ -301,7 +300,6 @@ final class TextTranslationTest {
     void digit_runs_share_one_template_translation() {
         RecordingTranslator translator = new RecordingTranslator();
         TextTranslation translation = new TextTranslation(translator, CONTEXTS, new OriginalTextKey(), false, true);
-
         TextTranslation.Answer third = translation.translateMapText("Wave 3 - 120 seconds left", TARGET);
 
         Assertions.assertNotNull(third);
@@ -311,7 +309,7 @@ final class TextTranslationTest {
 
         Assertions.assertEquals("웨이브 3 - 120초 남음", third.findTranslatedText());
         Assertions.assertEquals("웨이브 4 - 119초 남음", translation.presentMapText("Wave 4 - 119 seconds left", TARGET),
-                                "A text with other numbers takes the translated template at once.");
+                                "A text with other numbers uses the translated template at once.");
         Assertions.assertEquals(1, translator.getRequests().size());
     }
 
@@ -383,7 +381,7 @@ final class TextTranslationTest {
         Assertions.assertEquals("\u0013\u0004:+: \u001FWave: \u00041 \u0002| \u0011Era: \u0004Ancient \u0002| \u0007Total value: \u0004450 \u0002| " +
                                 "\u0010Culture: \u00042 \u0002| \u0008Enemies: \u000412/300 \u0004:+:",
                                 translation.presentMapText(changed, TARGET),
-                                "A row with other values takes the translated template.");
+                                "A row with other values uses the translated template.");
         Assertions.assertEquals(1, translator.getRequests().size());
     }
 
@@ -407,7 +405,6 @@ final class TextTranslationTest {
         translation.translateChat("앞마당 지켜줘", 0, Locale.ENGLISH);
 
         List<TranslationRequest> requests = translator.getRequests();
-
         TranslationContext englishChat = CONTEXTS.getContext(TextKind.CHAT, Locale.ENGLISH).join();
 
         Assertions.assertEquals(3, requests.size());

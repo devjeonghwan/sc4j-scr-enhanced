@@ -176,7 +176,7 @@ final class ScriptEventCore {
     }
 
     /**
-     * Forgets every event.
+     * Removes every event.
      */
     void clear() {
         this.waiting.clear();

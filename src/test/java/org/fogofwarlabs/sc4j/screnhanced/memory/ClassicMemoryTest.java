@@ -20,13 +20,14 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Checks that the served classic structures read in the classic layout, take writes up to their last byte, get the same heap addresses in every
+ * Checks that the served classic structures read in the classic layout, accept writes up to their last byte, get the same heap addresses in every
  * game and on every machine, enter the state hash and come back from a restore.
  */
 final class ClassicMemoryTest {
     private static final int VALUE = 0x5A5AA5A5;
     private static final int WORD_MASK = 0xFFFF;
     private static final int TRANSPARENCY_DATA_OFFSET = 8;
+
     /**
      * The node SC:R serves for the resource display and the picture buffer it names.
      */
@@ -334,7 +335,7 @@ final class ClassicMemoryTest {
     }
 
     @Test
-    void the_grp_table_names_a_zero_block_per_image_and_takes_writes() {
+    void the_grp_table_names_a_zero_block_per_image_and_accepts_writes() {
         ClassicAddressSpace space = createSpace();
         Set<Integer> pointers = new HashSet<>();
 

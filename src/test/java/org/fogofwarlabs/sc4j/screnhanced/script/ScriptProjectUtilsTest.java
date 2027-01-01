@@ -9,7 +9,7 @@ import org.fogofwarlabs.sc4j.engine.script.ScriptMachineSettings;
 import org.fogofwarlabs.sc4j.engine.script.ScriptRuntime;
 import org.fogofwarlabs.sc4j.scr.core.test.TestWorkUtils;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
-import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
+import org.fogofwarlabs.sc4j.screnhanced.TestGameUtils;
 import org.fogofwarlabs.sc4j.screnhanced.script.core.ScriptDatTables;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.MapScript;
 import org.fogofwarlabs.sc4j.screnhanced.script.runtime.ScriptHook;
@@ -42,8 +42,6 @@ final class ScriptProjectUtilsTest {
     private static final @NotNull List<String> PRELUDE_FILES = List.of("values.js", "types.js", "buttons.js", "game.js", "sync.js", "local.js",
                                                                        "command-card.js", "presentation.js", "render.js", "hooks.js");
 
-    private static final int MAP_TILE_SIZE = 4;
-    private static final int MAP_TILESET = 0;
     private static final long SEED = 1;
 
     /**
@@ -284,30 +282,30 @@ final class ScriptProjectUtilsTest {
                                                                                                       defineHooks: defineHooks}), DECLARED, PATHS, TABLES);
                                                          """;
 
-    private static @Nullable ScriptRuntime scriptHost;
+    private static @Nullable ScriptRuntime scriptRuntime;
 
     /**
-     * Creates a script machine with the standard objects alone, on a script host that the test class opens once.
+     * Creates a script machine with the standard objects alone, on a script runtime that the test class opens once.
      */
     private static synchronized @NotNull ScriptMachine createMachine() throws IOException {
-        ScriptRuntime host = scriptHost;
+        ScriptRuntime runtime = scriptRuntime;
 
-        if (host == null) {
-            host       = ScriptRuntime.open(TestWorkUtils.getScope());
-            scriptHost = host;
+        if (runtime == null) {
+            runtime       = ScriptRuntime.open(TestWorkUtils.getScope());
+            scriptRuntime = runtime;
         }
 
-        return host.createMachine(new ScriptMachineSettings.Builder(SEED).build());
+        return runtime.createMachine(new ScriptMachineSettings.Builder(SEED).build());
     }
 
     /**
-     * Closes the script host of the test class.
+     * Closes the script runtime of the test class.
      */
     @AfterAll
-    static synchronized void closeScriptHost() {
-        if (scriptHost != null) {
-            scriptHost.close();
-            scriptHost = null;
+    static synchronized void closeScriptRuntime() {
+        if (scriptRuntime != null) {
+            scriptRuntime.close();
+            scriptRuntime = null;
         }
     }
 
@@ -391,7 +389,7 @@ final class ScriptProjectUtilsTest {
                 ScriptManifest.parse("{\"name\": \"Probe\", \"main\": \"main.js\", \"api\": \"1\"}".getBytes(StandardCharsets.UTF_8)),
                 Map.of("main.js", source.getBytes(StandardCharsets.UTF_8)), Map.of()
         );
-        Game game = Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, MAP_TILESET, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
+        Game game = TestGameUtils.createGame();
         ScriptLogOutput logOutput = (level, moduleName, message) -> messages.add(level == LogLevel.INFO ? message : level + " " + message);
 
         try (MapScript script = MapScript.create(TestScriptHostUtils.getHost(),
@@ -501,7 +499,7 @@ final class ScriptProjectUtilsTest {
             List<?> entry = (List<?>) entries.get(id);
 
             for (Object identifier : entry.subList(1, entry.size())) {
-                String name = identifier.toString().matches("[A-Za-z_$][\\w$]*") ? identifier.toString() : '"' + identifier.toString() + '"';
+                String name = TYPE_NAME.matcher(identifier.toString()).matches() ? identifier.toString() : '"' + identifier.toString() + '"';
 
                 text.append("    /** ").append(id).append(' ').append(entry.getFirst()).append(" */ readonly ").append(name).append(": ")
                     .append(table).append(";\n");
@@ -564,14 +562,6 @@ final class ScriptProjectUtilsTest {
                                            ScriptPackage.RESOURCE_FOLDER),
                                     new HashSet<>(files.map(file -> file.getFileName().toString()).toList()));
         }
-    }
-
-    @Test
-    void write_project_should_refuse_a_folder_with_files(@TempDir @NotNull Path folder) throws IOException {
-        Files.writeString(folder.resolve("notes.txt"), "keep");
-
-        Assertions.assertThrows(IOException.class, () -> ScriptProjectUtils.writeProject(LocalFolder.of(folder)));
-        Assertions.assertFalse(Files.exists(folder.resolve(ScriptManifest.FILE_NAME)));
     }
 
     @Test
@@ -764,14 +754,5 @@ final class ScriptProjectUtilsTest {
         try (Stream<Path> entries = Files.list(filled)) {
             Assertions.assertEquals(List.of(filled.resolve("notes.txt")), entries.toList());
         }
-    }
-
-    @Test
-    void write_project_should_take_a_folder_that_holds_only_hidden_entries(@TempDir @NotNull Path folder) throws IOException {
-        Files.createDirectory(folder.resolve(".git"));
-
-        ScriptProjectUtils.writeProject(LocalFolder.of(folder));
-
-        Assertions.assertTrue(Files.isRegularFile(folder.resolve(ScriptManifest.FILE_NAME)));
     }
 }

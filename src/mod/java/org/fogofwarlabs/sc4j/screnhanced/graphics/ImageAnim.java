@@ -6,9 +6,10 @@ import org.jetbrains.annotations.NotNull;
  * The frames that an image draws in the HD and HD2 graphics instead of its installed anim ({@link ImageGraphics}), of asset scale {@code 4} (HD) or
  * {@code 2} (HD2). Their sprite sheet is prepared off the drawing thread when it is first drawn:
  * <ul>
- * <li>A single-entry anim with a canvas and a block-compressed {@code diffuse} layer, in a byte range that is not copied and never changes, is
- * parsed as {@link EmbeddedAnim} parses an anim in game memory and kept within the anim budget of its game ({@link ImageReplacements#readAnim}).
- * <li>Frames of a {@link PictureSheet} are converted once and kept ({@link ImageReplacements#createSheetGraphics}).
+ *     <li>A single-entry anim with a canvas and a block-compressed {@code diffuse} layer, in a byte range that is not copied and never changes,
+ *     is parsed as {@link EmbeddedAnim} parses an anim in game memory and kept within the anim budget of its game
+ *     ({@link ImageReplacements#readAnim}).</li>
+ *     <li>Frames of a {@link PictureSheet} are converted once and kept ({@link ImageReplacements#createSheetGraphics}).</li>
  * </ul>
  */
 public final class ImageAnim {

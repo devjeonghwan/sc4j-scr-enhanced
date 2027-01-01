@@ -33,10 +33,10 @@ final class ScriptTextCore {
      */
     private static final int MAXIMUM_STRING_ID = 0xFFFF;
 
-    /**
-     * The largest next-line value, a byte.
-     */
-    private static final int MAXIMUM_NEXT_LINE = 0xFF;
+    private static int readLine(@NotNull ScriptCall call) throws ScriptException {
+        return ScriptCoreUtils.requireId("message line", call.getInt(0), MessageLines.LINE_COUNT);
+    }
+
 
     private final @NotNull ScriptGame scriptGame;
 
@@ -105,20 +105,12 @@ final class ScriptTextCore {
         });
         namespace.defineFunction("getNextLine", 0, call -> (double) this.getMessageLines().getNextLine());
         namespace.defineFunction("setNextLine", 1, call -> {
-            int value = call.getInt(0);
-
-            if (value < 0 || value > MAXIMUM_NEXT_LINE) {
-                throw ScriptRefusalException.newRangeError("The next line {0} is not from 0 to {1}.", value, MAXIMUM_NEXT_LINE);
-            }
+            int value = ScriptCoreUtils.requireId("next line", call.getInt(0), ScriptCoreUtils.BYTE_MAXIMUM + 1);
 
             this.getMessageLines().setNextLine(value);
 
             return null;
         });
-    }
-
-    private static int readLine(@NotNull ScriptCall call) throws ScriptException {
-        return ScriptCoreUtils.requireId("message line", call.getInt(0), MessageLines.LINE_COUNT);
     }
 
     private @NotNull MessageLines getMessageLines() {

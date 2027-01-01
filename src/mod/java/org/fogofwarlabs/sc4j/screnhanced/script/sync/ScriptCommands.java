@@ -170,7 +170,7 @@ public final class ScriptCommands {
     }
 
     /**
-     * Mixes the open value of each player into a state hash: whether it is open, its length and its bytes.
+     * Mixes the open value of each player into a state hash: whether it is open, and its bytes.
      *
      * @param hash the hash being computed
      */
@@ -181,7 +181,6 @@ public final class ScriptCommands {
             if (open != null) {
                 byte[] value = open.toByteArray();
 
-                hash.mix(value.length);
                 hash.mixBytes(value, 0, value.length);
             }
         }

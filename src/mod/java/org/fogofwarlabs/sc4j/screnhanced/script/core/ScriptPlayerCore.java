@@ -6,7 +6,6 @@ import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
 import org.fogofwarlabs.sc4j.scr.content.ScrRaceIds;
 import org.fogofwarlabs.sc4j.scr.content.ScrTechIds;
-import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.content.ScrUpgradeIds;
 import org.fogofwarlabs.sc4j.scr.data.format.replay.ReplayHeaderBuilder;
 import org.fogofwarlabs.sc4j.scr.data.type.constant.TriggerUnitGroups;
@@ -107,25 +106,58 @@ final class ScriptPlayerCore {
      */
     private static final int EVERY_UNIT_COUNT = 0;
     /**
-     * The largest upgrade level, a byte.
-     */
-    private static final int MAXIMUM_LEVEL = 0xFF;
-    /**
      * The unit availability byte of a unit type a player may produce.
      */
     private static final int UNIT_AVAILABLE = 1;
+
     /**
-     * The mask of a BYTE, the most pauses a player has left.
+     * Reads a WORD coordinate.
+     *
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is outside the WORD
      */
-    private static final int BYTE_MASK = 0xFF;
+    private static int readWord(@NotNull ScriptCall call, int index) throws ScriptException {
+        return ScriptCoreUtils.requireId("coordinate", call.getInt(index), ScriptCoreUtils.WORD_MAXIMUM + 1);
+    }
+
     /**
-     * The largest value of a WORD coordinate.
+     * Reads an upgrade level, a BYTE.
+     *
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is outside the BYTE
      */
-    private static final int WORD_MAXIMUM = 0xFFFF;
+    private static int readLevel(@NotNull ScriptCall call, int index) throws ScriptException {
+        return ScriptCoreUtils.requireId("level", call.getInt(index), ScriptCoreUtils.BYTE_MAXIMUM + 1);
+    }
+
+    private static int readUpgrade(@NotNull ScriptCall call, int index) throws ScriptException {
+        return ScriptCoreUtils.requireId("upgrade type", call.getInt(index), ScrUpgradeIds.NONE);
+    }
+
+    private static int readTechnology(@NotNull ScriptCall call, int index) throws ScriptException {
+        return ScriptCoreUtils.requireId("tech type", call.getInt(index), ScrTechIds.NONE);
+    }
+
     /**
-     * The number of palette indices of a colour row.
+     * Reads a player that owns triggers, from {@code 0} to {@value PlayerTable#PLAYABLE_PLAYER_SLOTS} minus one.
+     *
+     * @throws ScriptException        if the argument is not an integer
+     * @throws ScriptRefusalException if the argument is not such a player
      */
-    private static final int PALETTE_SIZE = 256;
+    private static int readTriggerPlayerId(@NotNull ScriptCall call, int index) throws ScriptException {
+        return ScriptCoreUtils.requireId("player", call.getInt(index), PlayerTable.PLAYABLE_PLAYER_SLOTS);
+    }
+
+    /**
+     * Reads the player and race arguments of a supply function as the index of the supply counters: the race base plus the player.
+     */
+    private static int readSupplyCounter(@NotNull ScriptCall call) throws ScriptException {
+        int player = ScriptCoreUtils.readPlayerId(call, 0);
+        int race = ScriptCoreUtils.requireId("race", call.getInt(1), ScrRaceIds.PLAYABLE_COUNT);
+
+        return race * PlayerTable.PLAYER_SLOTS + player;
+    }
+
 
     private final @NotNull ScriptGame scriptGame;
 
@@ -145,7 +177,7 @@ final class ScriptPlayerCore {
      */
     void define(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getCount", 0, call -> (double) PlayerTable.PLAYER_SLOTS);
-        namespace.defineFunction("getName", 1, call -> this.getName(this.readPlayerId(call, 0)));
+        namespace.defineFunction("getName", 1, call -> this.getName(ScriptCoreUtils.readPlayerId(call, 0)));
         namespace.defineFunction("getRace", 1, call -> (double) this.readPlayer(call, 0).getRace());
         namespace.defineFunction("getType", 1, call -> (double) this.readPlayer(call, 0).getType());
         namespace.defineFunction("isHuman", 1, call -> this.readPlayer(call, 0).getType() == PlayerTypes.HUMAN);
@@ -165,7 +197,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("setMissionObjectives", 2, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             String text = call.getString(1);
             ScrTriggerContext triggers = this.scriptGame.requireTriggerContext();
 
@@ -176,7 +208,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("endGame", 2, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readTriggerPlayerId(call, 0);
+            int player = readTriggerPlayerId(call, 0);
             int result = call.getInt(1);
 
             if (result != TriggerPlayerResults.VICTORY && result != TriggerPlayerResults.DEFEAT && result != TriggerPlayerResults.DRAW) {
@@ -235,7 +267,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction(name, 2, call -> {
             this.scriptGame.checkWritable();
 
-            int id = this.readPlayerId(call, 0);
+            int id = ScriptCoreUtils.readPlayerId(call, 0);
             int amount = call.getInt(1);
             Player player = this.requirePlayer(id);
 
@@ -249,17 +281,17 @@ final class ScriptPlayerCore {
 
     private void defineSupplyFunctions(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getSupplyUsed", 2, call -> {
-            int counter = this.readSupplyCounter(call);
+            int counter = readSupplyCounter(call);
 
             return (double) this.requireAccounting().getSupplyUsed(counter);
         });
         namespace.defineFunction("getSupplyProvided", 2, call -> {
-            int counter = this.readSupplyCounter(call);
+            int counter = readSupplyCounter(call);
 
             return (double) this.requireAccounting().getSupplyProvided(counter);
         });
         namespace.defineFunction("getSupplyMax", 2, call -> {
-            int counter = this.readSupplyCounter(call);
+            int counter = readSupplyCounter(call);
 
             return (double) this.requireAccounting().getSupplyCap(counter);
         });
@@ -270,7 +302,7 @@ final class ScriptPlayerCore {
      */
     private void defineCounterFunctions(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getDeaths", 2, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int unitType = ScriptCoreUtils.readUnitOperand(call, 1);
 
             return (double) this.scriptGame.requireTriggerContext().getDeaths(player, unitType);
@@ -279,14 +311,14 @@ final class ScriptPlayerCore {
         this.defineDeathsWrite(namespace, "addDeaths", TriggerModifiers.ADD);
         this.defineDeathsWrite(namespace, "subtractDeaths", TriggerModifiers.SUBTRACT);
         namespace.defineFunction("getKills", 2, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int unitType = ScriptCoreUtils.readUnitOperand(call, 1);
 
             return (double) this.scriptGame.requireTriggerContext().getKills(player, unitType);
         });
 
         namespace.defineFunction("getScore", 2, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int scoreType = ScriptCoreUtils.readScoreType(call, 1);
 
             return (double) this.scriptGame.requireTriggerContext().getScore(player, scoreType);
@@ -296,14 +328,14 @@ final class ScriptPlayerCore {
         this.defineScoreWrite(namespace, "subtractScore", TriggerModifiers.SUBTRACT);
 
         namespace.defineFunction("countUnits", 3, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int unitType = ScriptCoreUtils.readUnitOperand(call, 1);
             boolean completed = call.getBoolean(2);
 
             return (double) this.scriptGame.requireTriggerContext().countCommandedUnits(player, unitType, completed);
         });
         namespace.defineFunction("countUnitsAt", 4, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int unitType = ScriptCoreUtils.readUnitOperand(call, 1);
             int location = ScriptCoreUtils.readLocationId(call, 2);
             boolean completed = call.getBoolean(3);
@@ -311,7 +343,7 @@ final class ScriptPlayerCore {
             return (double) this.scriptGame.requireTriggerContext().countUnitsAt(player, unitType, location, completed);
         });
         namespace.defineFunction("countOpponents", 1, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
 
             return (double) this.scriptGame.requireTriggerContext().countOpponents(player);
         });
@@ -324,7 +356,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction(name, 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int unitType = ScriptCoreUtils.readUnitOperand(call, 1);
             int amount = call.getInt(2);
 
@@ -341,7 +373,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction(name, 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readTriggerPlayerId(call, 0);
+            int player = readTriggerPlayerId(call, 0);
             int scoreType = ScriptCoreUtils.readScoreType(call, 1);
             int amount = call.getInt(2);
 
@@ -361,7 +393,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("runAiScript", 2, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int script = call.getInt(1);
 
             return this.scriptGame.requireTriggerContext().runAiScript(player, script);
@@ -369,7 +401,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("runAiScriptAt", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int script = call.getInt(1);
             int location = ScriptCoreUtils.readLocationId(call, 2);
 
@@ -384,7 +416,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction(name, 4, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int unitType = ScriptCoreUtils.readUnitOperand(call, 1);
             int location = ScriptCoreUtils.readOptionalLocationId(call, 2);
             int count = call.getInt(3);
@@ -405,16 +437,16 @@ final class ScriptPlayerCore {
 
     private void defineAllianceFunctions(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getAlliance", 2, call -> {
-            int player = this.readPlayerId(call, 0);
-            int other = this.readPlayerId(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int other = ScriptCoreUtils.readPlayerId(call, 1);
 
             return (double) this.scriptGame.getGame().getPlayerTable().requirePlayerRelations().getAlliance(player, other);
         });
         namespace.defineFunction("setAlliance", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readTriggerPlayerId(call, 0);
-            int other = this.readPlayerId(call, 1);
+            int player = readTriggerPlayerId(call, 0);
+            int other = ScriptCoreUtils.readPlayerId(call, 1);
             int alliance = ScriptCoreUtils.requireId("alliance", call.getInt(2), ALLIANCE_COUNT);
 
             this.scriptGame.requireTriggerContext().setAllianceStatus(player, other, alliance);
@@ -430,7 +462,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("print", 3, call -> {
             this.scriptGame.checkShared();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             String text = call.getString(1);
             boolean forced = call.getBoolean(2);
 
@@ -441,7 +473,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("pingMinimap", 3, call -> {
             this.scriptGame.checkShared();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int x = call.getInt(1);
             int y = call.getInt(2);
 
@@ -452,7 +484,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("playSound", 2, call -> {
             this.scriptGame.checkShared();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             byte[] path = call.getString(1).getBytes(StandardCharsets.UTF_8);
 
             this.scriptGame.requireTriggerContext().playSound(player, path);
@@ -462,8 +494,8 @@ final class ScriptPlayerCore {
         namespace.defineFunction("showTalkingPortrait", 3, call -> {
             this.scriptGame.checkShared();
 
-            int player = this.readPlayerId(call, 0);
-            int unitType = ScriptCoreUtils.requireId("unit type", call.getInt(1), ScrUnitIds.NONE);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int unitType = ScriptCoreUtils.readUnitType(call, 1);
             int milliseconds = call.getInt(2);
 
             if (milliseconds < 0) {
@@ -477,7 +509,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("setUnitSpeechMuted", 2, call -> {
             this.scriptGame.checkShared();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             boolean muted = call.getBoolean(1);
 
             this.scriptGame.requireTriggerContext().setUnitSpeechMuted(player, muted);
@@ -487,7 +519,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("centerView", 3, call -> {
             this.scriptGame.checkShared();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int x = call.getInt(1);
             int y = call.getInt(2);
 
@@ -504,17 +536,17 @@ final class ScriptPlayerCore {
      */
     private void defineProgressFunctions(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getUpgradeLevel", 2, call -> {
-            int player = this.readPlayerId(call, 0);
-            int upgrade = this.readUpgrade(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int upgrade = readUpgrade(call, 1);
 
             return (double) this.requireUpgrades().getLevel(player, upgrade);
         });
         namespace.defineFunction("setUpgradeLevel", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
-            int upgrade = this.readUpgrade(call, 1);
-            int level = this.readLevel(call, 2);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int upgrade = readUpgrade(call, 1);
+            int level = readLevel(call, 2);
 
             this.requireUpgrades().setLevel(player, upgrade, level);
             this.scriptGame.getGame().getUnitResearch().applyToPlayerUnits(player, this.scriptGame.getInstructionLimit());
@@ -522,40 +554,40 @@ final class ScriptPlayerCore {
             return null;
         });
         namespace.defineFunction("getMaxUpgradeLevel", 2, call -> {
-            int player = this.readPlayerId(call, 0);
-            int upgrade = this.readUpgrade(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int upgrade = readUpgrade(call, 1);
 
             return (double) this.requireUpgrades().getMaximumLevel(player, upgrade);
         });
         namespace.defineFunction("setMaxUpgradeLevel", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
-            int upgrade = this.readUpgrade(call, 1);
-            int level = this.readLevel(call, 2);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int upgrade = readUpgrade(call, 1);
+            int level = readLevel(call, 2);
 
             this.requireUpgrades().setMaximumLevel(player, upgrade, level);
 
             return null;
         });
         namespace.defineFunction("isUpgradeInProgress", 2, call -> {
-            int player = this.readPlayerId(call, 0);
-            int upgrade = this.readUpgrade(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int upgrade = readUpgrade(call, 1);
 
             return this.requireUpgrades().isUpgrading(player, upgrade);
         });
 
         namespace.defineFunction("isTechResearched", 2, call -> {
-            int player = this.readPlayerId(call, 0);
-            int technology = this.readTechnology(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int technology = readTechnology(call, 1);
 
             return this.requireTechnologies().isResearched(player, technology);
         });
         namespace.defineFunction("setTechResearched", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
-            int technology = this.readTechnology(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int technology = readTechnology(call, 1);
             boolean researched = call.getBoolean(2);
 
             this.requireTechnologies().setResearched(player, technology, researched);
@@ -563,16 +595,16 @@ final class ScriptPlayerCore {
             return null;
         });
         namespace.defineFunction("isTechAvailable", 2, call -> {
-            int player = this.readPlayerId(call, 0);
-            int technology = this.readTechnology(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int technology = readTechnology(call, 1);
 
             return this.requireTechnologies().isAvailable(player, technology);
         });
         namespace.defineFunction("setTechAvailable", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
-            int technology = this.readTechnology(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int technology = readTechnology(call, 1);
             boolean available = call.getBoolean(2);
 
             this.requireTechnologies().setAvailable(player, technology, available);
@@ -580,15 +612,15 @@ final class ScriptPlayerCore {
             return null;
         });
         namespace.defineFunction("isTechInProgress", 2, call -> {
-            int player = this.readPlayerId(call, 0);
-            int technology = this.readTechnology(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int technology = readTechnology(call, 1);
 
             return this.requireTechnologies().isResearching(player, technology);
         });
 
         namespace.defineFunction("isUnitAvailable", 2, call -> {
-            int player = this.readPlayerId(call, 0);
-            int unitType = ScriptCoreUtils.requireId("unit type", call.getInt(1), ScrUnitIds.NONE);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int unitType = ScriptCoreUtils.readUnitType(call, 1);
             PlayerUnitAvailability availability = this.scriptGame.getGame().getPlayerTable().getPlayerUnitAvailability();
 
             return availability == null || availability.isAllowed(player, unitType);
@@ -596,8 +628,8 @@ final class ScriptPlayerCore {
         namespace.defineFunction("setUnitAvailable", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
-            int unitType = ScriptCoreUtils.requireId("unit type", call.getInt(1), ScrUnitIds.NONE);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int unitType = ScriptCoreUtils.readUnitType(call, 1);
             boolean available = call.getBoolean(2);
             PlayerUnitAvailability availability = this.scriptGame.getGame().getPlayerTable().getPlayerUnitAvailability();
 
@@ -616,7 +648,7 @@ final class ScriptPlayerCore {
      */
     private void defineSelectionFunctions(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getSelection", 1, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             Game game = this.scriptGame.getGame();
             UnitSelection selection = game.getSelection();
 
@@ -630,7 +662,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("setSelection", 2, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int[] ids = ScriptCoreUtils.readIntegers(call, 1);
             Game game = this.scriptGame.getGame();
             UnitSelection selection = game.getSelection();
@@ -652,11 +684,7 @@ final class ScriptPlayerCore {
             Unit[] units = new Unit[ids.length];
 
             for (int index = 0; index < ids.length; index++) {
-                if (!ScriptUnitCore.isLive(pool, ids[index])) {
-                    throw ScriptRefusalException.newRangeError("The unit {0} does not exist.", ids[index]);
-                }
-
-                units[index] = pool.getUnit(ids[index]);
+                units[index] = ScriptUnitCore.requireUnit(pool, ids[index]);
             }
 
             selection.select(game, player, units);
@@ -686,7 +714,7 @@ final class ScriptPlayerCore {
      */
     private void defineVisionFunctions(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getSharedVision", 1, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int mask = this.scriptGame.getGame().getPlayerTable().requirePlayerRelations().getSharedVision(player);
 
             return (double) Integer.toUnsignedLong(mask);
@@ -694,7 +722,7 @@ final class ScriptPlayerCore {
         namespace.defineFunction("setSharedVision", 2, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int mask = (int) ScriptCoreUtils.readLong(call, 1);
             Game game = this.scriptGame.getGame();
             SightCoverage sight = game.getSightCoverage();
@@ -710,18 +738,18 @@ final class ScriptPlayerCore {
         });
 
         namespace.defineFunction("getPausesLeft", 1, call -> {
-            int player = this.readTriggerPlayerId(call, 0);
+            int player = readTriggerPlayerId(call, 0);
 
-            return (double) (this.scriptGame.getGame().getGameContext().getContextPauses()[player] & BYTE_MASK);
+            return (double) Byte.toUnsignedInt(this.scriptGame.getGame().getGameContext().getContextPauses()[player]);
         });
         namespace.defineFunction("setPausesLeft", 2, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readTriggerPlayerId(call, 0);
+            int player = readTriggerPlayerId(call, 0);
             int pauses = call.getInt(1);
 
-            if (pauses < 0 || pauses > BYTE_MASK) {
-                throw ScriptRefusalException.newRangeError("The pauses {0} are not from 0 to {1}.", pauses, BYTE_MASK);
+            if (pauses < 0 || pauses > ScriptCoreUtils.BYTE_MAXIMUM) {
+                throw ScriptRefusalException.newRangeError("The pauses {0} are not from 0 to {1}.", pauses, ScriptCoreUtils.BYTE_MAXIMUM);
             }
 
             this.scriptGame.getGame().getGameContext().getContextPauses()[player] = (byte) pauses;
@@ -735,21 +763,21 @@ final class ScriptPlayerCore {
      */
     private void defineStartFunctions(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getStartLocationX", 1, call -> {
-            StartLocation start = this.findStartLocation(this.readPlayerId(call, 0));
+            StartLocation start = this.findStartLocation(ScriptCoreUtils.readPlayerId(call, 0));
 
             return (double) (start == null ? ScriptCoreUtils.NO_ID : start.getX());
         });
         namespace.defineFunction("getStartLocationY", 1, call -> {
-            StartLocation start = this.findStartLocation(this.readPlayerId(call, 0));
+            StartLocation start = this.findStartLocation(ScriptCoreUtils.readPlayerId(call, 0));
 
             return (double) (start == null ? ScriptCoreUtils.NO_ID : start.getY());
         });
         namespace.defineFunction("setStartLocation", 3, call -> {
             this.scriptGame.checkWritable();
 
-            int player = this.readPlayerId(call, 0);
-            int positionX = this.readWord(call, 1);
-            int positionY = this.readWord(call, 2);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int positionX = readWord(call, 1);
+            int positionY = readWord(call, 2);
             List<StartLocation> starts = this.scriptGame.getGame().getPlayerTable().getStartLocations();
 
             for (int index = 0; index < starts.size(); index++) {
@@ -784,28 +812,28 @@ final class ScriptPlayerCore {
      */
     private void defineColorFunctions(@NotNull ScriptNamespace namespace) {
         namespace.defineFunction("getUnitColor", 2, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int index = ScriptCoreUtils.requireId("unit color index", call.getInt(1), PlayerColorRows.UNIT_ROW);
 
             return (double) this.requireColorRows().getUnitColor(player, index);
         });
         namespace.defineFunction("setUnitColor", 3, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
             int index = ScriptCoreUtils.requireId("unit color index", call.getInt(1), PlayerColorRows.UNIT_ROW);
-            int palette = readPaletteIndex(call, 2);
+            int palette = ScriptCoreUtils.readPaletteIndex(call, 2);
 
             this.requireColorRows().setUnitColor(player, index, palette);
 
             return null;
         });
         namespace.defineFunction("getMinimapColor", 1, call -> {
-            int player = this.readPlayerId(call, 0);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
 
             return (double) this.requireColorRows().getMinimapColor(player);
         });
         namespace.defineFunction("setMinimapColor", 2, call -> {
-            int player = this.readPlayerId(call, 0);
-            int palette = readPaletteIndex(call, 1);
+            int player = ScriptCoreUtils.readPlayerId(call, 0);
+            int palette = ScriptCoreUtils.readPaletteIndex(call, 1);
 
             this.requireColorRows().setMinimapColor(player, palette);
 
@@ -827,56 +855,6 @@ final class ScriptPlayerCore {
         return rows;
     }
 
-    /**
-     * Reads a palette index.
-     *
-     * @throws ScriptException        if the argument is not an integer
-     * @throws ScriptRefusalException if the argument is outside {@code 0} to {@value #PALETTE_SIZE} minus one
-     */
-    private static int readPaletteIndex(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("palette index", call.getInt(index), PALETTE_SIZE);
-    }
-
-    /**
-     * Reads a WORD coordinate.
-     *
-     * @throws ScriptException        if the argument is not an integer
-     * @throws ScriptRefusalException if the argument is outside {@code 0} to {@value #WORD_MAXIMUM}
-     */
-    private int readWord(@NotNull ScriptCall call, int index) throws ScriptException {
-        int value = call.getInt(index);
-
-        if (value < 0 || value > WORD_MAXIMUM) {
-            throw ScriptRefusalException.newRangeError("The coordinate {0} is not from 0 to {1}.", value, WORD_MAXIMUM);
-        }
-
-        return value;
-    }
-
-    private int readUpgrade(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("upgrade type", call.getInt(index), ScrUpgradeIds.NONE);
-    }
-
-    private int readTechnology(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("tech type", call.getInt(index), ScrTechIds.NONE);
-    }
-
-    /**
-     * Reads an upgrade level, a byte.
-     *
-     * @throws ScriptException        if the argument is not an integer
-     * @throws ScriptRefusalException if the argument is outside {@code 0} to {@value #MAXIMUM_LEVEL}
-     */
-    private int readLevel(@NotNull ScriptCall call, int index) throws ScriptException {
-        int level = call.getInt(index);
-
-        if (level < 0 || level > MAXIMUM_LEVEL) {
-            throw ScriptRefusalException.newRangeError("The level {0} is not from 0 to {1}.", level, MAXIMUM_LEVEL);
-        }
-
-        return level;
-    }
-
     private @NotNull PlayerUpgrades requireUpgrades() {
         return this.scriptGame.getGame().getPlayerTable().requirePlayerUpgrades();
     }
@@ -885,22 +863,8 @@ final class ScriptPlayerCore {
         return this.scriptGame.getGame().getPlayerTable().requirePlayerTechnology();
     }
 
-    private int readPlayerId(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("player", call.getInt(index), PlayerTable.PLAYER_SLOTS);
-    }
-
-    /**
-     * Reads a player that owns triggers, from {@code 0} to {@value PlayerTable#PLAYABLE_PLAYER_SLOTS} minus one.
-     *
-     * @throws ScriptException        if the argument is not an integer
-     * @throws ScriptRefusalException if the argument is not such a player
-     */
-    private int readTriggerPlayerId(@NotNull ScriptCall call, int index) throws ScriptException {
-        return ScriptCoreUtils.requireId("player", call.getInt(index), PlayerTable.PLAYABLE_PLAYER_SLOTS);
-    }
-
     private @NotNull Player readPlayer(@NotNull ScriptCall call, int index) throws ScriptException {
-        return this.requirePlayer(this.readPlayerId(call, index));
+        return this.requirePlayer(ScriptCoreUtils.readPlayerId(call, index));
     }
 
     /**
@@ -916,16 +880,6 @@ final class ScriptPlayerCore {
         }
 
         return player;
-    }
-
-    /**
-     * Reads the player and race arguments of a supply function as the index of the supply counters: the race base plus the player.
-     */
-    private int readSupplyCounter(@NotNull ScriptCall call) throws ScriptException {
-        int player = this.readPlayerId(call, 0);
-        int race = ScriptCoreUtils.requireId("race", call.getInt(1), ScrRaceIds.PLAYABLE_COUNT);
-
-        return race * PlayerTable.PLAYER_SLOTS + player;
     }
 
     private @NotNull UnitAccounting requireAccounting() {

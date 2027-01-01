@@ -173,6 +173,9 @@ public final class MapScript implements AutoCloseable {
             this.consumed = false;
         }
 
+        /**
+         * Writes the values of the action to the local state.
+         */
         @Override
         public void apply() {
             boolean result = this.script.runLocalInput(this.input);
@@ -197,6 +200,13 @@ public final class MapScript implements AutoCloseable {
             this.scriptGame = scriptGame;
         }
 
+        /**
+         * Writes one message.
+         *
+         * @param level      the message level
+         * @param moduleName the name of the module that the message belongs to
+         * @param message    the message
+         */
         @Override
         public void write(@NotNull LogLevel level, @NotNull String moduleName, @NotNull String message) {
             if (!this.scriptGame.isEffectsHeldBack()) {
@@ -204,6 +214,12 @@ public final class MapScript implements AutoCloseable {
             }
         }
 
+        /**
+         * Writes the message of a script error that a call did not catch; by default as an {@link LogLevel#ERROR} message.
+         *
+         * @param moduleName the name of the module that the message belongs to
+         * @param message    the message, with the script location of the error
+         */
         @Override
         public void writeScriptError(@NotNull String moduleName, @NotNull String message) {
             if (!this.scriptGame.isEffectsHeldBack()) {
@@ -211,6 +227,15 @@ public final class MapScript implements AutoCloseable {
             }
         }
 
+        /**
+         * Writes the message of a script error that a call did not catch, with the error itself; by default as
+         * {@link #writeScriptError(String, String)}.
+         *
+         * @param moduleName the name of the module that the message belongs to
+         * @param message    the message, with the script location of the error
+         * @param errorText  the error as text: its name and message
+         * @param stack      the script stack of the error, or {@code null} if it has none
+         */
         @Override
         public void writeScriptError(@NotNull String moduleName, @NotNull String message, @NotNull String errorText, @Nullable String stack) {
             if (!this.scriptGame.isEffectsHeldBack()) {
@@ -1111,9 +1136,7 @@ public final class MapScript implements AutoCloseable {
         hash.mixBoolean(hooked != null);
 
         if (hooked != null) {
-            for (boolean kindHooked : hooked) {
-                hash.mixBoolean(kindHooked);
-            }
+            hash.mixBooleans(hooked, 0, hooked.length);
         }
 
         this.scriptGame.contributeStateHash(hash);
@@ -1545,7 +1568,7 @@ public final class MapScript implements AutoCloseable {
     /**
      * Closes resources.
      * <p>
-     * The map script closes its script machine and forgets its events, inputs and waiting script commands; later calls of {@link #start()},
+     * The map script closes its script machine and removes its events, inputs and waiting script commands; later calls of {@link #start()},
      * {@link #runFrame(int)}, {@link #queueEvent}, {@link #queueModCommand}, {@link #decide}, {@link #callLocalInput}, {@link #callLocalFrame},
      * {@link #callRender}, {@link #submitCommands}, {@link #playLocalSounds()} and {@link #applyTerrainChanges()} fail. A second call does
      * nothing.

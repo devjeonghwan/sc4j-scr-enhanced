@@ -55,8 +55,8 @@ final class ControlledScriptGameTest {
     }
 
     /**
-     * Holds the game at a breakpoint in {@code onFrame} for {@link #PAUSE_MILLISECONDS}, checks that no stop of the tick is requested, then lets
-     * the game run on.
+     * Holds the game at a breakpoint in {@code onFrame} for {@link #PAUSE_MILLISECONDS}, checks that no stop of the tick is requested, then
+     * resumes the game.
      */
     private static void pauseGame(@NotNull SimulationControl control, @NotNull TickRunner tickRunner, int port) throws Exception {
         try (DevToolsClientScenario client = DevToolsClientScenario.connect(port, () -> {

@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 
 /**
  * Adds the slash command {@value #COMMAND_NAME} to the replay viewer: it writes the replayed game as a saved game to go on as one of its human
- * players ({@link ScrSaveRequester}), which Load Game continues as a live game. The replay plays on unchanged.
+ * players ({@link ScrSaveRequester}), which Load Game continues as a live game. The replay continues unchanged.
  */
 public final class ReplaySaveExtension implements ScrClientExtension {
     /**

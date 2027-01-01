@@ -61,7 +61,7 @@ final class ScriptGameTest {
     }
 
     @Test
-    void constants_carry_the_original_data_names() throws IOException {
+    void constants_have_the_original_data_names() throws IOException {
         try (ScriptGameScenario scenario = start(createGame(), """
                                                                log.info(UnitType.TerranMarine.getId(), UnitType.TerranMarine.getName(), UnitType.HeroJimRaynorMarine.getId(),
                                                                         UnitType.ZergZergling.getId(), UnitType.TerranSiegeTankTankMode.getId(), UnitType.get(37) === UnitType.ZergZergling);
@@ -148,8 +148,7 @@ final class ScriptGameTest {
                                                                 game.players.get(12), game.players.get(-1));
                                                        log.info(game.units.getAll().length, game.units.count(), game.units.findOne(), game.units.get(1), game.units.find({owner: first}).length);
                                                        """)) {
-            Assertions.assertEquals(List.of("true 12 true null null",
-                                            "0 0 null null 0"), scenario.getInfoMessages(), scenario.getLines()::toString);
+            Assertions.assertEquals(List.of("true 12 true null null", "0 0 null null 0"), scenario.getInfoMessages(), scenario.getLines()::toString);
         }
     }
 
@@ -338,7 +337,7 @@ final class ScriptGameTest {
     @Test
     @RequiresInstallation
     @ExtendWith(GameResourcesExtension.class)
-    void switches_and_the_countdown_timer_take_the_trigger_routines(@NotNull InstallationTestResources resources) throws IOException {
+    void switches_and_the_countdown_timer_use_the_trigger_routines(@NotNull InstallationTestResources resources) throws IOException {
         try (LiveScriptGameScenario scenario = LiveScriptGameScenario.startMelee(resources.getGameData(), """
                                                                                                           var frames = 0;
                                                                                                           var started;
@@ -374,9 +373,7 @@ final class ScriptGameTest {
                                                                                                               }
                                                                                                           }
                                                                                                           """)) {
-            for (int frame = 0; frame < CLOCK_FRAMES; frame++) {
-                scenario.stepFrame();
-            }
+            scenario.stepFrames(CLOCK_FRAMES);
 
             Assertions.assertEquals(List.of("false false 0 false",
                                             "false true true",

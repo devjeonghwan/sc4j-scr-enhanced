@@ -88,18 +88,6 @@ final class ScriptSnapshotTest {
         return hash.getValue();
     }
 
-    private static void runFrames(@NotNull MapScript script, int first, int count) {
-        for (int frame = first; frame < first + count; frame++) {
-            script.runFrame(frame);
-        }
-    }
-
-    private static @NotNull List<String> takeMessages(@NotNull ScriptGameScenario scenario, int from) {
-        List<String> messages = scenario.getInfoMessages();
-
-        return new ArrayList<>(messages.subList(from, messages.size()));
-    }
-
 
     @Test
     void a_restored_map_script_runs_on_as_the_captured_one() throws IOException {
@@ -107,15 +95,15 @@ final class ScriptSnapshotTest {
             MapScript script = scenario.getScript();
 
             script.start();
-            runFrames(script, 0, 5);
+            scenario.runFrames(0, 5);
 
             byte[] snapshot = capture(script);
             long hash = computeHash(script);
             int captured = scenario.getInfoMessages().size();
 
-            runFrames(script, 5, 5);
+            scenario.runFrames(5, 5);
 
-            List<String> straight = takeMessages(scenario, captured);
+            List<String> straight = scenario.getInfoMessages(captured);
             byte[] straightEnd = capture(script);
 
             Assertions.assertNotEquals(hash, computeHash(script), "the frames draw from the script RNG");
@@ -127,9 +115,9 @@ final class ScriptSnapshotTest {
 
             int restored = scenario.getInfoMessages().size();
 
-            runFrames(script, 5, 5);
+            scenario.runFrames(5, 5);
 
-            Assertions.assertEquals(straight, takeMessages(scenario, restored));
+            Assertions.assertEquals(straight, scenario.getInfoMessages(restored));
             Assertions.assertTrue(straight.getLast().startsWith("frame 10 "));
             Assertions.assertArrayEquals(straightEnd, capture(script), "the run again ends in the same state");
             Assertions.assertFalse(script.isStopped());
@@ -143,7 +131,7 @@ final class ScriptSnapshotTest {
             byte[] snapshot = capture(script);
 
             script.start();
-            runFrames(script, 0, 3);
+            scenario.runFrames(0, 3);
 
             List<String> first = scenario.getInfoMessages();
 
@@ -152,9 +140,9 @@ final class ScriptSnapshotTest {
             Assertions.assertThrows(IllegalStateException.class, () -> script.runFrame(3), "the restored script has not started");
 
             script.start();
-            runFrames(script, 0, 3);
+            scenario.runFrames(0, 3);
 
-            Assertions.assertEquals(first, takeMessages(scenario, first.size()), "the script starts again from the set-up machine");
+            Assertions.assertEquals(first, scenario.getInfoMessages(first.size()), "the script starts again from the set-up machine");
         }
     }
 
@@ -166,7 +154,7 @@ final class ScriptSnapshotTest {
 
             for (ScriptGameScenario scenario : List.of(moved, direct)) {
                 scenario.getScript().start();
-                runFrames(scenario.getScript(), 0, 5);
+                scenario.runFrames(0, 5);
             }
 
             byte[] snapshot = capture(direct.getScript());
@@ -176,17 +164,17 @@ final class ScriptSnapshotTest {
             Assertions.assertEquals(direct.getLines(), moved.getLines());
             Assertions.assertEquals(hash, computeHash(moved.getScript()));
 
-            runFrames(direct.getScript(), 5, 5);
-            runFrames(moved.getScript(), 5, 2);
+            direct.runFrames(5, 5);
+            moved.runFrames(5, 2);
             restore(snapshot, moved.getScript());
 
             Assertions.assertEquals(hash, computeHash(moved.getScript()));
 
             int restored = moved.getInfoMessages().size();
 
-            runFrames(moved.getScript(), 5, 5);
+            moved.runFrames(5, 5);
 
-            Assertions.assertEquals(takeMessages(direct, played), takeMessages(moved, restored));
+            Assertions.assertEquals(direct.getInfoMessages(played), moved.getInfoMessages(restored));
             Assertions.assertEquals(computeHash(direct.getScript()), computeHash(moved.getScript()));
         }
     }
@@ -197,7 +185,7 @@ final class ScriptSnapshotTest {
             MapScript script = scenario.getScript();
 
             script.start();
-            runFrames(script, 0, 2);
+            scenario.runFrames(0, 2);
 
             long hash = computeHash(script);
             byte[] snapshot = capture(script);
@@ -238,7 +226,7 @@ final class ScriptSnapshotTest {
             script.callLocalFrame(1);
             script.submitCommands(data -> commands.add(data.clone()));
 
-            Assertions.assertEquals(List.of("local 1"), takeMessages(scenario, captured));
+            Assertions.assertEquals(List.of("local 1"), scenario.getInfoMessages(captured));
             Assertions.assertEquals(1, commands.size());
             Assertions.assertEquals(1, engineGame.getLocalActions().getActionCount(), "the journal keeps the local frame");
 
@@ -250,7 +238,7 @@ final class ScriptSnapshotTest {
             script.callLocalFrame(2);
             script.submitCommands(data -> commands.add(data.clone()));
 
-            Assertions.assertEquals(List.of("local 1", "local 2"), takeMessages(scenario, captured),
+            Assertions.assertEquals(List.of("local 1", "local 2"), scenario.getInfoMessages(captured),
                                     "the local frame runs again without its log; the next local frame counts on");
             Assertions.assertEquals(2, commands.size(), "the local frame that runs again submits no command");
             Assertions.assertEquals(0, engineGame.getLocalActions().getPendingCount());
