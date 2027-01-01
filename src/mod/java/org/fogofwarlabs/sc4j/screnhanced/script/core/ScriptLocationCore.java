@@ -131,7 +131,7 @@ final class ScriptLocationCore {
             return null;
         }
 
-        String name = this.scriptGame.getGame().getInterfaceLink().getMessageLines().getMapString(stringIndex);
+        String name = this.scriptGame.getGame().getLocalClient().getMessageLines().getMapString(stringIndex);
 
         return name == null || name.isEmpty() ? null : name;
     }

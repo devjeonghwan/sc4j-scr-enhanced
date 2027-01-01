@@ -1,8 +1,11 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
+import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.test.GameResourcesExtension;
 import org.fogofwarlabs.sc4j.scr.game.test.InstallationTestResources;
+import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
+import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -25,6 +28,19 @@ final class ScriptUnitCoreTest {
      * The frames the status timer test runs after its start, two status steps of eight frames.
      */
     private static final int STATUS_FRAMES = 16;
+
+    /**
+     * The units of a unit slot after which its five-bit generation has the same value again.
+     */
+    private static final int GENERATION_COUNT = 32;
+    /**
+     * The maximum number of frames in which the slot test uses a slot {@link #GENERATION_COUNT} times.
+     */
+    private static final int REUSE_FRAME_LIMIT = 2000;
+    /**
+     * The maximum number of frames after which the slot of a killed unit is retired.
+     */
+    private static final int DEATH_FRAME_LIMIT = 8;
 
     /**
      * Runs a melee game with the given script for {@link #STATUS_FRAMES} frames.
@@ -186,6 +202,85 @@ final class ScriptUnitCoreTest {
                                             "frame false false 0",
                                             "frame false false 0",
                                             "frame false false 0"), scenario.getInfoMessages(), scenario.getLines()::toString);
+        }
+    }
+
+    @Test
+    void a_kept_unit_object_should_stay_dead_when_its_slot_is_reused(@NotNull InstallationTestResources resources) throws IOException {
+        try (LiveScriptGameScenario scenario = LiveScriptGameScenario.startMelee(resources.getGameData(), """
+                                                                                                          var spot, human, kept;
+                                                                                                          var uses = 0;
+                                                                                                          function createMarine() {
+                                                                                                              return game.units.create(UnitType.TerranMarine, human, spot);
+                                                                                                          }
+                                                                                                          function onStart() {
+                                                                                                              human = game.players.getHumans()[0];
+                                                                                                              var center = game.units.findOne({type: UnitType.TerranCommandCenter, owner: human});
+                                                                                                              spot = center.getPosition();
+                                                                                                              kept = createMarine();
+                                                                                                              kept.remove();
+                                                                                                              log.info(kept.getId());
+                                                                                                          }
+                                                                                                          function onFrame() {
+                                                                                                              if (uses === %d) {
+                                                                                                                  return;
+                                                                                                              }
+                                                                                                              var created = [];
+                                                                                                              for (var index = 0; index < 4; index++) {
+                                                                                                                  created.push(createMarine());
+                                                                                                              }
+                                                                                                              created.forEach(function (unit) {
+                                                                                                                  if (unit.getId() === kept.getId()) {
+                                                                                                                      uses++;
+                                                                                                                      if (uses === %d) {
+                                                                                                                          var found = game.units.get(kept.getId());
+                                                                                                                          log.info(kept.exists(), unit.exists(), unit === kept, found === unit);
+                                                                                                                      }
+                                                                                                                  }
+                                                                                                                  unit.remove();
+                                                                                                              });
+                                                                                                          }
+                                                                                                          """.formatted(GENERATION_COUNT, GENERATION_COUNT))) {
+            UnitPool pool = scenario.getGame().getUnitSystem().requireUnitPool();
+            int id = Integer.parseInt(scenario.getInfoMessages().getFirst());
+            int generation = pool.getGeneration(id);
+
+            for (int frame = 0; frame < REUSE_FRAME_LIMIT && scenario.getInfoMessages().size() == 1; frame++) {
+                scenario.stepFrame();
+            }
+
+            Assertions.assertEquals(generation, pool.getGeneration(id), "the generation of the unit pool repeats");
+            Assertions.assertEquals("false true false true", scenario.getInfoMessages().getLast(), scenario.getLines()::toString);
+        }
+    }
+
+    @Test
+    void dying_unit_should_keep_its_stats_when_its_slot_is_retired(@NotNull InstallationTestResources resources) throws IOException {
+        try (LiveScriptGameScenario scenario = LiveScriptGameScenario.startMelee(resources.getGameData(), """
+                                                                                                          function onStart() {
+                                                                                                              var human = game.players.getHumans()[0];
+                                                                                                              var center = game.units.findOne({type: UnitType.TerranCommandCenter, owner: human});
+                                                                                                              var marine = game.units.create(UnitType.TerranMarine, human, center.getPosition());
+                                                                                                              marine.setMaxHp(100);
+                                                                                                              marine.setWeaponRangeBonus(32);
+                                                                                                              marine.setSpeedPercent(200);
+                                                                                                              log.info(marine.getId());
+                                                                                                              marine.kill();
+                                                                                                          }
+                                                                                                          """)) {
+            Game game = scenario.getGame();
+            UnitPool pool = game.getUnitSystem().requireUnitPool();
+            Unit marine = pool.getUnit(Integer.parseInt(scenario.getInfoMessages().getFirst()));
+            ScriptUnitStats stats = game.getEngineGame().getSystem(ScriptUnitStats.KEY);
+
+            for (int frame = 0; frame < DEATH_FRAME_LIMIT && !game.getEngineGame().getPool(Unit.KIND).isRetired(marine.getIndex()); frame++) {
+                scenario.stepFrame();
+            }
+
+            Assertions.assertTrue(game.getEngineGame().getPool(Unit.KIND).isRetired(marine.getIndex()), "the marine is dying");
+            Assertions.assertEquals(100 << 8, game.getUnitHealth().getMaximumHitPoints(marine));
+            Assertions.assertEquals(32, stats.getWeaponRangeBonus(marine));
+            Assertions.assertEquals(200, stats.getSpeedPercent(marine));
         }
     }
 

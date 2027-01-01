@@ -10,8 +10,8 @@ import org.fogofwarlabs.sc4j.engine.net.transport.SimulatedLockstepNetwork;
 import org.fogofwarlabs.sc4j.engine.net.transport.TransportTimeouts;
 import org.fogofwarlabs.sc4j.engine.rollback.DelayChoice;
 import org.fogofwarlabs.sc4j.engine.rollback.DelayPolicy;
+import org.fogofwarlabs.sc4j.engine.session.InputExchange;
 import org.fogofwarlabs.sc4j.engine.session.InputMode;
-import org.fogofwarlabs.sc4j.engine.session.SessionKind;
 import org.fogofwarlabs.sc4j.engine.session.SessionStatistics;
 import org.fogofwarlabs.sc4j.net.LinkConditions;
 import org.fogofwarlabs.sc4j.net.NetworkAddress;
@@ -234,7 +234,7 @@ final class RollbackSessionGameTest {
 
         @Override
         public void framePlayed(int frame) {
-            for (ScrGamePlugin plugin : this.game.getPlugins()) {
+            for (ScrGamePlugin plugin : this.game.getGamePlugins().getPlugins()) {
                 plugin.onFramePlayed(frame);
             }
         }
@@ -467,7 +467,7 @@ final class RollbackSessionGameTest {
             return;
         }
 
-        for (ScrGamePlugin plugin : scenario.getGame(peer).getPlugins()) {
+        for (ScrGamePlugin plugin : scenario.getGame(peer).getGamePlugins().getPlugins()) {
             if (plugin instanceof ScriptInputPlugin input) {
                 delivered[0] = true;
 
@@ -567,7 +567,7 @@ final class RollbackSessionGameTest {
             Assertions.assertTrue(presented.stream().anyMatch(line -> line.startsWith(SOUND)), "peer " + peer + " " + presented);
             Assertions.assertTrue(presented.stream().anyMatch(line -> line.contains(GOT_TEXT)), "peer " + peer + " " + presented);
             Assertions.assertArrayEquals(capturePluginState(reference, peer), capturePluginState(game, peer), "peer " + peer);
-            Assertions.assertEquals(0, game.getLiveGame(peer).getSyncMismatches(), "peer " + peer);
+            Assertions.assertEquals(0, game.getLiveGame(peer).getNetworkEvents().getDesyncCount(), "peer " + peer);
         }
 
         Assertions.assertTrue(rollbacks > 0, "the game rolls back");
@@ -615,7 +615,7 @@ final class RollbackSessionGameTest {
             Assertions.assertEquals(presented, recording.getPresented(peer), "peer " + peer);
             Assertions.assertEquals(2, presented.stream().filter(line -> line.endsWith(PAUSED)).count(), "peer " + peer + " " + presented);
             Assertions.assertArrayEquals(rule, SystemSnapshotScenario.captureSnapshot(game.getLiveGame(peer).getPauseRule()), "peer " + peer);
-            Assertions.assertEquals(0, game.getLiveGame(peer).getSyncMismatches(), "peer " + peer);
+            Assertions.assertEquals(0, game.getLiveGame(peer).getNetworkEvents().getDesyncCount(), "peer " + peer);
         }
 
         Assertions.assertTrue(rollbacks > 0, "the pauses make the game roll back");
@@ -643,7 +643,7 @@ final class RollbackSessionGameTest {
             Assertions.assertEquals(game.getConfirmedHashes(0), game.getConfirmedHashes(peer), "peer " + peer);
             Assertions.assertEquals(frames, game.getGame(peer).getCurrentFrame(), "peer " + peer);
             Assertions.assertArrayEquals(game.getLiveGame(0).writeReplay(frames, 0), game.getLiveGame(peer).writeReplay(frames, 0), "peer " + peer);
-            Assertions.assertEquals(0, game.getLiveGame(peer).getSyncMismatches(), "peer " + peer);
+            Assertions.assertEquals(0, game.getLiveGame(peer).getNetworkEvents().getDesyncCount(), "peer " + peer);
         }
 
         Assertions.assertTrue(rollbacks > 0, "the machines start in rollback mode and roll back");
@@ -698,8 +698,9 @@ final class RollbackSessionGameTest {
 
             try {
                 game = SessionMapGameScenario.startMeleeOverLinks(gameData, map, PLAYER_IDS, SEED, GAME_NAME, OwnProtocolExtension.RULES, policies,
-                                                                  peers -> setConditions(new SimulatedLockstepNetwork(peers, SessionKind.TICK_STAMPED,
-                                                                                                                      createTimeouts(), LINK_SEED)),
+                                                                  peers -> setConditions(new SimulatedLockstepNetwork(
+                                                                          peers, InputExchange.TICK_STAMPED, createTimeouts(), LINK_SEED
+                                                                  )),
                                                                   new RecordingSetup());
 
                 assertSameGame(game);

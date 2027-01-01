@@ -1,5 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.graphics;
 
+import org.fogofwarlabs.sc4j.base.log.Logger;
 import org.fogofwarlabs.sc4j.base.work.WorkLane;
 import org.fogofwarlabs.sc4j.engine.resource.graphics.SpriteSheet;
 import org.jetbrains.annotations.NotNull;
@@ -9,9 +10,11 @@ import java.util.concurrent.Future;
 
 /**
  * Gives the sprite sheet of frames of a {@link PictureSheet} or of its shadow picture ({@link PictureSheetConverter#createSheet}). The sheet is
- * created once, on a work lane, when it is first asked for, and kept as long as this source. Frames that cannot be converted give no sheet.
+ * created once, on a work lane, when it is first asked for, and kept as long as this source. Frames that cannot be converted give no sheet
+ * and one warning with the name of the picture sheet.
  */
 final class PreparedPictureSheet implements PreparedSheet {
+    private static final @NotNull Logger LOGGER = Logger.of(PreparedPictureSheet.class);
     private static final @NotNull String TASK_NAME = "picture-sheet-converter";
 
     private final @NotNull PictureSheet picture;
@@ -60,6 +63,12 @@ final class PreparedPictureSheet implements PreparedSheet {
         if (current != null && current.isDone()) {
             this.conversion = null;
             this.sheet      = current.state() == Future.State.SUCCESS ? current.resultNow() : null;
+
+            if (current.state() == Future.State.FAILED) {
+                String cause = current.exceptionNow().getMessage();
+
+                LOGGER.warning("PICTURE SHEET: the frames of {0} cannot be converted: {1}", this.picture.getName(), cause);
+            }
         }
 
         if (!this.started) {

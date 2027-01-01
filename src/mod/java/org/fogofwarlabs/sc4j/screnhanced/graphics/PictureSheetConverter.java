@@ -193,7 +193,7 @@ public final class PictureSheetConverter {
                                                   layout.getPaddingTop() * AnimTextureUtils.UNIT_SCALE,
                                                   layout.getFrameWidth() * factor * unitsPerTexel, layout.getFrameHeight() * factor * unitsPerTexel,
                                                   cell % columns * cellWidth * unitsPerTexel, cell / columns * cellHeight * unitsPerTexel));
-            spriteLayout.setValue(ScrFrameProperties.FLAGS, index, ImageFileWriterUtils.ANIM_FRAME_CANVAS_PLACED);
+            spriteLayout.setValue(ScrFrameProperties.FLAGS, index, ScrFrameProperties.CANVAS_PLACED);
         }
 
         List<SheetLayer> layers = new ArrayList<>();

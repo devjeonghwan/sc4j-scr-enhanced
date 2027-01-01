@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.net;
 
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGameExtension;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrMessagePlugin;
 import org.fogofwarlabs.sc4j.scr.game.session.PauseNotice;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.jetbrains.annotations.NotNull;
@@ -18,7 +19,7 @@ public final class PauseNoticeExtension implements ScrGameExtension {
     /**
      * The plugin of one game.
      */
-    static final class Plugin implements ScrGamePlugin {
+    static final class Plugin implements ScrMessagePlugin {
         /**
          * Creates a {@link Plugin} instance.
          */

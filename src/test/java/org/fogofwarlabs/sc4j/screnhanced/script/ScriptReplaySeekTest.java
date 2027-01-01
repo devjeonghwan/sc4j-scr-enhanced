@@ -98,7 +98,7 @@ final class ScriptReplaySeekTest {
 
         Assertions.assertNotNull(timeline, "the mod's game plugins leave a game without a script able to snapshot");
         Assertions.assertNull(ScriptMapGameScenario.findPlugin(game));
-        Assertions.assertTrue(Arrays.stream(game.getPlugins()).anyMatch(ClassicImageGraphics.class::isInstance));
+        Assertions.assertTrue(Arrays.stream(game.getGamePlugins().getPlugins()).anyMatch(ClassicImageGraphics.class::isInstance));
 
         player.seek(SEEK_FROM_TICK);
         player.seek(SEEK_TO_TICK);

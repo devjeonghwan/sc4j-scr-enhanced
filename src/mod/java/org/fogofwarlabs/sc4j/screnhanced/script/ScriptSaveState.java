@@ -210,7 +210,7 @@ final class ScriptSaveState {
         public void writeLocalSnapshot(@NotNull StateSnapshotWriter writer) {
             PlayerColorRows rows = super.game.getPlayerTable().getPlayerColorRows();
 
-            super.game.getInterfaceLink().getStatTextOverrides().writeLocalSnapshot(writer);
+            super.game.getLocalClient().getStatTextOverrides().writeLocalSnapshot(writer);
             writer.writeInt(super.game.getGameContext().getVisibleFogLevel());
 
             if (writer.writePresence(rows)) {
@@ -228,7 +228,7 @@ final class ScriptSaveState {
         public void readLocalSnapshot(@NotNull StateSnapshotReader reader) throws IOException {
             PlayerColorRows rows = super.game.getPlayerTable().getPlayerColorRows();
 
-            super.game.getInterfaceLink().getStatTextOverrides().readLocalSnapshot(reader);
+            super.game.getLocalClient().getStatTextOverrides().readLocalSnapshot(reader);
             super.game.getGameContext().setVisibleFogLevel(reader.readInt());
 
             if (reader.readPresence(rows, "player color rows")) {
@@ -251,7 +251,11 @@ final class ScriptSaveState {
             MapVisibility visibility = this.findVisibility();
 
             super.game.getEngineGame().getContent().contributeStateHash(hash, StateScope.SHARED);
-            hash.mix(speed == null ? 0 : speed.computeStateHash(0));
+            hash.mixBoolean(speed != null);
+
+            if (speed != null) {
+                speed.contributeStateHash(hash);
+            }
 
             if (strengths != null) {
                 hash.mixArray(strengths.getLiveStrengths());

@@ -2,7 +2,6 @@ package org.fogofwarlabs.sc4j.screnhanced.save;
 
 import org.fogofwarlabs.sc4j.engine.client.console.ConsoleCommandRegistry;
 import org.fogofwarlabs.sc4j.scr.client.extension.ScrClientExtensionUtils;
-import org.fogofwarlabs.sc4j.scr.client.world.ScrPresentation;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
 import org.jetbrains.annotations.NotNull;
@@ -24,7 +23,7 @@ final class ReplaySaveExtensionTest {
     private static @NotNull String run(@Nullable Game game, @NotNull String line) {
         ConsoleCommandRegistry registry = new ConsoleCommandRegistry(HELP_PAGE_LINES);
 
-        ScrClientExtensionUtils.registerCommands(registry, () -> game == null ? null : new ScrPresentation(game));
+        ScrClientExtensionUtils.registerCommands(registry, () -> game == null ? null : game.getLocalClient());
 
         return registry.run(line);
     }

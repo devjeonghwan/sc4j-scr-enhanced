@@ -10,6 +10,7 @@ import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrInputModifiers;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrKeyInput;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrOverlayPlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrScreenOverlay;
 import org.fogofwarlabs.sc4j.scr.game.order.UnitSelection;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerColorRows;
@@ -159,13 +160,13 @@ final class ScriptSimulationPluginTest {
     private static final int SAVED_IMAGE_TYPE = 239;
     /**
      * The tokens at the start of a print of the saved game test script that its own state gives: the prefix, its frame count, the frame, the
-     * drawn number, the total, the history length and the counter.
+     * drawn number, the total, the history length, the counter and the stats of the worker.
      */
-    private static final int SCRIPT_VALUE_COUNT = 7;
+    private static final int SCRIPT_VALUE_COUNT = 8;
 
     /**
-     * The script of the saved game tests: shared code keeps counters, a closure, the script RNG, the units it saw created and an image
-     * replacement with a resource GRP, and prints its state every frame.
+     * The script of the saved game tests: shared code keeps counters, a closure, the script RNG, the units it saw created, an image
+     * replacement with a resource GRP, a worker with stats of its own and a removed unit, and prints its state every frame.
      */
     private static final @NotNull String SAVED_SCRIPT = """
                                                         var frames = 0;
@@ -173,6 +174,8 @@ final class ScriptSimulationPluginTest {
                                                         var history = [];
                                                         var units = [];
                                                         var grp = null;
+                                                        var worker = null;
+                                                        var removed = null;
                                                         function makeCounter(step) {
                                                             var value = 0;
                                                             return function () {
@@ -192,10 +195,18 @@ final class ScriptSimulationPluginTest {
                                                             if (frames === 5) {
                                                                 grp = game.map.resources.getGrp('units/marine.grp');
                                                                 display.images.replace(ImageType.get(239), {sd: grp});
+                                                                worker = game.units.findOne({type: UnitType.TerranSCV});
+                                                                worker.setMaxHp(200);
+                                                                worker.setSpeedPercent(150);
+                                                                worker.setWeaponRangeBonus(32);
+                                                                removed = game.units.create(UnitType.TerranMarine, worker.getOwner(), worker.getPosition());
+                                                                removed.remove();
                                                             }
                                                             var alive = units.filter(function (unit) { return unit.exists(); }).length;
+                                                            var stats = worker === null ? 'none' : [worker.exists(), worker.getMaxHp(), worker.getSpeedPercent(), worker.getWeaponRangeBonus(),
+                                                                                                    removed.exists()].join(':');
                                                             game.print('ES ' + frames + ' ' + frame + ' ' + drawn + ' ' + total + ' ' + history.length + ' ' + counter() + ' ' +
-                                                                       units.length + ' ' + alive + ' ' + (grp === null ? 'none' : grp.getId() + ':' + grp.getName()));
+                                                                       stats + ' ' + units.length + ' ' + alive + ' ' + (grp === null ? 'none' : grp.getId() + ':' + grp.getName()));
                                                         }
                                                         """;
 
@@ -360,7 +371,7 @@ final class ScriptSimulationPluginTest {
     private static @NotNull List<String> describeScreenPixels(@NotNull Game game) {
         List<String> pixels = new ArrayList<>();
 
-        for (ScrGamePlugin plugin : game.getPlugins()) {
+        for (ScrOverlayPlugin plugin : game.getGamePlugins().getOverlayPlugins()) {
             ScrScreenOverlay overlay = plugin.findScreenOverlay();
 
             for (int offset = 0; overlay != null && offset < overlay.getWidth() * overlay.getHeight(); offset++) {
@@ -374,7 +385,7 @@ final class ScriptSimulationPluginTest {
     }
 
     private static @NotNull ScriptInputPlugin findInputPlugin(@NotNull Game game) {
-        for (ScrGamePlugin plugin : game.getPlugins()) {
+        for (ScrGamePlugin plugin : game.getGamePlugins().getPlugins()) {
             if (plugin instanceof ScriptInputPlugin inputPlugin) {
                 return inputPlugin;
             }
@@ -1380,6 +1391,7 @@ final class ScriptSimulationPluginTest {
                     List<String> continued = first.getPrints();
 
                     Assertions.assertFalse(continued.isEmpty());
+                    Assertions.assertTrue(continued.stream().allMatch(print -> print.contains(" true:200:150:32:false ")), continued::toString);
                     Assertions.assertEquals(continued, second.getPrints(), "the games loaded from the save and from its re-save print the same");
                     Assertions.assertEquals(first.getGame().getEngineGame().computeStateHash(), second.getGame().getEngineGame().computeStateHash(),
                                             "the games loaded from the save and from its re-save continue identically");

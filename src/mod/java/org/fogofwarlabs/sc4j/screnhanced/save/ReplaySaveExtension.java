@@ -3,7 +3,7 @@ package org.fogofwarlabs.sc4j.screnhanced.save;
 import org.fogofwarlabs.sc4j.engine.client.console.ConsoleCommand;
 import org.fogofwarlabs.sc4j.engine.client.console.ConsoleCommandRegistry;
 import org.fogofwarlabs.sc4j.scr.client.extension.ScrClientExtension;
-import org.fogofwarlabs.sc4j.scr.client.world.ScrPresentation;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrLocalClient;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrSaveRequester;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.jetbrains.annotations.NotNull;
@@ -33,19 +33,20 @@ public final class ReplaySaveExtension implements ScrClientExtension {
     private static final @NotNull String PLAYER_PATTERN = "[1-8]";
     private static final @NotNull String WORD_SEPARATOR = " ";
 
-    private static @Nullable ScrSaveRequester findRequester(@Nullable ScrPresentation game) {
-        return game == null ? null : game.getInterfaceLink().getSaveRequester();
+    private static @Nullable ScrSaveRequester findRequester(@Nullable ScrLocalClient localClient) {
+        return localClient == null ? null : localClient.getSaveRequester();
     }
 
     /**
      * Writes the replayed game as a saved game.
      *
-     * @param game      the presentation state of the running game, or {@code null} while none runs
-     * @param arguments the words after the command: the player number, {@code 1} up to {@value PlayerTable#PLAYABLE_PLAYER_SLOTS}, and the words of the name
+     * @param localClient the local client of the running game, or {@code null} while none runs
+     * @param arguments   the words after the command: the player number, {@code 1} up to {@value PlayerTable#PLAYABLE_PLAYER_SLOTS}, and the
+     *                    words of the name
      * @return the reply
      */
-    private static @NotNull String saveGame(@Nullable ScrPresentation game, @NotNull String @NotNull [] arguments) {
-        ScrSaveRequester requester = findRequester(game);
+    private static @NotNull String saveGame(@Nullable ScrLocalClient localClient, @NotNull String @NotNull [] arguments) {
+        ScrSaveRequester requester = findRequester(localClient);
 
         if (requester == null) {
             return NO_REPLAY_REPLY;
@@ -76,15 +77,15 @@ public final class ReplaySaveExtension implements ScrClientExtension {
      * <p>
      * Registers {@value #COMMAND_NAME}.
      *
-     * @param registry the slash commands of the client
-     * @param game     supplies the presentation state of the running game, live or a replay, or {@code null} while none runs
+     * @param registry    the slash commands of the client
+     * @param localClient supplies the local client of the running game, live or a replay, or {@code null} while none runs
      */
     @Override
-    public void registerCommands(@NotNull ConsoleCommandRegistry registry, @NotNull Supplier<@Nullable ScrPresentation> game) {
+    public void registerCommands(@NotNull ConsoleCommandRegistry registry, @NotNull Supplier<@Nullable ScrLocalClient> localClient) {
         registry.register(ConsoleCommand.of(COMMAND_NAME, "<player> <name>", "save the replayed game to go on playing it")
                                         .otherwise("<player> <name>",
                                                    "write the replayed game as a saved game of that player, 1 to 8, which Load Game continues",
-                                                   arguments -> saveGame(game.get(), arguments))
+                                                   arguments -> saveGame(localClient.get(), arguments))
                                         .availability("the replay viewer.")
                                         .example("/save 1 before the attack"));
     }

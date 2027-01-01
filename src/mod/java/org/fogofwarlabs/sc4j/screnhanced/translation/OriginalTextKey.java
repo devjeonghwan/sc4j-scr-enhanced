@@ -1,6 +1,6 @@
 package org.fogofwarlabs.sc4j.screnhanced.translation;
 
-import org.fogofwarlabs.sc4j.scr.client.ui.input.VirtualKeys;
+import org.fogofwarlabs.sc4j.scr.game.extension.VirtualKeys;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.LocalInterfaceState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

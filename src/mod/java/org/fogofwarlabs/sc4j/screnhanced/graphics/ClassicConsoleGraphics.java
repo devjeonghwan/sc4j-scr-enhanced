@@ -11,7 +11,7 @@ import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsolePlacement;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsolePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrScreenOverlay;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicStorageChanges;
@@ -55,7 +55,7 @@ import java.util.function.Supplier;
  * The plugin observes the writes through the game's memory view and never changes the game. The observed bytes and what the map wrote are its
  * part of the game snapshot ({@link #writeSnapshot}).
  */
-public final class ClassicConsoleGraphics implements ScrGamePlugin, SnapshotContributor {
+public final class ClassicConsoleGraphics implements ScrConsolePlugin, SnapshotContributor {
     /**
      * The placement names of the dialogs of {@link ClassicDialogStructure#DIALOGS}, in their order.
      */

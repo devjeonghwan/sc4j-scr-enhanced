@@ -1,7 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.translation;
 
 import org.fogofwarlabs.sc4j.engine.session.ReplayPlayer;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrInputPlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrKeyInput;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.LocalInterfaceState;
 import org.jetbrains.annotations.NotNull;
@@ -12,7 +12,7 @@ import java.util.function.BooleanSupplier;
  * The plugin of one game that passes the presses and releases of the key that shows the original texts to the key of the run
  * ({@link OriginalTextKey}). The plugin consumes no key, so the game and the later plugins still receive it.
  */
-final class OriginalTextKeyPlugin implements ScrGamePlugin {
+final class OriginalTextKeyPlugin implements ScrInputPlugin {
     private final @NotNull OriginalTextKey key;
     private final @NotNull LocalInterfaceState localInterface;
     private final @NotNull BooleanSupplier gameEnded;

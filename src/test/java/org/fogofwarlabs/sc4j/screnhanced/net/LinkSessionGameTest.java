@@ -276,8 +276,8 @@ final class LinkSessionGameTest {
             }
 
             boolean droppable = current.canDropNetworkWaitingPlayers();
-            List<String> lines = NetworkWaitDialog.describePlayers(current.getNetworkWaitingPlayers(), current.getGame().getPlugins(),
-                                                                   Locale.ENGLISH);
+            List<String> lines = NetworkWaitDialog.describePlayers(current.getNetworkWaitingPlayers(),
+                                                                   current.getGame().getGamePlugins().getWaitDialogPlugins(), Locale.ENGLISH);
 
             if (this.waitStart < 0L) {
                 this.waitStart = now;
@@ -706,7 +706,7 @@ final class LinkSessionGameTest {
                 Assertions.assertEquals(reference.get(index).getTypeId(), history.get(index).getTypeId(), machine.name);
             }
 
-            Assertions.assertEquals(0, machine.requireLive().getSyncMismatches(), machine.name);
+            Assertions.assertEquals(0, machine.requireLive().getNetworkEvents().getDesyncCount(), machine.name);
         }
 
         Map<Long, Long> hashes = playing.getFirst().sharedHashes;

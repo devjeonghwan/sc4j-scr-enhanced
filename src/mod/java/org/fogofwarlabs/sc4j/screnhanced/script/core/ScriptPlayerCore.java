@@ -492,7 +492,7 @@ final class ScriptPlayerCore {
             int y = call.getInt(2);
 
             if (player == this.scriptGame.requireTriggerContext().getLocalPlayer()) {
-                this.scriptGame.getGame().getInterfaceLink().getLocalView().centerScreen(x, y);
+                this.scriptGame.getGame().getLocalClient().getLocalView().centerScreen(x, y);
             }
 
             return null;
@@ -674,7 +674,7 @@ final class ScriptPlayerCore {
                     selected[position] = pool.getUnit(selection.getSelectedPoolIndexRaw(player, position));
                 }
 
-                game.getInterfaceLink().getLocalSelection().showSelection(selected);
+                game.getLocalClient().getLocalSelection().showSelection(selected);
             }
 
             return (double) count;

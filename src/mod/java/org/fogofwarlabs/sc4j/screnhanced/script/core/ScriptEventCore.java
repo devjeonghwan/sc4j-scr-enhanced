@@ -9,7 +9,6 @@ import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationEvent;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.UnitDiedEvent;
 import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
-import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,12 +67,12 @@ final class ScriptEventCore {
         /**
          * Returns the record of the event, created once: its values are those the event captured when it happened.
          */
-        private @NotNull Map<String, Object> getRecord(@NotNull UnitPool pool) {
+        private @NotNull Map<String, Object> getRecord(@NotNull ScriptUnitGenerations generations) {
             Map<String, Object> created = this.record;
 
             if (created == null) {
-                created     = ScriptSimulationUtils.createEventRecord(pool, ScriptEventKind.values()[this.kind], Objects.requireNonNull(this.event),
-                                                                      this.frame, this.positionX, this.positionY);
+                created     = ScriptSimulationUtils.createEventRecord(generations, ScriptEventKind.values()[this.kind],
+                                                                      Objects.requireNonNull(this.event), this.frame, this.positionX, this.positionY);
                 this.record = created;
             }
 
@@ -84,13 +83,14 @@ final class ScriptEventCore {
     /**
      * Writes the events of a list: their count, then the kind, the frame and the encoded record of each ({@link ScriptPlainValueUtils#encode}).
      */
-    private static void writeEvents(@NotNull StateSnapshotWriter writer, @NotNull List<QueuedEvent> events, @Nullable UnitPool pool) {
+    private static void writeEvents(@NotNull StateSnapshotWriter writer, @NotNull List<QueuedEvent> events,
+                                    @NotNull ScriptUnitGenerations generations) {
         writer.writeInt(events.size());
 
         for (QueuedEvent queued : events) {
             writer.writeInt(queued.kind);
             writer.writeInt(queued.frame);
-            writer.writeBytes(ScriptPlainValueUtils.encode(queued.getRecord(Objects.requireNonNull(pool))));
+            writer.writeBytes(ScriptPlainValueUtils.encode(queued.getRecord(generations)));
         }
     }
 
@@ -191,10 +191,10 @@ final class ScriptEventCore {
      * @param writer the writer of the snapshot
      */
     void writeSnapshot(@NotNull StateSnapshotWriter writer) {
-        UnitPool pool = this.scriptGame.getGame().getUnitSystem().getUnitPool();
+        ScriptUnitGenerations generations = this.scriptGame.getUnitGenerations();
 
-        writeEvents(writer, this.waiting, pool);
-        writeEvents(writer, this.frameEvents, pool);
+        writeEvents(writer, this.waiting, generations);
+        writeEvents(writer, this.frameEvents, generations);
     }
 
     /**
@@ -259,10 +259,10 @@ final class ScriptEventCore {
 
         frameRecords = new ArrayList<>(this.frameEvents.size());
 
-        UnitPool pool = this.frameEvents.isEmpty() ? null : this.scriptGame.getUnitPool();
+        ScriptUnitGenerations generations = this.scriptGame.getUnitGenerations();
 
         for (QueuedEvent queued : this.frameEvents) {
-            frameRecords.add(ScriptCoreUtils.freeze(queued.getRecord(Objects.requireNonNull(pool))));
+            frameRecords.add(ScriptCoreUtils.freeze(queued.getRecord(generations)));
         }
 
         this.records = frameRecords;

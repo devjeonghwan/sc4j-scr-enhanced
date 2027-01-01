@@ -1811,7 +1811,8 @@ interface CoreUnit {
     exists(unit: number): boolean;
 
     /**
-     * Returns the generation of the slot, which tells apart the units that one slot holds in turn. Works on any slot, live or not.
+     * Returns the generation of the slot: the number of units it has held, which tells apart the units that one slot holds in turn. Works on any
+     * slot, live or not.
      *
      * @throws RangeError if the slot is not from 1 to {@link getCapacity}
      */

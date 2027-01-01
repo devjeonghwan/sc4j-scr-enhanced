@@ -89,7 +89,7 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     }
 
     /**
-     * Tells whether the region's bytes are plain memory: reading them has no effect, and a DWORD read at any offset and a range read give what the
+     * Returns whether the region's bytes are plain memory: reading them has no effect, and a DWORD read at any offset and a range read give what the
      * byte reads give.
      *
      * @return {@code true}, as the block's bytes are plain memory
@@ -100,9 +100,8 @@ public final class ClassicMemoryBlock implements ClassicRegion {
     }
 
     /**
-     * Tells whether the whole region follows the machine: each machine places it or fills it from its own local player or game information. The
-     * state hash of the address space leaves such a region out and its machine state hash holds it
-     * ({@link ClassicAddressSpace#computeMachineStateHash}).
+     * Returns whether the whole region follows the machine: each machine places it or fills it from its own local player or game information. The
+     * shared pass of the state hash leaves such a region out, the full pass holds it ({@link ClassicAddressSpace#contributeStateHash}).
      *
      * @return {@code true} if the block was created to follow the machine, {@code false} otherwise
      */

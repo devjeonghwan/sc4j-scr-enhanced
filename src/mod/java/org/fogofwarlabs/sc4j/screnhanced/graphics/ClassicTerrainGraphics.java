@@ -9,7 +9,7 @@ import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotBuffer;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrTerrainPlugin;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -31,7 +31,7 @@ import java.util.function.Supplier;
  * read on the first write or the first drawn replacement. The written minitiles and megatile entries are the plugin's part of the game snapshot
  * ({@link #writeSnapshot}).
  */
-public final class ClassicTerrainGraphics implements ScrGamePlugin, SnapshotContributor {
+public final class ClassicTerrainGraphics implements ScrTerrainPlugin, SnapshotContributor {
     /**
      * The classic address of the pointer to the minitile pixels: {@value #MINITILE_SIZE} palette indices per minitile, rows from the top.
      */

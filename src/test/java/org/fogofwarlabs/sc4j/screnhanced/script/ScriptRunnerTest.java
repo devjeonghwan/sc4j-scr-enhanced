@@ -145,11 +145,11 @@ final class ScriptRunnerTest {
 
         createRunner(folder, starter, false, false, 9400).start();
 
-        Assertions.assertEquals(List.of(List.of("--ums", packedMap),
+        Assertions.assertEquals(List.of(List.of("--ums", packedMap, "--skip-briefing"),
                                         List.of("--melee", packedMap, "--computer", "random"),
-                                        List.of("--ums", packedMap, "--lan"),
+                                        List.of("--ums", packedMap, "--skip-briefing", "--lan"),
                                         List.of("--melee", packedMap, "--computer", "random", "--lan"),
-                                        List.of("--ums", packedMap, "--inspect", "9400")), starter.runs);
+                                        List.of("--ums", packedMap, "--skip-briefing", "--inspect", "9400")), starter.runs);
     }
 
     @Test
@@ -200,7 +200,7 @@ final class ScriptRunnerTest {
         Assertions.assertTrue(Files.isRegularFile(packedMap));
         Assertions.assertEquals(0, runTool(folder, starter, map.toString(), ScriptTool.SCRIPT_OPTION, scriptFolder.toString(),
                                            ScriptRunTool.MELEE_OPTION));
-        Assertions.assertEquals(List.of(List.of("--ums", packedMap.toAbsolutePath().toString()),
+        Assertions.assertEquals(List.of(List.of("--ums", packedMap.toAbsolutePath().toString(), "--skip-briefing"),
                                         List.of("--melee", packedMap.toAbsolutePath().toString(), "--computer", "random")), starter.runs);
         Assertions.assertEquals(1, runTool(folder, new RecordingStarter(1), map.toString(), ScriptTool.SCRIPT_OPTION,
                                            scriptFolder.toString()));
@@ -226,8 +226,8 @@ final class ScriptRunnerTest {
                                     option);
         }
 
-        Assertions.assertEquals(List.of(List.of("--ums", packedMap, "--inspect", "9339"),
-                                        List.of("--ums", packedMap, "--inspect", "9400")), starter.runs);
+        Assertions.assertEquals(List.of(List.of("--ums", packedMap, "--skip-briefing", "--inspect", "9339"),
+                                        List.of("--ums", packedMap, "--skip-briefing", "--inspect", "9400")), starter.runs);
     }
 
     @Test
@@ -242,6 +242,6 @@ final class ScriptRunnerTest {
         Assertions.assertEquals(0, runTool(folder, starter, map.toString(), ScriptTool.SCRIPT_OPTION,
                                            scriptFolder.toString()));
         Assertions.assertNotNull(readPackedPackage(packedMap));
-        Assertions.assertEquals(List.of(List.of("--ums", packedMap.toAbsolutePath().toString())), starter.runs);
+        Assertions.assertEquals(List.of(List.of("--ums", packedMap.toAbsolutePath().toString(), "--skip-briefing")), starter.runs);
     }
 }

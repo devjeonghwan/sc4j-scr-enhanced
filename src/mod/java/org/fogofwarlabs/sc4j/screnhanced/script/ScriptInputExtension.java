@@ -33,7 +33,7 @@ public final class ScriptInputExtension implements ScrGameExtension {
      */
     @Override
     public @NotNull ScriptInputPlugin createPlugin(@NotNull Game game) {
-        return new ScriptInputPlugin(() -> findScript(game), () -> game.getInterfaceLink().getModCommandSubmitter(),
-                                     game.getInterfaceLink().getLocalView());
+        return new ScriptInputPlugin(() -> findScript(game), () -> game.getLocalClient().getModCommandSubmitter(),
+                                     game.getLocalClient().getLocalView());
     }
 }

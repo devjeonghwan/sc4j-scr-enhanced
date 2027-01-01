@@ -1,5 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.memory;
 
+import org.fogofwarlabs.sc4j.engine.state.StateScope;
+import org.fogofwarlabs.sc4j.scr.game.test.StateHashTestUtils;
 import org.fogofwarlabs.sc4j.scr.game.test.SystemSnapshotScenario;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicDynamicRegionsUtils;
@@ -23,7 +25,6 @@ import java.util.Set;
  */
 final class ClassicMemoryTest {
     private static final int VALUE = 0x5A5AA5A5;
-    private static final int HASH_SEED = 3;
     private static final int WORD_MASK = 0xFFFF;
     private static final int TRANSPARENCY_DATA_OFFSET = 8;
     /**
@@ -152,6 +153,10 @@ final class ClassicMemoryTest {
         long both = Integer.toUnsignedLong(space.readDword(aligned)) | (long) space.readDword(aligned + Integer.BYTES) << Integer.SIZE;
 
         return (int) (both >>> (address - aligned) * Byte.SIZE);
+    }
+
+    private static long computeHash(@NotNull ClassicAddressSpace space, @NotNull StateScope scope) {
+        return StateHashTestUtils.compute(space::contributeStateHash, scope);
     }
 
 
@@ -295,11 +300,11 @@ final class ClassicMemoryTest {
         Assertions.assertEquals(first.readDword(ClassicMemory.RESOURCE_ICONS), second.readDword(ClassicMemory.RESOURCE_ICONS));
         Assertions.assertEquals(first.readDword(ClassicMemory.GAME_SCREEN + Integer.BYTES),
                                 second.readDword(ClassicMemory.GAME_SCREEN + Integer.BYTES));
-        Assertions.assertEquals(first.computeProvidedStateHash(HASH_SEED), second.computeProvidedStateHash(HASH_SEED));
+        Assertions.assertEquals(computeHash(first, StateScope.SHARED), computeHash(second, StateScope.SHARED));
 
         first.writeDword(first.readDword(ClassicMemory.RESOURCE_ICONS), VALUE);
 
-        Assertions.assertNotEquals(first.computeProvidedStateHash(HASH_SEED), second.computeProvidedStateHash(HASH_SEED));
+        Assertions.assertNotEquals(computeHash(first, StateScope.SHARED), computeHash(second, StateScope.SHARED));
     }
 
     @Test
@@ -319,12 +324,13 @@ final class ClassicMemoryTest {
 
         Assertions.assertEquals(terran.readDword(ClassicMemory.GAME_SCREEN + Integer.BYTES),
                                 zerg.readDword(ClassicMemory.GAME_SCREEN + Integer.BYTES));
-        Assertions.assertEquals(terran.computeStateHash(HASH_SEED), zerg.computeStateHash(HASH_SEED));
-        Assertions.assertNotEquals(terran.computeMachineStateHash(HASH_SEED), zerg.computeMachineStateHash(HASH_SEED));
+        Assertions.assertEquals(computeHash(terran, StateScope.SHARED), computeHash(zerg, StateScope.SHARED));
+        Assertions.assertNotEquals(computeHash(terran, StateScope.MACHINE), computeHash(zerg, StateScope.MACHINE));
 
         terran.writeDword(ClassicGrpTableStructure.GRP_TABLE, VALUE);
 
-        Assertions.assertNotEquals(terran.computeStateHash(HASH_SEED), zerg.computeStateHash(HASH_SEED), "the shared structures stay in the hash");
+        Assertions.assertNotEquals(computeHash(terran, StateScope.SHARED), computeHash(zerg, StateScope.SHARED),
+                                   "the shared structures stay in the hash");
     }
 
     @Test
@@ -379,21 +385,21 @@ final class ClassicMemoryTest {
 
         space.writeDword(icons, VALUE);
 
-        int capturedHash = space.computeStateHash(HASH_SEED);
+        long capturedHash = computeHash(space, StateScope.SHARED);
         byte[] captured = SystemSnapshotScenario.captureSnapshot(space);
 
         space.writeDword(icons, 0);
         space.writeDword(screen, VALUE);
         space.writeDword(ClassicGrpTableStructure.GRP_TABLE, VALUE);
 
-        Assertions.assertNotEquals(capturedHash, space.computeStateHash(HASH_SEED));
+        Assertions.assertNotEquals(capturedHash, computeHash(space, StateScope.SHARED));
 
         SystemSnapshotScenario.restoreSnapshot(captured, space);
 
         Assertions.assertEquals(VALUE, space.readDword(icons));
         Assertions.assertEquals(0, space.readDword(screen));
         Assertions.assertNotEquals(VALUE, space.readDword(ClassicGrpTableStructure.GRP_TABLE));
-        Assertions.assertEquals(capturedHash, space.computeStateHash(HASH_SEED));
+        Assertions.assertEquals(capturedHash, computeHash(space, StateScope.SHARED));
         Assertions.assertArrayEquals(captured, SystemSnapshotScenario.captureSnapshot(space));
     }
 

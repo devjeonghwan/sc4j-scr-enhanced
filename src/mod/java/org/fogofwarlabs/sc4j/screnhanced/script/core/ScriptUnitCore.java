@@ -40,9 +40,9 @@ import java.util.function.ToIntFunction;
 /**
  * Defines {@code core.unit}: the units by the index of their unit pool slot, from {@code 1} to {@code getCapacity()}.
  * <p>
- * A slot holds a live unit while it is allocated, has a sprite and does not run the Die order; {@code getGeneration(id)} tells apart the
- * units that one slot holds in turn. {@code getIds()} lists the live units in slot order. Every other function needs a live unit and throws a
- * {@code RangeError} for another id.
+ * A slot holds a live unit while it is allocated, has a sprite and does not run the Die order; {@code getGeneration(id)} is the number
+ * of units the slot has held, which tells apart the units that one slot holds in turn. {@code getIds()} lists the live units in slot order. Every
+ * other function needs a live unit and throws a {@code RangeError} for another id.
  * <p>
  * Reads: {@code getType}, {@code getOwner}, {@code getX}, {@code getY}, {@code getHp}, {@code getShields}, {@code getEnergy},
  * {@code getMaxEnergy} (raw {@code 1/256} units, the maximum after the energy upgrades), {@code getOrder}, {@code getTarget} ({@code -1}
@@ -236,7 +236,7 @@ final class ScriptUnitCore {
                 throw ScriptRefusalException.newRangeError("The unit slot {0} is not from 1 to {1}.", id, pool.getCapacity());
             }
 
-            return (double) pool.getGeneration(id);
+            return (double) this.scriptGame.getUnitGenerations().getGeneration(id);
         });
 
         this.defineReads(namespace);
@@ -1025,6 +1025,7 @@ final class ScriptUnitCore {
         namespace.defineFunction("getOrderQueue", 1, call -> {
             Unit unit = this.readUnit(call, 0);
             UnitPool pool = this.getPool();
+            ScriptUnitGenerations generations = this.scriptGame.getUnitGenerations();
             List<Map<String, Object>> records = new ArrayList<>();
 
             for (OrderPool.Order order = unit.getFirstOrder(); order != null; order = order.getNext()) {
@@ -1034,7 +1035,7 @@ final class ScriptUnitCore {
 
                 record.put("order", order.getOrderId());
                 record.put("target", live ? target.getIndex() : ScriptCoreUtils.NO_ID);
-                record.put("targetGeneration", live ? pool.getGeneration(target.getIndex()) : ScriptCoreUtils.NO_ID);
+                record.put("targetGeneration", live ? generations.getGeneration(target.getIndex()) : ScriptCoreUtils.NO_ID);
                 record.put("x", order.getTargetX());
                 record.put("y", order.getTargetY());
                 record.put("unitType", order.getUnitType() < ScrUnitIds.NONE ? order.getUnitType() : ScriptCoreUtils.NO_ID);

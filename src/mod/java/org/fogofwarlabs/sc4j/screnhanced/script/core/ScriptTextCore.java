@@ -122,10 +122,10 @@ final class ScriptTextCore {
     }
 
     private @NotNull MessageLines getMessageLines() {
-        return this.scriptGame.getGame().getInterfaceLink().getMessageLines();
+        return this.scriptGame.getGame().getLocalClient().getMessageLines();
     }
 
     private @NotNull StatTextOverrides getOverrides() {
-        return this.scriptGame.getGame().getInterfaceLink().getStatTextOverrides();
+        return this.scriptGame.getGame().getLocalClient().getStatTextOverrides();
     }
 }

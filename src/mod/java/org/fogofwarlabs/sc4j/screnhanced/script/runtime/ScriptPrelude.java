@@ -218,7 +218,7 @@ final class ScriptPrelude {
         ScriptDebugResult result = this.callDebuggerEntry(debugger, ENTER_CONSOLE_FUNCTION, List.of(local));
 
         if (result.isThrown()) {
-            throw new ScriptException(ScriptErrorType.ERROR, result.getValue().getDescription());
+            throw ScriptException.newError("{0}", result.getValue().getDescription());
         }
 
         return result.getValue();
@@ -233,7 +233,7 @@ final class ScriptPrelude {
         debugger.release(result.getValue());
 
         if (result.isThrown()) {
-            throw new ScriptException(ScriptErrorType.ERROR, result.getValue().getDescription());
+            throw ScriptException.newError("{0}", result.getValue().getDescription());
         }
     }
 

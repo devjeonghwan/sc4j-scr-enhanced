@@ -327,7 +327,7 @@ final class ScriptScreenCore {
     }
 
     private @NotNull LocalDisplay getLocalDisplay() {
-        return this.scriptGame.getGame().getInterfaceLink().getLocalDisplay();
+        return this.scriptGame.getGame().getLocalClient().getLocalDisplay();
     }
 
     /**

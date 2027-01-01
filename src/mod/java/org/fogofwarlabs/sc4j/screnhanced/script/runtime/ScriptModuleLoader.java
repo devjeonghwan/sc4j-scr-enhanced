@@ -1,9 +1,7 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.runtime;
 
-import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.log.LogLevel;
 import org.fogofwarlabs.sc4j.engine.script.ScriptApiDefinition;
-import org.fogofwarlabs.sc4j.engine.script.ScriptErrorType;
 import org.fogofwarlabs.sc4j.engine.script.ScriptException;
 import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptPackage;
@@ -133,7 +131,7 @@ final class ScriptModuleLoader {
             String name = resolveName(call.getString(0), id);
 
             if (name == null) {
-                throw new ScriptException(ScriptErrorType.ERROR, Exceptions.format("The script name {0} is not valid.", id));
+                throw ScriptException.newError("The script name {0} is not valid.", id);
             }
 
             return name;
@@ -142,13 +140,13 @@ final class ScriptModuleLoader {
             String name = call.getString(0);
 
             if (this.local) {
-                throw new ScriptException(ScriptErrorType.TYPE_ERROR, Exceptions.format("Local code cannot load the module {0}.", name));
+                throw ScriptException.newTypeError("Local code cannot load the module {0}.", name);
             }
 
             byte[] source = this.scripts.get(name);
 
             if (source == null) {
-                throw new ScriptException(ScriptErrorType.ERROR, Exceptions.format("The script package has no script {0}.", name));
+                throw ScriptException.newError("The script package has no script {0}.", name);
             }
 
             Set<String> globalNames = new HashSet<>();

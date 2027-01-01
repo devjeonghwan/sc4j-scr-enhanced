@@ -13,6 +13,8 @@ import org.fogofwarlabs.sc4j.scr.data.format.dat.SfxdataDat;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrConsoleArt;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
+import org.fogofwarlabs.sc4j.scr.game.unit.Unit;
+import org.fogofwarlabs.sc4j.scr.game.unit.UnitPool;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ConsoleSettings;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageFileScenario;
 import org.fogofwarlabs.sc4j.screnhanced.graphics.ImageGraphics;
@@ -92,6 +94,10 @@ final class ScriptSaveFormTest {
     private static final @NotNull String SHEET_SCRIPT = """
                                                         var tree = game.map.resources.getSheet('art/tree.png', {frameWidth: 16, frameHeight: 32});
                                                         """;
+
+    private static final int RANGE_BONUS = 96;
+    private static final int SPEED_PERCENT = 150;
+    private static final int MAXIMUM_HIT_POINTS = 500 << 8;
 
     private static final int SAVE_FRAME = 6;
     private static final int CONTINUE_FRAMES = 6;
@@ -202,6 +208,21 @@ final class ScriptSaveFormTest {
 
     private static @NotNull Game createGame() {
         return Game.create(null, new GameMap(MAP_TILE_SIZE, MAP_TILE_SIZE, MAP_TILESET, new int[MAP_TILE_SIZE * MAP_TILE_SIZE]), 0);
+    }
+
+    /**
+     * Creates the unit pool of a game with one slot and commits its unit.
+     */
+    private static @NotNull Unit createUnit(@NotNull Game game) {
+        game.getUnitSystem().initializeUnitPool(1);
+
+        UnitPool pool = game.getUnitSystem().requireUnitPool();
+        Unit unit = pool.getUnit(pool.getFirstFreeIndex());
+
+        pool.advanceGeneration(unit);
+        pool.commitInitializedUnit(unit);
+
+        return unit;
     }
 
     /**
@@ -416,6 +437,31 @@ final class ScriptSaveFormTest {
             Assertions.assertNotNull(settings.getArt(ScrConsoleArt.CONSOLE_TIME));
             Assertions.assertNotSame(settings.getArt(ScrConsoleArt.CONSOLE), settings.getArt(ScrConsoleArt.CONSOLE_TIME));
             Assertions.assertNull(settings.getArt(ScrConsoleArt.CONSOLE_LEFT));
+        }
+    }
+
+    @Test
+    void read_save_form_should_give_the_units_their_stats_back() throws IOException {
+        Game savedGame = createGame();
+        Game loadedGame = createGame();
+        Unit savedUnit = createUnit(savedGame);
+        Unit loadedUnit = createUnit(loadedGame);
+
+        try (ScriptGameScenario saved = new ScriptGameScenario(savedGame, SCRIPT, createResources());
+             ScriptGameScenario loaded = new ScriptGameScenario(loadedGame, SCRIPT, createResources())) {
+            ScriptUnitStats stats = saved.getScript().getGame().getUnitStats();
+
+            stats.setWeaponRangeBonus(savedUnit, RANGE_BONUS);
+            stats.setSpeedPercent(savedUnit, SPEED_PERCENT);
+            stats.setMaximumHitPoints(savedUnit, MAXIMUM_HIT_POINTS);
+
+            load(save(savedGame, saved.getScript()), loadedGame, loaded.getScript());
+
+            ScriptUnitStats loadedStats = loaded.getScript().getGame().getUnitStats();
+
+            Assertions.assertEquals(RANGE_BONUS, loadedStats.getWeaponRangeBonus(loadedUnit));
+            Assertions.assertEquals(SPEED_PERCENT, loadedStats.getSpeedPercent(loadedUnit));
+            Assertions.assertEquals(MAXIMUM_HIT_POINTS, loadedStats.getMaximumHitPoints(loadedUnit));
         }
     }
 

@@ -151,7 +151,7 @@ public final class ScriptGameInspector {
                                                 ScriptInspector.HOST, Integer.toString(opened.getPort()), code);
 
         current.setAnnounced();
-        current.getGame().getInterfaceLink().getMessageLines().writeGameMessage(announcement.getBytes(StandardCharsets.UTF_8), ANNOUNCE_MILLISECONDS);
+        current.getGame().getLocalClient().getMessageLines().writeGameMessage(announcement.getBytes(StandardCharsets.UTF_8), ANNOUNCE_MILLISECONDS);
     }
 
     /**

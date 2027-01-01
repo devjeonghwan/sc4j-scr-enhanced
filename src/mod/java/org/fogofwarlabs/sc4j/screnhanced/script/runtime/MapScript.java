@@ -347,7 +347,7 @@ public final class MapScript implements AutoCloseable {
      */
     private static @NotNull Map<String, Object> readRecord(@NotNull ScriptCall call) throws ScriptException {
         if (!(call.findPlainValue(0) instanceof Map<?, ?> values)) {
-            throw new ScriptException(ScriptErrorType.TYPE_ERROR, "A record is no object.");
+            throw ScriptException.newTypeError("A record is no object.");
         }
 
         Map<String, Object> record = new LinkedHashMap<>();
@@ -364,7 +364,7 @@ public final class MapScript implements AutoCloseable {
      */
     private static boolean @NotNull [] readHookedDecisions(@Nullable Object value) throws ScriptException {
         if (!(value instanceof List<?> hooked)) {
-            throw new ScriptException(ScriptErrorType.TYPE_ERROR, "The hooked decisions are no array.");
+            throw ScriptException.newTypeError("The hooked decisions are no array.");
         }
 
         boolean[] decisions = new boolean[hooked.size()];

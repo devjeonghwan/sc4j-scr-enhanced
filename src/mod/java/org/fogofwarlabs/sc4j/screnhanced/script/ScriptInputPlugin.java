@@ -32,7 +32,7 @@ import java.util.function.Supplier;
  * restore of the game they run again at their place between the frames, with their effects held back, and the consumption of an input stays
  * that of its first run. {@code onRender} runs only for the frame the client plays.
  */
-public final class ScriptInputPlugin implements ScrGamePlugin {
+public final class ScriptInputPlugin implements ScrInputPlugin, ScrTerrainPlugin, ScrOverlayPlugin, ScrSoundPlugin {
     private final @NotNull Supplier<@Nullable MapScript> script;
     private final @NotNull Supplier<@Nullable ScrModCommandSubmitter> submitter;
     private final @NotNull LocalView localView;

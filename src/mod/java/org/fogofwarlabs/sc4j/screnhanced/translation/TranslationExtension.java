@@ -79,6 +79,6 @@ public final class TranslationExtension implements ScrClientExtension, ScrGameEx
      */
     @Override
     public @NotNull ScrGamePlugin createPlugin(@NotNull Game game) {
-        return new OriginalTextKeyPlugin(this.originalTextKey, game.getInterfaceLink().getLocalInterface(), () -> game.getEnd() != null);
+        return new OriginalTextKeyPlugin(this.originalTextKey, game.getLocalClient().getLocalInterface(), () -> game.getEnd() != null);
     }
 }

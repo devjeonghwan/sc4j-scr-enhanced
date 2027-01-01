@@ -8,6 +8,7 @@ import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.engine.script.ScriptRefusalException;
 import org.fogofwarlabs.sc4j.scr.content.ScrUnitIds;
 import org.fogofwarlabs.sc4j.scr.data.format.terrain.TerrainTileset;
+import org.fogofwarlabs.sc4j.scr.game.map.ScrTerrainChanges;
 import org.fogofwarlabs.sc4j.scr.game.movement.UnitGroupMovement;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.terrain.GameMap;
@@ -28,7 +29,7 @@ import java.util.Map;
  * {@code getTileFlags(tileX, tileY)} reads the tile's flag DWORD as the game holds it now (the sight bits of {@code core.vision}, walkability,
  * creep, elevation and occupation, {@link MapTileFlags}); {@code hasCreep(tileX, tileY)} tests the creep flag of those flags;
  * {@code setTile(tileX, tileY, value)} queues a change, which the game applies at the end of the script's next frame start, before the
- * triggers, as on a map that had the tile from the start ({@link ScriptTerrainChanges}); {@code fillTiles(left, top, width, height, value)},
+ * triggers, as on a map that had the tile from the start ({@link ScrTerrainChanges}); {@code fillTiles(left, top, width, height, value)},
  * {@code copyTiles(sourceLeft, sourceTop, width, height, targetLeft, targetTop)} and {@code setTiles(left, top, width, height, values)} queue the
  * changes of a rectangle of tiles in one call, {@code values} an array of values or of objects with a value {@code id}, row by row; a rectangle
  * that leaves the map throws a {@code RangeError}, and nothing is queued when a value names no tile. {@code getTileGroupCount()} is the
@@ -73,6 +74,8 @@ final class ScriptTerrainCore {
     private final @NotNull ScriptGame scriptGame;
     private final @NotNull ScriptGraphicsCore graphicsCore;
 
+    private final @NotNull ScriptTerrainRectangles rectangles;
+
     /**
      * Creates a {@link ScriptTerrainCore} instance.
      *
@@ -82,6 +85,8 @@ final class ScriptTerrainCore {
     ScriptTerrainCore(@NotNull ScriptGame scriptGame, @NotNull ScriptGraphicsCore graphicsCore) {
         this.scriptGame   = scriptGame;
         this.graphicsCore = graphicsCore;
+
+        this.rectangles = new ScriptTerrainRectangles(scriptGame.getGame(), scriptGame.getTerrainChanges());
     }
 
     /**
@@ -94,7 +99,7 @@ final class ScriptTerrainCore {
             int tileX = this.readTileX(call, 0);
             int tileY = this.readTileY(call, 1);
 
-            return (double) this.getChanges().getTile(tileX, tileY);
+            return (double) this.scriptGame.getTerrainChanges().getTile(tileX, tileY);
         });
         namespace.defineFunction("getTileFlags", 2, call -> {
             int tileX = this.readTileX(call, 0);
@@ -125,7 +130,7 @@ final class ScriptTerrainCore {
             int tileY = this.readTileY(call, 1);
             int value = this.readTile(call, 2);
 
-            this.getChanges().setTile(tileX, tileY, value);
+            this.scriptGame.getTerrainChanges().setTile(tileX, tileY, value);
 
             return null;
         });
@@ -135,7 +140,7 @@ final class ScriptTerrainCore {
             int value = this.readTile(call, 4);
 
             try {
-                this.getChanges().fillTiles(call.getInt(0), call.getInt(1), call.getInt(2), call.getInt(3), value);
+                this.rectangles.fillTiles(call.getInt(0), call.getInt(1), call.getInt(2), call.getInt(3), value);
             } catch (IndexOutOfBoundsException exception) {
                 throw ScriptRefusalException.newRangeError(exception.getMessage());
             }
@@ -146,7 +151,7 @@ final class ScriptTerrainCore {
             this.scriptGame.checkWritable();
 
             try {
-                this.getChanges().copyTiles(call.getInt(0), call.getInt(1), call.getInt(2), call.getInt(3), call.getInt(4), call.getInt(5));
+                this.rectangles.copyTiles(call.getInt(0), call.getInt(1), call.getInt(2), call.getInt(3), call.getInt(4), call.getInt(5));
             } catch (IndexOutOfBoundsException exception) {
                 throw ScriptRefusalException.newRangeError(exception.getMessage());
             }
@@ -159,7 +164,7 @@ final class ScriptTerrainCore {
             int[] values = readTileValues(call, 4);
 
             try {
-                this.getChanges().setTiles(call.getInt(0), call.getInt(1), call.getInt(2), call.getInt(3), values);
+                this.rectangles.setTiles(call.getInt(0), call.getInt(1), call.getInt(2), call.getInt(3), values);
             } catch (IndexOutOfBoundsException | IllegalArgumentException exception) {
                 throw ScriptRefusalException.newRangeError(exception.getMessage());
             }
@@ -192,7 +197,7 @@ final class ScriptTerrainCore {
         namespace.defineFunction("isValidTile", 1, call -> {
             int value = call.getInt(0);
 
-            return this.getChanges().isValidTile(value);
+            return this.requireTileset().hasTile(value);
         });
 
         namespace.defineFunction("isTileWalkable", 1, call -> (this.readFlags(call) & MapTileFlags.WALKABLE) != 0);
@@ -267,10 +272,6 @@ final class ScriptTerrainCore {
         return values;
     }
 
-    private @NotNull ScriptTerrainChanges getChanges() {
-        return this.scriptGame.getTerrainChanges();
-    }
-
     private int readTileX(@NotNull ScriptCall call, int index) throws ScriptException {
         return ScriptCoreUtils.requireId("tile x", call.getInt(index), this.scriptGame.getGame().getMap().getWidth());
     }
@@ -314,7 +315,7 @@ final class ScriptTerrainCore {
     private int readTile(@NotNull ScriptCall call, int index) throws ScriptException {
         int value = call.getInt(index);
 
-        if (!this.getChanges().isValidTile(value)) {
+        if (!this.requireTileset().hasTile(value)) {
             throw ScriptRefusalException.newRangeError("The tile {0} is not a tile of the tileset of the map.", value);
         }
 
@@ -322,13 +323,15 @@ final class ScriptTerrainCore {
     }
 
     /**
-     * Reads the terrain flags a tile value argument gives a tile.
+     * Reads the terrain flags a tile value argument gives a tile ({@link TerrainTileset#expandTileFlags}), before the bottom border rule.
      *
      * @throws ScriptException        if the argument is not an integer
      * @throws ScriptRefusalException if the argument names no tile of the map's tileset
      */
     private int readFlags(@NotNull ScriptCall call) throws ScriptException {
-        return this.getChanges().getTerrainFlags(this.readTile(call, 0));
+        int[] tile = new int[]{this.readTile(call, 0)};
+
+        return this.requireTileset().expandTileFlags(tile)[0];
     }
 
     private @NotNull TerrainTileset requireTileset() {

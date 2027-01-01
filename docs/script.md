@@ -116,7 +116,7 @@ The files and folders that a command names need no permission. The tools refuse 
 
 The options of `run`:
 
-- Without options `run` starts a Use Map Settings game. `--melee` starts a melee game against one computer of a random race.
+- Without options `run` starts a Use Map Settings game without the briefing of the map. `--melee` starts a melee game against one computer of a random race.
 - `--lan` hosts the game as a LAN game on UDP port 6118, which starts from its lobby by itself, so it runs with the rules of a multiplayer game (`game.settings.isMultiplayer()`, pause, cheats, saving). It needs the permission to use the network: always allow it in the launcher, or add `--allow network` before the mod id.
 - `--watch` packs the folder again after a change; the change loads when the map starts again.
 - `--inspect` lets DevTools debug the script (section 3.8). `run` refuses `--inspect` together with `--lan`.
@@ -461,6 +461,7 @@ Shared code must give the same result on every game, or the games split.
 - There is no `Date` and no clock. Count frames: `game.getFrame()`, `game.getElapsedTime()`, timers.
 - Local code must not change a variable that shared code reads. Pass local input to shared code through a channel.
 - When the game goes back to an earlier frame, the local hooks after it run again in the same order, so the local variables come back. Their logs, channel sends, camera moves and pause requests are not repeated. `onRender` runs for shown frames only.
+- Do not keep state in `onRender`: what it writes is lost when the game goes back.
 - Sprite and image slots can differ between players: the pools also hold the buildings each player remembers in the fog of war. Shared code may show sprites and images but must not let their ids decide the game.
 - `local.*` and the local selection differ between players; they are local code only.
 - `Math` gives the same results on every machine, and the step limit (chapter 8) counts the same steps on every machine: a shared call reaches it at the same point on every game.

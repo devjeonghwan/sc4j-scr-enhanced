@@ -1,8 +1,8 @@
 package org.fogofwarlabs.sc4j.screnhanced.script.inspector;
 
+import org.fogofwarlabs.sc4j.engine.game.tick.TickRunner;
 import org.fogofwarlabs.sc4j.engine.session.SimulationAdvance;
 import org.fogofwarlabs.sc4j.engine.session.SimulationControl;
-import org.fogofwarlabs.sc4j.engine.session.TickTimeLimit;
 import org.fogofwarlabs.sc4j.scr.core.test.RequiresInstallation;
 import org.fogofwarlabs.sc4j.scr.game.test.GameTestResources;
 import org.fogofwarlabs.sc4j.screnhanced.script.ScriptMapGameScenario;
@@ -58,7 +58,7 @@ final class ControlledScriptGameTest {
      * Holds the game at a breakpoint in {@code onFrame} for {@link #PAUSE_MILLISECONDS}, checks that no stop of the tick is requested, then lets
      * the game run on.
      */
-    private static void pauseGame(@NotNull SimulationControl control, int port) throws Exception {
+    private static void pauseGame(@NotNull SimulationControl control, @NotNull TickRunner tickRunner, int port) throws Exception {
         try (DevToolsClientScenario client = DevToolsClientScenario.connect(port, () -> {
         })) {
             client.call("Debugger.enable", Map.of());
@@ -76,10 +76,8 @@ final class ControlledScriptGameTest {
                 Assertions.assertEquals(frames, client.evaluateValue("frames").get("value"));
             }
 
-            TickTimeLimit limit = Objects.requireNonNull(control.findTickTimeLimit());
-
-            Assertions.assertEquals(TICK_TIME_LIMIT, limit.getMilliseconds());
-            Assertions.assertFalse(limit.getTickRunner().isStopRequested());
+            Assertions.assertEquals(TICK_TIME_LIMIT, control.getTickTimeLimit());
+            Assertions.assertFalse(tickRunner.isStopRequested());
 
             client.call("Debugger.removeBreakpoint", Map.of("breakpointId", breakpoint));
             client.call("Debugger.resume", Map.of());
@@ -103,7 +101,8 @@ final class ControlledScriptGameTest {
         int port = findFreePort();
 
         try (ControlledClientScenario scenario = new ControlledClientScenario(directory.resolve("install"), "--ums", map.toString(),
-                                                                              "--renderer", "sd", "--inspect", Integer.toString(port));
+                                                                              "--skip-briefing", "--renderer", "sd",
+                                                                              "--inspect", Integer.toString(port));
              ExecutorService executor = Executors.newSingleThreadExecutor()) {
             // The triggers of an EUD map run after onFrame in the same tick, and each tests whether the end of the tick was requested.
             // The first tick loads the script, which the DevTools console then lists. The triggers set up the map in the first ticks, which can
@@ -111,19 +110,21 @@ final class ControlledScriptGameTest {
             scenario.runToHeldGame();
             scenario.advance(new SimulationAdvance.Builder(SETUP_TICKS).build());
 
+            SimulationControl control = scenario.getControl();
+            TickRunner tickRunner = Objects.requireNonNull(scenario.getStage().findSession()).getGame().getTickRunner();
             Future<?> pause = executor.submit(() -> {
-                pauseGame(scenario.getControl(), port);
+                pauseGame(control, tickRunner, port);
 
                 return null;
             });
 
-            while (!pause.isDone() && scenario.getControl().findEnd() == null) {
+            while (!pause.isDone() && scenario.getStage().findEnd() == null) {
                 advance(scenario);
             }
 
             pause.get();
 
-            Assertions.assertNull(scenario.getControl().findEnd());
+            Assertions.assertNull(scenario.getStage().findEnd());
             Assertions.assertEquals(SimulationAdvance.Stop.TICKS, advance(scenario).findStop());
         }
     }

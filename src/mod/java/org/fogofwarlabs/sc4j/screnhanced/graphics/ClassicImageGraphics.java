@@ -13,7 +13,7 @@ import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotReader;
 import org.fogofwarlabs.sc4j.engine.state.snapshot.StateSnapshotWriter;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrImageAnimation;
 import org.fogofwarlabs.sc4j.scr.data.resource.ScrImageSheet;
-import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrImagePlugin;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImage;
 import org.fogofwarlabs.sc4j.scr.game.sprite.SpriteImagePool;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemoryView;
@@ -54,7 +54,7 @@ import java.util.function.Supplier;
  * The observed writes are the plugin's part of the game snapshot ({@link #writeSnapshot}); the graphics in memory are read again after a
  * restore.
  */
-public final class ClassicImageGraphics implements ScrGamePlugin, SnapshotContributor {
+public final class ClassicImageGraphics implements ScrImagePlugin, SnapshotContributor {
     /**
      * The classic address of the image GRP table: one GRP pointer per {@code images.dat} entry.
      */

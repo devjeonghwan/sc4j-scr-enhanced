@@ -122,7 +122,7 @@ final class ScriptCommandCore {
         int[] generations = new int[count];
 
         for (int index = 0; index < count; index++) {
-            generations[index] = pool.getGeneration(units[index]);
+            generations[index] = this.scriptGame.getUnitGenerations().getGeneration(units[index]);
         }
 
         this.waiting.add(new ExecutedCommand(message, Arrays.copyOf(units, count), generations));
@@ -174,8 +174,7 @@ final class ScriptCommandCore {
     }
 
     /**
-     * Mixes the open values, the waiting values and the frame's commands into a state hash: the player, the hash code of the value and the
-     * selection of each.
+     * Mixes the open values, the waiting values and the frame's commands into a state hash: the player, the value and the selection of each.
      *
      * @param hash the hash being computed
      */
@@ -186,8 +185,11 @@ final class ScriptCommandCore {
             hash.mix(executed.size());
 
             for (ExecutedCommand command : executed) {
+                byte[] value = command.message.getValue();
+
                 hash.mix(command.message.getPlayer());
-                hash.mix(Arrays.hashCode(command.message.getValue()));
+                hash.mix(value.length);
+                hash.mixBytes(value, 0, value.length);
                 hash.mixArray(command.units);
                 hash.mixArray(command.generations);
             }

@@ -139,7 +139,7 @@ final class ScriptSaveStateTest {
 
                 Assertions.assertTrue(waiting.allowsSave(), "a game that loads the saved script reads the saved game");
 
-                waiting.onFrameStarted();
+                waiting.onFrameStarted(game.getCurrentFrame());
                 waiting.onEvent(new PlayerResultEvent(PLAYER_SLOT, Player.VICTORY_STATE_VICTORY));
                 waiting.onModCommand(player, new byte[MOD_COMMAND_SIZE]);
                 unstarted.onEvent(new PlayerResultEvent(PLAYER_SLOT, Player.VICTORY_STATE_VICTORY));

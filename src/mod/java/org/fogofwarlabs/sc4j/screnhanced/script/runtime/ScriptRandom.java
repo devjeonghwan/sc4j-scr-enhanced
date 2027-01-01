@@ -8,8 +8,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.function.Supplier;
 
 /**
- * Generates the random numbers of a map script from the engine's standard generator ({@link PcgRandom}): a number takes the high bits of as
- * many draws as make its bits. The same seed gives the same numbers on every platform.
+ * Generates the random numbers of a map script from the engine's standard generator ({@link PcgRandom}). The same seed gives the same numbers on
+ * every platform.
  * <p>
  * A locked generator ({@link #setLocked}), as while local code runs, refuses every draw.
  */
@@ -45,7 +45,7 @@ final class ScriptRandom {
             double bound = readNumber(call, 0);
 
             if (!(bound >= 1 && bound <= LARGEST_BOUND) || bound != StrictMath.floor(bound)) {
-                throw new ScriptException(ScriptErrorType.RANGE_ERROR, "random.nextInt needs an integer bound from 1 to 2^53.");
+                throw ScriptException.newRangeError("random.nextInt needs an integer bound from 1 to 2^53.");
             }
 
             return (double) current.get().nextLong((long) bound);
@@ -134,24 +134,15 @@ final class ScriptRandom {
     }
 
     /**
-     * Draws {@value #NUMBER_BITS} random bits from the high bits of as many draws of the generator as make them.
+     * Draws {@value #NUMBER_BITS} random bits ({@link DeterministicRandom#nextBits}).
      *
      * @throws ScriptException if the generator is locked
      */
     private long nextBits() throws ScriptException {
         if (!this.generator.isActive()) {
-            throw new ScriptException(ScriptErrorType.TYPE_ERROR, "Local code cannot draw random numbers.");
+            throw ScriptException.newTypeError("Local code cannot draw random numbers.");
         }
 
-        int outputBits = this.generator.getOutputBits();
-        long bits = 0L;
-
-        for (int collected = 0; collected < NUMBER_BITS; collected += outputBits) {
-            int taken = Math.min(outputBits, NUMBER_BITS - collected);
-
-            bits = bits << taken | Integer.toUnsignedLong(this.generator.next()) >>> outputBits - taken;
-        }
-
-        return bits;
+        return this.generator.nextBits(NUMBER_BITS);
     }
 }

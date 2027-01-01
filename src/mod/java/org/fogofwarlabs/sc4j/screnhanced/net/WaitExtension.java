@@ -4,6 +4,7 @@ import org.fogofwarlabs.sc4j.engine.lockstep.ConnectionState;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGameExtension;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrGamePlugin;
 import org.fogofwarlabs.sc4j.scr.game.extension.ScrNetworkRequester;
+import org.fogofwarlabs.sc4j.scr.game.extension.ScrWaitDialogPlugin;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -24,7 +25,7 @@ public final class WaitExtension implements ScrGameExtension {
     /**
      * The plugin of one game.
      */
-    static final class Plugin implements ScrGamePlugin {
+    static final class Plugin implements ScrWaitDialogPlugin {
         /**
          * Creates a {@link Plugin} instance.
          */

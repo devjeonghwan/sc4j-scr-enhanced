@@ -11,6 +11,7 @@ import org.fogofwarlabs.sc4j.engine.mod.ModException;
 import org.fogofwarlabs.sc4j.engine.mod.host.JarModSource;
 import org.fogofwarlabs.sc4j.engine.mod.host.ModHost;
 import org.fogofwarlabs.sc4j.engine.mod.host.ModHostOptions;
+import org.fogofwarlabs.sc4j.engine.session.GameStage;
 import org.fogofwarlabs.sc4j.engine.session.SimulationAdvance;
 import org.fogofwarlabs.sc4j.engine.session.SimulationControl;
 import org.fogofwarlabs.sc4j.install.InstallLayout;
@@ -102,7 +103,14 @@ final class ControlledClientScenario implements AutoCloseable {
      * @return the control of the client's games
      */
     @NotNull SimulationControl getControl() {
-        return (SimulationControl) Objects.requireNonNull(this.client.findControl()).getStage();
+        return Objects.requireNonNull(this.client.findControl()).getSimulationControl();
+    }
+
+    /**
+     * @return the stage of the client's games
+     */
+    @NotNull GameStage getStage() {
+        return this.client.getStage();
     }
 
 

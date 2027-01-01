@@ -2,6 +2,7 @@ package org.fogofwarlabs.sc4j.screnhanced.script.core;
 
 import org.fogofwarlabs.sc4j.base.exception.Exceptions;
 import org.fogofwarlabs.sc4j.base.work.WorkScope;
+import org.fogofwarlabs.sc4j.engine.game.GameDefinition;
 import org.fogofwarlabs.sc4j.engine.script.ScriptApiDefinition;
 import org.fogofwarlabs.sc4j.engine.script.ScriptNamespace;
 import org.fogofwarlabs.sc4j.engine.script.ScriptPlainValueUtils;
@@ -18,6 +19,7 @@ import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationDecision;
 import org.fogofwarlabs.sc4j.scr.game.extension.simulation.SimulationEvent;
 import org.fogofwarlabs.sc4j.scr.game.frame.GameSpeed;
 import org.fogofwarlabs.sc4j.scr.game.map.MapStringSection;
+import org.fogofwarlabs.sc4j.scr.game.map.ScrTerrainChanges;
 import org.fogofwarlabs.sc4j.scr.game.player.PlayerTable;
 import org.fogofwarlabs.sc4j.scr.game.state.Game;
 import org.fogofwarlabs.sc4j.scr.game.state.GameData;
@@ -81,6 +83,17 @@ public final class ScriptGame {
      * The string index of no map string, which an empty text takes.
      */
     private static final int NO_STRING_INDEX = 0;
+
+    /**
+     * Adds what the game binding keeps for each unit to the games of a definition: the unit stats, with the stat modifiers that apply them, and the
+     * generations of the unit slots.
+     *
+     * @param definition the open definition builder
+     */
+    public static void extendDefinition(GameDefinition.@NotNull Builder definition) {
+        ScriptUnitStats.extendDefinition(definition);
+        ScriptUnitGenerations.extendDefinition(definition);
+    }
 
     /**
      * Creates a {@link ScriptGame} instance for a game and defines the {@code core} namespace and its functions.
@@ -162,7 +175,8 @@ public final class ScriptGame {
     private final @NotNull ConsoleSettings consoleSettings;
     private final @NotNull ScreenPixels screenPixels;
     private final @NotNull ScriptUnitStats unitStats;
-    private final @NotNull ScriptTerrainChanges terrainChanges;
+    private final @NotNull ScriptUnitGenerations unitGenerations;
+    private final @NotNull ScrTerrainChanges terrainChanges;
 
     private final @NotNull ScriptEventCore eventCore;
     private final @NotNull ScriptCommandCore commandCore;
@@ -223,8 +237,9 @@ public final class ScriptGame {
         this.terrainReplacements = new TerrainReplacements();
         this.consoleSettings     = new ConsoleSettings();
         this.screenPixels        = new ScreenPixels(ClassicMemory.SCREEN_WIDTH, ClassicMemory.SCREEN_HEIGHT);
-        this.unitStats           = new ScriptUnitStats(() -> game.getUnitSystem().getUnitPool());
-        this.terrainChanges      = new ScriptTerrainChanges(game);
+        this.unitStats           = game.getEngineGame().getSystem(ScriptUnitStats.KEY);
+        this.unitGenerations     = new ScriptUnitGenerations(game);
+        this.terrainChanges      = new ScrTerrainChanges(game);
 
         this.eventCore    = new ScriptEventCore(this);
         this.commandCore  = new ScriptCommandCore(this);
@@ -258,7 +273,7 @@ public final class ScriptGame {
     /**
      * @return the map tile changes of {@code core.terrain}, the same instance for the whole game
      */
-    @NotNull ScriptTerrainChanges getTerrainChanges() {
+    @NotNull ScrTerrainChanges getTerrainChanges() {
         return this.terrainChanges;
     }
 
@@ -293,8 +308,15 @@ public final class ScriptGame {
     /**
      * @return the stats the script gives single units ({@code core.unit}), the same instance for the whole game
      */
-    public @NotNull ScriptUnitStats getUnitStats() {
+    @NotNull ScriptUnitStats getUnitStats() {
         return this.unitStats;
+    }
+
+    /**
+     * @return the generations of the unit slots that the script sees ({@code core.unit}), the same instance for the whole game
+     */
+    @NotNull ScriptUnitGenerations getUnitGenerations() {
+        return this.unitGenerations;
     }
 
     /**
@@ -655,7 +677,7 @@ public final class ScriptGame {
      * @throws UnsupportedOperationException if the contours of the changed map cannot be built
      */
     public void applyTerrainChanges() {
-        this.terrainChanges.applyChanges();
+        this.terrainChanges.apply();
     }
 
     /**
@@ -685,7 +707,7 @@ public final class ScriptGame {
             throw Exceptions.newIllegalArgumentException("No script decides a {0}.", decision.getClass().getSimpleName());
         }
 
-        return ScriptSimulationUtils.createDecisionRecord(this.getUnitPool(), kind, decision);
+        return ScriptSimulationUtils.createDecisionRecord(this.unitGenerations, kind, decision);
     }
 
     /**
@@ -696,7 +718,7 @@ public final class ScriptGame {
      * @throws IllegalStateException if the game has no unit pool
      */
     public void applyDecision(@NotNull Map<String, ?> record, @NotNull SimulationDecision decision) {
-        ScriptSimulationUtils.applyDecision(record, this.getUnitPool(), decision);
+        ScriptSimulationUtils.applyDecision(record, this.getUnitPool(), this.unitGenerations, decision);
     }
 
     /**
@@ -726,7 +748,7 @@ public final class ScriptGame {
                                                         input.isQueued(), input.isHotkey(),
                                                         input.getMapX(), input.getMapY(),
                                                         live ? target.getIndex() : ScriptButtonPress.NONE,
-                                                        live ? pool.getGeneration(target.getIndex()) : ScriptButtonPress.NONE);
+                                                        live ? this.unitGenerations.getGeneration(target.getIndex()) : ScriptButtonPress.NONE);
 
         return ScriptLocalInput.ofButton(press, input.isTargeted());
     }
@@ -768,7 +790,7 @@ public final class ScriptGame {
             throw ScriptRefusalException.newRangeError("A map string text holds no NUL character.");
         }
 
-        MapStringSection strings = this.game.getInterfaceLink().getMessageLines().getMapStringSection();
+        MapStringSection strings = this.game.getLocalClient().getMessageLines().getMapStringSection();
 
         if (strings == null) {
             throw ScriptRefusalException.newTypeError("The game has no map strings.");
@@ -815,7 +837,7 @@ public final class ScriptGame {
 
             byte[] text = call.getString(0).getBytes(StandardCharsets.UTF_8);
 
-            this.game.getInterfaceLink().getMessageLines().writeTriggerText(text, true, 0);
+            this.game.getLocalClient().getMessageLines().writeTriggerText(text, true, 0);
 
             return null;
         });
@@ -901,11 +923,11 @@ public final class ScriptGame {
 
     /**
      * Writes the state of the game binding into a state snapshot: the waiting and the frame's events, the open, waiting and frame's script
-     * commands, the local inputs, the waiting sounds of local code, the unit stats, the queued tile changes, the registered types, the registered
-     * texts by map string index, the local switches, the fog level of explored tiles, and the image replacements, terrain replacements and
-     * console settings, whose graphics, units and images are written as numbers valid in this process ({@link SnapshotReferences}), and the
-     * classic screen pixels. The outbox of the local player's outgoing commands, the loaded resources, which keep their handles for the whole
-     * game, and the drawn list are not written.
+     * commands, the local inputs, the waiting sounds of local code, the queued tile changes, the registered types, the registered texts by map
+     * string index, the local switches, the fog level of explored tiles, and the image replacements, terrain replacements and console settings,
+     * whose graphics, units and images are written as numbers valid in this process ({@link SnapshotReferences}), and the classic screen pixels.
+     * The unit stats and the generations of the unit slots are columns of the unit pool, which the engine writes. The outbox of the local player's
+     * outgoing commands, the loaded resources, which keep their handles for the whole game, and the drawn list are not written.
      *
      * @param writer the writer of the snapshot
      */
@@ -954,9 +976,9 @@ public final class ScriptGame {
     }
 
     /**
-     * Writes the state of the game binding for a saved game: whether the script may register types, then the state {@link #writeSnapshot}
-     * writes, with the graphics, units and images of the replacements and console settings as references of the saved game
-     * ({@link SavedReferences}), which name logged graphics ({@link #writeSavedGraphics}).
+     * Writes the state of the game binding for a saved game: whether the script may register types, the unit stats and the generations of
+     * the unit slots, then the state {@link #writeSnapshot} writes, with the graphics, units and images of the replacements and console settings as
+     * references of the saved game ({@link SavedReferences}), which name logged graphics ({@link #writeSavedGraphics}).
      *
      * @param writer the writer of the state
      * @throws IllegalStateException if the replacements refer to an object that cannot be saved
@@ -964,6 +986,8 @@ public final class ScriptGame {
     public void writeSaveForm(@NotNull StateSnapshotWriter writer) {
         writer.writeBoolean(this.typeRegistration);
 
+        this.unitStats.writeSaveForm(writer);
+        this.unitGenerations.writeSaveForm(writer);
         this.writeState(writer, new SavedReferences(this.game, this.requireGraphicsCore()));
     }
 
@@ -977,6 +1001,8 @@ public final class ScriptGame {
     public void readSaveForm(@NotNull StateSnapshotReader reader) throws IOException {
         this.typeRegistration = reader.readBoolean();
 
+        this.unitStats.readSaveForm(reader);
+        this.unitGenerations.readSaveForm(reader);
         this.readState(reader, new SavedReferences(this.game, this.requireGraphicsCore()));
     }
 
@@ -998,7 +1024,6 @@ public final class ScriptGame {
         this.commandCore.writeSnapshot(writer);
         this.localCore.writeSnapshot(writer);
         this.soundCore.writeSnapshot(writer);
-        this.unitStats.writeSnapshot(writer);
         this.terrainChanges.writeSnapshot(writer);
 
         ScriptContentCore content = this.contentCore;
@@ -1040,7 +1065,6 @@ public final class ScriptGame {
         this.commandCore.readSnapshot(reader);
         this.localCore.readSnapshot(reader);
         this.soundCore.readSnapshot(reader);
-        this.unitStats.readSnapshot(reader);
         this.terrainChanges.readSnapshot(reader);
 
         ScriptContentCore content = this.contentCore;
@@ -1080,14 +1104,13 @@ public final class ScriptGame {
 
     /**
      * Mixes the shared state of the game binding that the game's own state hash does not cover into a state hash: the waiting and the frame's
-     * events, the open, waiting and frame's script commands, the unit stats and the number of registered types. Local code changes none of it.
+     * events, the open, waiting and frame's script commands and the number of registered types. Local code changes none of it.
      *
      * @param hash the hash being computed
      */
     public void contributeStateHash(@NotNull StateHash hash) {
         this.eventCore.contributeStateHash(hash);
         this.commandCore.contributeStateHash(hash);
-        this.unitStats.contributeStateHash(hash);
 
         ScriptContentCore content = this.contentCore;
 
