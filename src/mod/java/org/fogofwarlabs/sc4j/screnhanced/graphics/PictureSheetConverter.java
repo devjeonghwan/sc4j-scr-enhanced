@@ -153,9 +153,10 @@ public final class PictureSheetConverter {
         int unitsPerTexel = AnimTextureUtils.UNIT_SCALE / (scale * factor);
         int canvasWidth = layout.getCanvasWidth() * AnimTextureUtils.UNIT_SCALE;
         int canvasHeight = layout.getCanvasHeight() * AnimTextureUtils.UNIT_SCALE;
-        SpriteLayout.Builder spriteLayout = SpriteLayout.builder(canvasWidth, canvasHeight, atlasWidth * unitsPerTexel, atlasHeight * unitsPerTexel)
-                                                        .setAnchor(canvasWidth / 2, canvasHeight / 2)
-                                                        .setUnitsPerPixel(AnimTextureUtils.UNIT_SCALE);
+        SpriteLayout.Builder spriteLayout = new SpriteLayout.Builder(canvasWidth, canvasHeight,
+                                                                     atlasWidth * unitsPerTexel, atlasHeight * unitsPerTexel)
+                .setAnchor(canvasWidth / 2, canvasHeight / 2)
+                .setUnitsPerPixel(AnimTextureUtils.UNIT_SCALE);
 
         for (int index = 0; index < frames.length; index++) {
             int cell = cells.get(frames[index]);

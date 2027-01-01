@@ -6,6 +6,7 @@ import org.fogofwarlabs.sc4j.scr.game.test.SystemSnapshotScenario;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicAddressSpace;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicDynamicRegionsUtils;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.ClassicMemorySink;
+import org.fogofwarlabs.sc4j.scr.game.trigger.eud.MemoryLayout;
 import org.fogofwarlabs.sc4j.scr.game.trigger.eud.region.ClassicStorageRegion;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
@@ -97,7 +98,7 @@ final class ClassicMemoryTest {
         ClassicAddressSpace space = new ClassicAddressSpace();
 
         space.add(ClassicStorageRegion.createImageTableRegion());
-        space.addAll(ClassicStorageRegion.createEmulatorStorageRegions());
+        space.addAll(ClassicStorageRegion.createEmulatorStorageRegions(MemoryLayout.X64));
         space.addAll(ClassicDynamicRegionsUtils.create(null));
         space.addAll(consoleAreas);
 
