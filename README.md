@@ -26,7 +26,7 @@ SC:R Enhanced is an [SC4J](https://github.com/fogofwarlabs/sc4j) mod (id `scr-en
 
 ### Network play
 
-Beacon.Link rooms and games run on the SC4J engine's lobby, network protocol and map transfer, which is faster than the StarCraft: Remastered map transfer. Beacon.Link games run in delay or rollback mode; in rollback mode a game predicts the other players' commands and rolls back when a prediction is wrong.
+Beacon.Link rooms and games run on the SC4J engine's lobby, network protocol and map transfer. Beacon.Link games run in delay or rollback mode; in rollback mode a game predicts the other players' commands and rolls back when a prediction is wrong.
 
 LAN rooms use the StarCraft: Remastered lobby, protocol and map transfer with a join version of their own. Both kinds of room take only SC:R Enhanced players.
 

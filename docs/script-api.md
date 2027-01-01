@@ -56,7 +56,7 @@ A member's documentation in the declarations says where it works. The Marker col
 | - | works in shared and local code |
 
 - A member that changes the game also throws a `TypeError` while the game is read-only, inside a decision hook.
-- `pack` takes a member marked `Shared code only` as a gameplay member, unless it is also marked `works while the game is read-only` or `Changes graphics only` ([script.md chapter 9](script.md#9-map-compatibility)).
+- `pack` picks the compatibility mark of a map from these markers ([script.md chapter 9](script.md#9-map-compatibility)).
 - In the tables a member marked `works while the game is read-only` is listed under that marker only.
 
 ### 1.3 Units, ids and errors
@@ -100,7 +100,7 @@ display.strings.setStatText(1, 'Marine');
 | Name | Description | Marker |
 |---|---|---|
 | `defineHooks` | Defines hooks of this module from the methods of an object; called while the module loads. | - |
-| `Hooks` | The hooks a script may define: `onStart`, `onFrame`, the 17 event hooks, the 3 decision hooks (`onBefore...`), the 7 local input hooks (`onLocal...`), `onLocalFrame` and `onRender`. | the `onLocal...` hooks and `onRender` are local code; the others shared code |
+| `Hooks` | The hooks a script may define: `onStart`, `onFrame`, the 18 event hooks, the 3 decision hooks (`onBefore...`), the 7 local input hooks (`onLocal...`), `onLocalFrame` and `onRender`. | the `onLocal...` hooks and `onRender` are local code; the others shared code |
 
 The hooks, their order and their sides are described in [script.md section 4.1](script.md#41-hooks-and-the-frame).
 
@@ -351,7 +351,7 @@ The hooks, their order and their sides are described in [script.md section 4.1](
 | `CoreFlingyTypes` | The flingy types and those a script registers (`core.flingyType`). | `Shared code only`: create |
 | `CoreSpriteTypes` | The sprite types and those a script registers (`core.spriteType`). | `Shared code only`: create |
 | `CoreImageTypes` | The image types with their HD anims and damage overlays, and those a script registers (`core.imageType`). | `Shared code only`: create, setDamageOverlayCount |
-| `CoreResources` | The GRPs, anims, images and sounds of the map's resources (`core.resources`). | - |
+| `CoreResources` | The GRPs, anims, sheets, images, sounds and texts of the map's resources (`core.resources`). | - |
 | `CoreGraphics` | The replacements of the graphics that images draw (`core.graphics`). | - |
 | `CoreEvents` | What happened in the simulation, delivered at the frame start after it happened (`core.events`). | `works while the game is read-only`: getFrameEvents |
 | `CoreCommand` | The script commands that carry one value from a player to the scripts of every player's game (`core.command`). | `works while the game is read-only`: getExecuted |
@@ -371,4 +371,4 @@ The hooks, their order and their sides are described in [script.md section 4.1](
 | `Object`, `Function`, `String`, `Boolean`, `Number`, `Symbol`, `BigInt`, `Array`, typed arrays, `ArrayBuffer`, `DataView`, `Map`, `Set`, `WeakMap`, `WeakSet`, `Promise`, `JSON`, `Reflect`, `Proxy`, `RegExp`, the errors, iterators and generators, the utility types, the global functions | The ECMAScript 2023 standard objects, with `Math.f16round` and `Math.sumPrecise`; declared at the start of `scr-enhanced.d.ts`. | - |
 | `Math` | The standard `Math` with the same results on every machine; `Math.random` draws from `random`. | - |
 
-Scripts have no `eval`, no `Function` from strings, no `Date`, `WeakRef` or `FinalizationRegistry`, no timers such as `setTimeout` and no Java access.
+[script.md chapter 8](script.md#8-limits) names the globals that scripts do not have.
